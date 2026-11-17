@@ -268,6 +268,36 @@
                     </a>
                 </div>
 
+                <!-- Data Imunisasi -->
+<div class="relative group">
+    @if(request()->routeIs('bidan.imunisasi.*'))
+        <div class="sidebar-active-indicator absolute -left-8 top-1/2
+                    -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+        </div>
+    @endif
+
+    <a href="{{ route('bidan.imunisasi.index') }}"
+        class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300
+        {{ request()->routeIs('bidan.imunisasi.*')
+            ? 'bg-[#EBF3FF] text-[#0A63D8]'
+            : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+            class="w-5 h-5" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/>
+            <path d="M8 2h8"/>
+            <path d="M8 14h8"/>
+        </svg>
+
+        <span class="nav-label font-bold text-sm">
+            Imunisasi
+        </span>
+    </a>
+</div>
+
 
                 {{-- Logout Section --}}
                 <div class="pt-6 mt-6 border-t border-slate-50">

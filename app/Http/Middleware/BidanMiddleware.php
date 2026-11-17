@@ -12,12 +12,18 @@ class BidanMiddleware
     {
         $pengguna = $request->user();
 
-        // Memastikan pengguna sudah login dan memiliki role Bidan.
+        // Memastikan pengguna memiliki role Bidan.
         abort_unless(
             $pengguna && $pengguna->isBidan(),
             403,
             'Akses hanya untuk Bidan.'
         );
+
+        // Logout harus tetap bisa dilakukan meskipun
+        // profil atau wilayah tugas Bidan bermasalah.
+        if ($request->routeIs('bidan.logout')) {
+            return $next($request);
+        }
 
         // Memastikan akun memiliki profil Bidan.
         $bidan = $pengguna->bidan;

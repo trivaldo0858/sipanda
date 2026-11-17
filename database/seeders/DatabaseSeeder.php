@@ -85,24 +85,49 @@ class DatabaseSeeder extends Seeder
         );
 
         // ── Bidan Posyandu 2 ──────────────────────────────────────────
-        $bidanUser2 = Pengguna::updateOrCreate(
-            ['username' => 'bidan_rina'],
-            [
-                'password' => Hash::make('password123'),
-                'role' => 'Bidan',
-                'id_posyandu' => $posyandu2->id_posyandu,
-                'id_posyandu_aktif' => $posyandu2->id_posyandu,
-            ]
-        );
+        
+// ── Bidan Posyandu 1 ──────────────────────────────────────────
+$bidanUser1 = Pengguna::updateOrCreate(
+    ['username' => 'bidan_sari'],
+    [
+        'password' => Hash::make('password123'),
+        'role' => 'Bidan',
+        'id_posyandu' => $posyandu1->id_posyandu,
+        'id_posyandu_aktif' => $posyandu1->id_posyandu,
+    ]
+);
 
-        Bidan::updateOrCreate(
-            ['nip' => '199501012021012002'],
-            [
-                'id_user' => $bidanUser2->id_user,
-                'nama_bidan' => 'Rina Susanti, A.Md.Keb',
-                'no_telp' => '082345678901',
-            ]
-        );
+Bidan::updateOrCreate(
+    ['nip' => '199001012020012001'],
+    [
+        'id_user' => $bidanUser1->id_user,
+        'id_posyandu' => $posyandu1->id_posyandu,
+        'nama_bidan' => 'Sari Dewi, A.Md.Keb',
+        'no_telp' => '081234567890',
+    ]
+);
+
+// ── Bidan Posyandu 2 ──────────────────────────────────────────
+$bidanUser2 = Pengguna::updateOrCreate(
+    ['username' => 'bidan_rina'],
+    [
+        'password' => Hash::make('password123'),
+        'role' => 'Bidan',
+        'id_posyandu' => $posyandu2->id_posyandu,
+        'id_posyandu_aktif' => $posyandu2->id_posyandu,
+    ]
+);
+
+Bidan::updateOrCreate(
+    ['nip' => '199501012021012002'],
+    [
+        'id_user' => $bidanUser2->id_user,
+        'id_posyandu' => $posyandu2->id_posyandu,
+        'nama_bidan' => 'Rina Susanti, A.Md.Keb',
+        'no_telp' => '082345678901',
+    ]
+);
+
 
         // ── Jenis Vaksin ──────────────────────────────────────────────
         $vaksinList = [

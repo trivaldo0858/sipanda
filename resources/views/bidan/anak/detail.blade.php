@@ -180,5 +180,75 @@
 
     </div>
 
+    {{-- Riwayat Imunisasi --}}
+    <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+
+        <div class="p-5 border-b border-gray-200">
+            <h2 class="font-semibold text-gray-800">
+                Riwayat Imunisasi
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">
+                Catatan vaksinasi yang telah diterima balita.
+            </p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+
+                <thead class="bg-gray-50 text-gray-600">
+                    <tr>
+                        <th class="px-5 py-4 font-semibold">No.</th>
+                        <th class="px-5 py-4 font-semibold">Jenis Vaksin</th>
+                        <th class="px-5 py-4 font-semibold">Dosis</th>
+                        <th class="px-5 py-4 font-semibold">Tanggal Pemberian</th>
+                        <th class="px-5 py-4 font-semibold">Bidan</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-gray-100">
+
+                    @forelse($riwayatImunisasi as $index => $item)
+                        <tr class="hover:bg-gray-50">
+
+                            <td class="px-5 py-4 text-gray-500">
+                                {{ $index + 1 }}
+                            </td>
+
+                            <td class="px-5 py-4 font-semibold text-gray-700">
+                                {{ $item->jenisVaksin->nama_vaksin ?? '-' }}
+                            </td>
+
+                            <td class="px-5 py-4 text-gray-600">
+                                {{ $item->urutan_dosis ? 'Dosis '.$item->urutan_dosis : '-' }}
+                            </td>
+
+                            <td class="px-5 py-4 text-gray-700 whitespace-nowrap">
+                                {{ $item->tgl_pemberian?->format('d-m-Y') ?? '-' }}
+                            </td>
+
+                            <td class="px-5 py-4 text-gray-600">
+                                {{ $item->bidan->nama_bidan ?? '-' }}
+                            </td>
+
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-5 py-10 text-center">
+                                <p class="font-medium text-gray-600">
+                                    Belum ada riwayat imunisasi
+                                </p>
+                                <p class="text-xs text-gray-400 mt-1">
+                                    Data imunisasi balita belum tersedia.
+                                </p>
+                            </td>
+                        </tr>
+                    @endforelse
+
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
 </div>
 @endsection
