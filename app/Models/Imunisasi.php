@@ -49,13 +49,4 @@ class Imunisasi extends Model
             'id_vaksin'
         );
     }
-
-    public function posyandu()
-    {
-        return $this->belongsTo(
-            Posyandu::class,
-            'id_posyandu',
-            'id_posyandu'
-        );
-    }
 }
