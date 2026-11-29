@@ -494,19 +494,28 @@
                     </a>
                 </div>
 
+
                 {{-- Profil Anak --}}
-                <div class="relative group">
-                    <a href="{{ route('orang-tua.dashboard') }}#profil-anak" class="flex items-center gap-4 rounded-2xl px-6 py-4
-                  text-slate-400 transition-all duration-300
-                  hover:bg-slate-50 hover:text-slate-600">
+                <div class="nav-item">
+                    @if(request()->routeIs('orang-tua.profil'))
+                        <div class="sidebar-active-indicator"></div>
+                    @endif
+
+                    <a href="{{ route('orang-tua.profil') }}"
+                        class="{{ request()->routeIs('orang-tua.profil') ? 'active-link' : '' }}">
+
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor" stroke-width="1.8">
                             <circle cx="12" cy="8" r="4" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 21v-2a8 8 0 0116 0v2" />
                         </svg>
-                        <span class="nav-label text-sm font-bold">Profil Anak</span>
+
+                        <span class="nav-label text-sm font-bold">
+                            Profil Anak
+                        </span>
                     </a>
                 </div>
+
 
             </nav>
 

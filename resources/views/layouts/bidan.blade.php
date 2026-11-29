@@ -268,6 +268,20 @@
                     </a>
                 </div>
 
+                <!-- Konsultasi Live Chat -->
+                <div class="relative group">
+                    @if(request()->routeIs('bidan.konsultasi.*'))
+                        <div class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full"></div>
+                    @endif
+                    <a href="{{ route('bidan.konsultasi.index') }}"
+                        class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 {{ request()->routeIs('bidan.konsultasi.*') ? 'bg-[#EBF3FF] text-[#0A63D8]' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
+                        </svg>
+                        <span class="nav-label font-bold text-sm">Konsultasi</span>
+                    </a>
+                </div>
+
 
                 {{-- Logout Section --}}
                 <div class="pt-6 mt-6 border-t border-slate-50">

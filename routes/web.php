@@ -1,19 +1,25 @@
 <?php
 
-use App\Http\Controllers\Web\Posyandu\AnakController as PosyanduAnakController;
-use App\Http\Controllers\Web\Posyandu\PemeriksaanController as PosyanduPemeriksaanController;
-use App\Http\Controllers\Web\Posyandu\JadwalController as PosyanduJadwalController;
 use App\Http\Controllers\Web\AuthController as SharedAuthController;
+use App\Http\Controllers\Web\Bidan\AnakController;
+use App\Http\Controllers\Web\Bidan\DashboardController as BidanDashboardController;
+use App\Http\Controllers\Web\Bidan\KonsultasiController;
+use App\Http\Controllers\Web\Chat\OrangTuaChatController;
+use App\Http\Controllers\Web\OrangTua\DashboardController as OrangTuaDashboardController;
+use App\Http\Controllers\Web\OrangTua\ProfilController as OrangTuaProfilController;
+use App\Http\Controllers\Web\Posyandu\AnakController as PosyanduAnakController;
+use App\Http\Controllers\Web\Posyandu\AuthController as PosyanduAuthController;
+use App\Http\Controllers\Web\Posyandu\DashboardController as PosyanduDashboardController;
+use App\Http\Controllers\Web\Posyandu\JadwalController as PosyanduJadwalController;
+use App\Http\Controllers\Web\Posyandu\PemeriksaanController as PosyanduPemeriksaanController;
 use App\Http\Controllers\Web\SuperAdmin\AuthController;
 use App\Http\Controllers\Web\SuperAdmin\DashboardController;
-use App\Http\Controllers\Web\SuperAdmin\JadwalController;
+use App\Http\Controllers\Web\SuperAdmin\JadwalPelayananBidanController;
 use App\Http\Controllers\Web\SuperAdmin\PenggunaController;
 use App\Http\Controllers\Web\SuperAdmin\PosyanduController;
-use App\Http\Controllers\Web\Posyandu\AuthController as PosyanduAuthController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Web\OrangTua\DashboardController as OrangTuaDashboardController;
-use App\Http\Controllers\Web\Bidan\DashboardController as BidanDashboardController;
-use App\Http\Controllers\Web\Posyandu\DashboardController as PosyanduDashboardController;
 
 // Halaman utama dan login bersama
 Route::get('/', [SharedAuthController::class, 'showLogin'])
@@ -22,15 +28,13 @@ Route::get('/', [SharedAuthController::class, 'showLogin'])
 Route::get('/login', [SharedAuthController::class, 'showLogin'])
     ->name('login');
 
-//Proses Login Bidan
+// Proses Login Bidan
 Route::post('/login/bidan', [
     SharedAuthController::class,
     'loginBidan',
 ])->name('login.bidan');
 
-
-
- // Halaman Web Bidan
+// Halaman Web Bidan
 Route::prefix('bidan')
     ->name('bidan.')
     ->middleware(['auth', 'bidan'])
@@ -43,19 +47,27 @@ Route::prefix('bidan')
 
         // Data Balita
         Route::get('/anak', [
-            \App\Http\Controllers\Web\Bidan\AnakController::class,
+            AnakController::class,
             'index',
         ])->name('anak.index');
 
         // Detail Balita
         Route::get('/anak/{nik}', [
-            \App\Http\Controllers\Web\Bidan\AnakController::class,
+            AnakController::class,
             'show',
         ])->name('anak.show');
 
+        // Konsultasi / Live Chat
+        Route::get('/konsultasi', [KonsultasiController::class, 'index'])->name('konsultasi.index');
+        Route::get('/konsultasi/{id}', [KonsultasiController::class, 'show'])->name('konsultasi.show');
+        Route::post('/konsultasi/{id}/accept', [KonsultasiController::class, 'accept'])->name('konsultasi.accept');
+        Route::post('/konsultasi/{id}/send', [KonsultasiController::class, 'send'])->name('konsultasi.send');
+        Route::post('/konsultasi/{id}/end', [KonsultasiController::class, 'end'])->name('konsultasi.end');
+        Route::get('/konsultasi/{id}/messages', [KonsultasiController::class, 'messages'])->name('konsultasi.messages');
+
         // Logout Bidan
-        Route::post('/logout', function (\Illuminate\Http\Request $request) {
-            \Illuminate\Support\Facades\Auth::logout();
+        Route::post('/logout', function (Request $request) {
+            Auth::logout();
 
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -65,7 +77,6 @@ Route::prefix('bidan')
         })->name('logout');
 
     });
-
 
 // Login dan logout Orang Tua
 Route::post('/login/orang-tua', [SharedAuthController::class, 'loginOrangTua'])
@@ -95,6 +106,10 @@ Route::prefix('superadmin')->name('superadmin.')->group(function () {
         Route::resource('/posyandu', PosyanduController::class);
 
         Route::resource('/pengguna', PenggunaController::class);
+
+        Route::get('/jadwal-pelayanan', [JadwalPelayananBidanController::class, 'index'])->name('jadwal-pelayanan.index');
+        Route::get('/jadwal-pelayanan/{nip}/edit', [JadwalPelayananBidanController::class, 'edit'])->name('jadwal-pelayanan.edit');
+        Route::put('/jadwal-pelayanan/{nip}', [JadwalPelayananBidanController::class, 'update'])->name('jadwal-pelayanan.update');
     });
 });
 
@@ -142,11 +157,43 @@ Route::prefix('posyandu')->name('posyandu.')->group(function () {
     });
 });
 
-
 // Dashboard Orang Tua
 Route::get('/orang-tua/dashboard', [
     OrangTuaDashboardController::class,
     'index',
 ])->name('orang-tua.dashboard');
 
+// Profil Anak
+Route::get('/orang-tua/profil-anak', [
+    OrangTuaProfilController::class,
+    'index',
+])->name('orang-tua.profil');
 
+// Foto Profil Anak (Orang Tua)
+Route::post('/orang-tua/profil-anak/foto', [
+    OrangTuaProfilController::class,
+    'storePhoto',
+])->name('orang-tua.profil.foto.store');
+
+Route::post('/orang-tua/profil-anak/foto/hapus', [
+    OrangTuaProfilController::class,
+    'destroyPhoto',
+])->name('orang-tua.profil.foto.destroy');
+
+Route::get('/orang-tua/profil-anak/foto/{nik}', [
+    OrangTuaProfilController::class,
+    'showPhoto',
+])->name('orang-tua.profil.foto.show');
+
+// Chatbot & Live Chat Orang Tua (session-based)
+Route::prefix('orang-tua/chat')->name('chat.')->middleware('throttle:60,1')->group(function () {
+    Route::get('/bootstrap', [OrangTuaChatController::class, 'bootstrap'])->name('bootstrap');
+    Route::post('/send', [OrangTuaChatController::class, 'send'])->name('send')->middleware('throttle:20,1');
+    Route::post('/consultation/request', [OrangTuaChatController::class, 'requestConsultation'])->name('consultation.request');
+    Route::post('/consultation/message', [OrangTuaChatController::class, 'sendConsultationMessage'])->name('consultation.message');
+    Route::post('/consultation/cancel', [OrangTuaChatController::class, 'cancelConsultation'])->name('consultation.cancel');
+    Route::post('/consultation/end', [OrangTuaChatController::class, 'endConsultation'])->name('consultation.end');
+    Route::get('/messages', [OrangTuaChatController::class, 'messages'])->name('messages');
+    Route::get('/search', [OrangTuaChatController::class, 'search'])->name('search');
+});
+Route::get('/chat/attachment/{id}', [OrangTuaChatController::class, 'attachment'])->name('chat.attachment');

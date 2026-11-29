@@ -1,59 +1,158 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Posyandu-In (SIPANDA)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Posyandu-In adalah aplikasi monolith Laravel 12 untuk pemantauan kesehatan anak dan kegiatan Posyandu di Kabupaten Indramayu. Aplikasi ini menyediakan portal web berbasis Blade untuk Super Admin, Bidan, Posyandu, dan Orang Tua, serta REST API (`/api/v1`) berbasis Sanctum.
 
-## About Laravel
+## Fitur Utama
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Super Admin**: pengelolaan Posyandu, akun Bidan, peta sebaran, dan **jadwal pelayanan Bidan** untuk Live Chat.
+- **Posyandu**: pengelolaan data anak, pemeriksaan, jadwal Posyandu, dan laporan.
+- **Bidan**: data balita, riwayat pemeriksaan, dan **Live Chat konsultasi** dengan Orang Tua.
+- **Orang Tua**: dashboard anak (pemeriksaan, pertumbuhan, imunisasi, jadwal) dan **Asisten Posyandu-In (Chatbot AI + Live Chat Bidan)**.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Chatbot AI & Live Chat Bidan
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Chatbot AI (Orang Tua)
+- Tersedia 24 jam melalui ikon chat mengambang di dashboard Orang Tua (satu ruang percakapan utama).
+- Topik: Informasi Posyandu, Pertumbuhan dan perkembangan anak, Stunting, Imunisasi, Gizi dan MPASI, Panduan penggunaan aplikasi Posyandu-In.
+- Salam awal: "Halo, Ayah/Bunda. Ada yang bisa saya bantu?" dengan pertanyaan cepat.
+- Menolak pertanyaan di luar topik, tidak memberi diagnosis/resep, menampilkan sumber rujukan (detail dapat dibuka), dan menawarkan Live Chat bila perlu penilaian medis.
+- Riwayat dapat dicari berdasarkan kata kunci; notifikasi titik saat ada pesan/jawaban baru ketika panel tertutup.
 
-## Learning Laravel
+### Arsitektur AI Hybrid (routing backend)
+- **Gemini API**: pertanyaan edukasi umum (tanpa data kesehatan pribadi anak).
+- **Ollama**: pertanyaan yang membutuhkan data anak (pemeriksaan/pertumbuhan/prediksi).
+- **Fallback lokal**: jika Ollama tidak tersedia, sistem **tidak** mengirim data kesehatan anak ke Gemini dan menjawab dari basis pengetahuan lokal + template keterbatasan, serta menawarkan Live Chat.
+- Jika klasifikasi meragukan, sistem memprioritaskan jalur lokal.
+- API key hanya di backend (`.env`), tidak pernah diekspos ke frontend.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### Knowledge Base Lokal
+- Enam topik dengan salinan lokal tersimpan di database (`knowledge_base_versi`, `knowledge_base_dokumen`).
+- Sumber rujukan terverifikasi: Kementerian Kesehatan RI (termasuk Buku KIA), WHO, dan IDAI (judul, institusi, tanggal publikasi jika tersedia, URL).
+- Sinkronisasi otomatis setiap 24 jam; riwayat versi disimpan; jika sinkronisasi gagal versi aktif sebelumnya dipertahankan dan digunakan saat offline.
+- Perintah manual: `php artisan knowledge-base:sync`.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Live Chat Bidan
+- Tombol **Hubungi Bidan** aktif hanya saat jadwal pelayanan Bidan (zona waktu **Asia/Jakarta**); di luar jam ditampilkan jadwal pelayanan berikutnya.
+- Satu konsultasi aktif per Orang Tua. Status: Menunggu Bidan, Sedang Dilayani, Selesai, Dibatalkan.
+- Bidan harus menerima konsultasi; jika tidak diterima dalam **15 menit** sistem membatalkan otomatis.
+- Orang Tua dapat membatalkan saat menunggu; setelah diterima konsultasi dapat diakhiri (Orang Tua dengan konfirmasi, Bidan langsung). Auto-close jika tidak ada aktivitas selama **12 jam**.
+- Pengajuan baru hanya setelah konsultasi sebelumnya selesai. Setelah selesai, pesan baru ke Bidan pada sesi tersebut tidak tersedia, namun chatbot AI dapat dilanjutkan di ruang yang sama.
+- Bidan hanya mengakses konsultasi yang sedang ditangani (tidak dapat membuka konsultasi lama). Orang Tua dapat melihat/mencari riwayat selama masa simpan.
+- Orang Tua dapat mengirim foto (JPG/JPEG/PNG, maks 5 MB) saat konsultasi; disimpan di **private storage** dan diakses via endpoint berotorisasi. Bidan dapat melihat foto di ruang konsultasi tetapi tidak dapat mengunduhnya. Bidan hanya mengirim teks.
+- Halaman konsultasi Bidan menampilkan: nama anak, ringkasan pemeriksaan terakhir (BB, TB, LK, tanggal), tombol riwayat pemeriksaan lengkap, dan kategori prediksi stunting terbaru (atau "Belum tersedia") dengan catatan bukan diagnosis.
 
-## Laravel Sponsors
+### Jadwal Pelayanan Bidan
+- **Wajib diisi Super Admin saat registrasi Bidan** dan dapat diubah melalui menu **Jadwal Pelayanan Bidan**.
+- Rutin mingguan per Bidan/Posyandu (hari, jam mulai, jam selesai). Setiap Posyandu memiliki satu Bidan pendamping.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### Notifikasi
+- **Bidan**: notifikasi dashboard dan adapter WhatsApp (Fonnte/Wablas) — siap dikonfigurasi via `.env` (pengiriman aktual memerlukan API key/akun).
+- **Orang Tua**: notifikasi/pembaruan pesan baru melalui dashboard chat (polling/notifikasi titik).
 
-### Premium Partners
+### Retensi & Penghapusan
+- Jika tidak ada aktivitas selama **30 hari**, seluruh percakapan (pesan, ringkasan konteks, metadata konsultasi, lampiran/foto fisik di private storage) dihapus otomatis oleh scheduler. Data pemeriksaan kesehatan anak **tidak** dihapus.
+- Perintah manual: `php artisan chatbot:maintenance`.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Teknologi
 
-## Contributing
+- PHP 8.2+ / Laravel 12, MariaDB/MySQL (produksi) & SQLite in-memory (testing)
+- Blade + Tailwind CSS (CDN pada sebagian besar portal, Vite pada layout tertentu)
+- Python (pipeline ML terpisah di `ml/`)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Instalasi & Menjalankan Aplikasi
 
-## Code of Conduct
+```bash
+composer setup
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Atau manual:
 
-## Security Vulnerabilities
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+npm install
+npm run build
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Jalankan server:
 
-## License
+```bash
+php artisan serve
+# atau
+composer dev
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Migrasi & Seeder
+```bash
+php artisan migrate
+php artisan db:seed
+# opsional, untuk analisis antropometri WHO:
+php artisan db:seed --class=ReferensiAntropometriWhoSeeder
+```
+
+Akun demo (dari `DatabaseSeeder`): `superadmin`/`admin123`, `posyandu_mawar`/`kader123`, `bidan_sari`/`password123`.
+
+## Konfigurasi `.env` (Chatbot/AI/Notifikasi)
+
+```env
+# Chatbot AI (hybrid)
+AI_PROVIDER_MODE=hybrid
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-1.5-flash
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=llama3.1
+
+# WhatsApp adapter (opsional, fonnte|wablas)
+WHATSAPP_PROVIDER=
+WHATSAPP_API_KEY=
+WHATSAPP_BASE_URL=
+```
+
+- Model AI dapat diganti melalui `.env` tanpa perubahan kode.
+- Tanpa `GEMINI_API_KEY`/Ollama, chatbot tetap berjalan dengan fallback basis pengetahuan lokal (terutama untuk pertanyaan data anak, sistem tidak pernah mengirim data anak ke Gemini).
+- WhatsApp: atur provider + API key + nomor Bidan agar notifikasi WA aktif; tanpa konfigurasi, notifikasi WA dilewati (notifikasi dashboard tetap berfungsi).
+
+## Queue & Scheduler
+
+Beberapa proses (sinkronisasi knowledge base, pemeliharaan/retensi, dan pekerjaan antrian lain bila diaktifkan) dijalankan melalui scheduler/queue.
+
+```bash
+# worker antrian (QUEUE_CONNECTION=database secara default)
+php artisan queue:work
+
+# jalankan scheduler (development)
+php artisan schedule:work
+# atau daftarkan cron (production):
+# * * * * * cd /path-to-app && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Jadwal otomatis:
+- `knowledge-base:sync` — harian 02:00 (sinkronisasi KB, pertahankan versi lama jika gagal)
+- `chatbot:maintenance` — tiap 5 menit (auto-cancel 15 menit, auto-close 12 jam, retensi 30 hari)
+
+## Pengujian
+
+```bash
+php artisan test
+# atau
+composer test
+```
+
+Pengujian menggunakan SQLite in-memory (tidak menyentuh database MySQL lokal). Test mencakup unit antropometri/prediksi, fitur dashboard Orang Tua, serta fitur Chatbot & Live Chat (hak akses, routing AI & keamanan data anak, fallback/KB, alur konsultasi & jadwal, upload foto, retensi, dsb.) dengan provider AI tiruan (mock).
+
+## Catatan Keamanan & Batasan
+
+- Data kesehatan pribadi anak tidak dikirim ke Gemini; endpoint AI dan chat memiliki rate limiting.
+- Lampiran chat disimpan privat dan hanya dapat diakses oleh pemilik (Orang Tua sesi terkait) atau Bidan yang sedang menangani konsultasi aktif; Bidan tidak memiliki akses unduh.
+- Super Admin tidak memiliki endpoint untuk membaca isi percakapan.
+- Prediksi stunting adalah informasi pendukung, bukan diagnosis medis.
+
+## Struktur Terkait Fitur Chat
+
+- Migrasi: `database/migrations/*percakapan*`, `*pesan_percakapan*`, `*konsultasi_bidan*`, `*jadwal_pelayanan_bidan*`, `*knowledge_base*`, `*lampiran_pesan*`, `*ringkasan_konteks_percakapan*`
+- Layanan: `app/Services/Chatbot/*`
+- Controller: `app/Http/Controllers/Web/Chat/*`, `app/Http/Controllers/Web/Bidan/KonsultasiController.php`, `app/Http/Controllers/Web/SuperAdmin/JadwalPelayananBidanController.php`
+- Konfigurasi: `config/chatbot.php`
+- Perintah: `chatbot:maintenance`, `knowledge-base:sync`

@@ -284,6 +284,22 @@
                     </a>
                 </div>
 
+                <!-- Jadwal Pelayanan Bidan -->
+                <div class="relative group">
+                    @if(request()->routeIs('superadmin.jadwal-pelayanan.*'))
+                        <div class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full"></div>
+                    @endif
+                    <a href="{{ route('superadmin.jadwal-pelayanan.index') }}"
+                        class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 {{ request()->routeIs('superadmin.jadwal-pelayanan.*') ? 'bg-[#EBF3FF] text-[#0A63D8]' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" />
+                            <path d="M16 2v4M8 2v4M3 10h18" />
+                            <path d="M12 14h4" />
+                        </svg>
+                        <span class="nav-label font-bold text-sm">Jadwal Pelayanan</span>
+                    </a>
+                </div>
+
             </nav>
 
             {{-- Logout Section --}}

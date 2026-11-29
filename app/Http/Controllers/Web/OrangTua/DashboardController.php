@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Web\OrangTua;
 
 use App\Http\Controllers\Controller;
 use App\Models\Anak;
+use App\Models\Pemeriksaan;
+use App\Services\AnthropometricService;
+use App\Services\PredictionService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\Pemeriksaan;
-use App\Services\AnthropometricService;
 
 class DashboardController extends Controller
 {
@@ -17,7 +18,7 @@ class DashboardController extends Controller
         // Identitas anak dari session login Orang Tua.
         $nikAnak = $request->session()->get('orang_tua_nik_anak');
 
-        if (!$nikAnak) {
+        if (! $nikAnak) {
             return redirect('/login')->withErrors([
                 'login' => 'Silakan login terlebih dahulu.',
             ]);
@@ -28,7 +29,7 @@ class DashboardController extends Controller
             ->where('nik_anak', $nikAnak)
             ->first();
 
-        if (!$anak) {
+        if (! $anak) {
             $request->session()->forget('orang_tua_nik_anak');
 
             return redirect('/login')->withErrors([
@@ -40,12 +41,19 @@ class DashboardController extends Controller
 
         // Pemeriksaan terakhir anak.
         // Pemeriksaan terakhir anak.
-        $pemeriksaanTerakhir = Pemeriksaan::query()
+        // Mengambil dua pemeriksaan terakhir anak.
+        $duaPemeriksaan = Pemeriksaan::query()
             ->where('nik_anak', $anak->nik_anak)
             ->orderByDesc('tgl_periksa')
             ->orderByDesc('id_periksa')
-            ->first();
+            ->limit(2)
+            ->get();
 
+        // Pemeriksaan terbaru.
+        $pemeriksaanTerakhir = $duaPemeriksaan->get(0);
+
+        // Pemeriksaan sebelumnya.
+        $pemeriksaanSebelumnya = $duaPemeriksaan->get(1);
         // Kalender kegiatan Posyandu bulan berjalan.
         $awalBulan = $hariIni->copy()->startOfMonth();
         $akhirBulan = $hariIni->copy()->endOfMonth();
@@ -58,6 +66,14 @@ class DashboardController extends Controller
             ])
             ->orderBy('tgl_kegiatan')
             ->orderBy('waktu')
+            ->get();
+
+        // Seluruh jadwal Posyandu untuk kebutuhan navigasi kalender.
+        $jadwalPosyanduKalender = DB::table('jadwal_posyandu')
+            ->where('id_posyandu', $anak->id_posyandu)
+            ->orderBy('tgl_kegiatan')
+            ->orderBy('waktu')
+            ->orderBy('id_jadwal')
             ->get();
 
         // Jadwal Posyandu terdekat mulai hari ini.
@@ -117,10 +133,10 @@ class DashboardController extends Controller
             ->get();
 
         $riwayatDenganDosis = $riwayatImunisasi
-            ->filter(fn($item) => $item->urutan_dosis !== null);
+            ->filter(fn ($item) => $item->urutan_dosis !== null);
 
         $riwayatTanpaDosis = $riwayatImunisasi
-            ->filter(fn($item) => $item->urutan_dosis === null);
+            ->filter(fn ($item) => $item->urutan_dosis === null);
 
         // Hitung target dan status setiap dosis.
         $semuaJadwalImunisasi = $jadwalAcuan
@@ -147,15 +163,13 @@ class DashboardController extends Controller
 
                 // Cari riwayat yang cocok dengan jenis dan nomor dosis.
                 $sudahDiberikan = $riwayatDenganDosis->contains(
-                    fn($riwayat) =>
-                        (int) $riwayat->id_vaksin === $idVaksin
+                    fn ($riwayat) => (int) $riwayat->id_vaksin === $idVaksin
                         && (int) $riwayat->urutan_dosis === $dosis
                 );
 
                 // Riwayat tanpa nomor dosis perlu diverifikasi.
                 $perluVerifikasi = $riwayatTanpaDosis->contains(
-                    fn($riwayat) =>
-                        (int) $riwayat->id_vaksin === $idVaksin
+                    fn ($riwayat) => (int) $riwayat->id_vaksin === $idVaksin
                 );
 
                 if ($sudahDiberikan) {
@@ -171,14 +185,12 @@ class DashboardController extends Controller
                 }
 
                 return (object) [
-                    'id_jadwal_imunisasi' =>
-                        $jadwal->id_jadwal_imunisasi,
+                    'id_jadwal_imunisasi' => $jadwal->id_jadwal_imunisasi,
                     'id_vaksin' => $idVaksin,
                     'nama_vaksin' => $jadwal->nama_vaksin,
                     'urutan_dosis' => $dosis,
                     'tanggal_jadwal' => $tanggalJadwal,
-                    'khusus_wilayah_endemis' =>
-                        (bool) $jadwal->khusus_wilayah_endemis,
+                    'khusus_wilayah_endemis' => (bool) $jadwal->khusus_wilayah_endemis,
                     'catatan' => $jadwal->catatan,
                     'status' => $status,
                 ];
@@ -192,7 +204,7 @@ class DashboardController extends Controller
          * hanya karena tanggal targetnya berada di bulan sebelumnya.
          */
         $jadwalImunisasiBulanIni = $semuaJadwalImunisasi
-            ->filter(function ($jadwal) use ($awalBulan, $akhirBulan, $hariIni) {
+            ->filter(function ($jadwal) use ($awalBulan, $akhirBulan) {
                 $tanggal = $jadwal->tanggal_jadwal;
 
                 $dalamBulanIni = $tanggal->between(
@@ -212,17 +224,16 @@ class DashboardController extends Controller
         // Target berikutnya yang belum jatuh tempo atau target hari ini.
         $jadwalImunisasiTerdekat = $semuaJadwalImunisasi
             ->filter(
-                fn($jadwal) =>
-                    in_array($jadwal->status, [
-                        'Target hari ini',
-                        'Belum jatuh tempo',
-                    ], true)
+                fn ($jadwal) => in_array($jadwal->status, [
+                    'Target hari ini',
+                    'Belum jatuh tempo',
+                ], true)
             )
             ->sortBy('tanggal_jadwal')
             ->take(1)
             ->values();
 
-        // Analisis pertumbuhan berdasarkan pemeriksaan terakhir.
+        // Analisis pertumbuhan berdasarkan pemeriksaan anak.
         $hasilAnalisisPertumbuhan = null;
 
         if ($pemeriksaanTerakhir) {
@@ -230,10 +241,10 @@ class DashboardController extends Controller
                 $hasilAnalisisPertumbuhan = app(
                     AnthropometricService::class
                 )->analyzeAll(
-                        $anak,
-                        $pemeriksaanTerakhir
-                    );
-            } catch (\InvalidArgumentException | \RuntimeException $exception) {
+                    $anak,
+                    $pemeriksaanTerakhir
+                );
+            } catch (\InvalidArgumentException|\RuntimeException $exception) {
                 report($exception);
 
                 $hasilAnalisisPertumbuhan = [
@@ -243,17 +254,151 @@ class DashboardController extends Controller
             }
         }
 
-        // Prediksi stunting belum tersedia.
-// Analisis satu pemeriksaan belum termasuk prediksi masa depan.
-        $prediksiStunting = null;
+        /*
+         * Prediksi risiko stunting.
+         *
+         * Model tetap dijalankan dari dua pemeriksaan terakhir anak
+         * yang sedang login. Tidak ada data demonstrasi atau angka
+         * probabilitas yang dibuat manual di controller.
+         */
+        $prediksiStunting = [
+            'status' => 'disabled',
+            'reason' => 'simulation_disabled',
+            'mode' => 'simulation',
+            'message' => 'Prediksi risiko stunting belum tersedia saat ini.',
+        ];
+
+        if (config('ml.simulation_mode')) {
+            if (! $pemeriksaanTerakhir) {
+                $prediksiStunting = [
+                    'status' => 'unavailable',
+                    'reason' => 'no_exam',
+                    'mode' => 'simulation',
+                    'message' => 'Belum ada data pemeriksaan pertumbuhan '
+                        .'anak. Hasil prediksi akan tersedia setelah '
+                        .'pemeriksaan di Posyandu.',
+                ];
+            } elseif (($hasilAnalisisPertumbuhan['tersedia'] ?? false) !== true) {
+                $prediksiStunting = [
+                    'status' => 'unavailable',
+                    'reason' => 'anthropometry_unavailable',
+                    'mode' => 'simulation',
+                    'message' => 'Data pertumbuhan dari pemeriksaan terakhir '
+                        .'belum lengkap sehingga hasil prediksi belum '
+                        .'dapat ditampilkan.',
+                ];
+            } elseif (! $pemeriksaanSebelumnya) {
+                $prediksiStunting = [
+                    'status' => 'unavailable',
+                    'reason' => 'insufficient_exams',
+                    'mode' => 'simulation',
+                    'message' => 'Hasil prediksi memerlukan data dari dua '
+                        .'pemeriksaan pertumbuhan. Saat ini baru tersedia '
+                        .'satu pemeriksaan untuk anak ini.',
+                ];
+            } else {
+                // Analisis antropometri pemeriksaan sebelumnya.
+                $analisisPemeriksaanSebelumnya = null;
+
+                try {
+                    $analisisPemeriksaanSebelumnya = app(
+                        AnthropometricService::class
+                    )->analyzeAll(
+                        $anak,
+                        $pemeriksaanSebelumnya
+                    );
+                } catch (\InvalidArgumentException|\RuntimeException $exception) {
+                    report($exception);
+                }
+
+                if (
+                    ! is_array($analisisPemeriksaanSebelumnya) ||
+                    ($analisisPemeriksaanSebelumnya['tersedia'] ?? false) !== true
+                ) {
+                    $prediksiStunting = [
+                        'status' => 'unavailable',
+                        'reason' => 'anthropometry_unavailable',
+                        'mode' => 'simulation',
+                        'message' => 'Data pertumbuhan dari pemeriksaan '
+                            .'sebelumnya belum lengkap sehingga hasil '
+                            .'prediksi belum dapat ditampilkan.',
+                    ];
+                } else {
+                    $predictionService = app(PredictionService::class);
+                    $fitur = null;
+
+                    try {
+                        // Membentuk 12 fitur dari data database.
+                        $fitur = $predictionService->buildFeatures(
+                            $anak,
+                            $pemeriksaanTerakhir,
+                            $pemeriksaanSebelumnya,
+                            $hasilAnalisisPertumbuhan,
+                            $analisisPemeriksaanSebelumnya
+                        );
+                    } catch (\InvalidArgumentException|\RuntimeException $exception) {
+                        report($exception);
+
+                        $prediksiStunting = [
+                            'status' => 'unavailable',
+                            'reason' => 'invalid_data',
+                            'mode' => 'simulation',
+                            'message' => 'Data pertumbuhan anak belum lengkap '
+                                .'untuk menghitung hasil prediksi. '
+                                .'Periksa kembali hasil pengukuran '
+                                .'di Posyandu.',
+                        ];
+                    }
+
+                    if (is_array($fitur)) {
+                        try {
+                            // Menjalankan model Decision Tree V2.
+                            $prediksiStunting = $predictionService->predict(
+                                $fitur
+                            );
+
+                            $prediksiStunting['mode'] = 'simulation';
+                            $prediksiStunting['is_demo'] = true;
+                            $prediksiStunting['message'] =
+                                'Hasil prediksi diperbarui berdasarkan '
+                                .'pemeriksaan pertumbuhan anak.';
+                        } catch (\UnexpectedValueException $exception) {
+                            report($exception);
+
+                            $prediksiStunting = [
+                                'status' => 'unavailable',
+                                'reason' => 'invalid_probability',
+                                'mode' => 'simulation',
+                                'message' => 'Hasil prediksi belum dapat '
+                                    .'ditampilkan karena data perhitungan '
+                                    .'belum lengkap.',
+                            ];
+                        } catch (\Throwable $exception) {
+                            report($exception);
+
+                            $prediksiStunting = [
+                                'status' => 'unavailable',
+                                'reason' => 'prediction_failed',
+                                'mode' => 'simulation',
+                                'message' => 'Hasil prediksi belum dapat '
+                                    .'ditampilkan saat ini. Silakan coba '
+                                    .'kembali beberapa saat lagi.',
+                            ];
+                        }
+                    }
+                }
+            }
+        }
 
         return view('orang_tua.dashboard.index', compact(
             'anak',
             'pemeriksaanTerakhir',
             'jadwalPosyanduBulanIni',
+            'jadwalPosyanduKalender',
             'jadwalTerdekat',
             'jadwalImunisasiBulanIni',
             'jadwalImunisasiTerdekat',
+            'semuaJadwalImunisasi',
             'prediksiStunting',
             'hasilAnalisisPertumbuhan'
         ));

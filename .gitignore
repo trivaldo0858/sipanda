@@ -28,3 +28,15 @@ Thumbs.db
 /ml/models/*.pkl
 /ml/reports/*.csv
 /ml/.venv/
+# Database backups and recovery files
+backup*.sql
+restore_sipanda*
+chatbot-source.zip
+
+# Python generated files
+__pycache__/
+*.pyc
+
+# Simulation generated data and reports
+/ml/data/simulation/*.csv
+/ml/reports/*.json

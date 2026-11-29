@@ -23,6 +23,61 @@
 
         $daftarJadwalPosyandu = $jadwalPosyanduBulanIni ?? collect();
         $daftarJadwalImunisasi = $jadwalImunisasiBulanIni ?? collect();
+
+        /*
+         * Data kalender interaktif.
+         *
+         * Jadwal Posyandu diambil dari seluruh jadwal unit anak agar penanda
+         * tetap akurat ketika pengguna berpindah bulan. Jadwal imunisasi
+         * menggunakan target yang sudah dihitung controller dari data anak.
+         */
+        $jadwalPosyanduKalender = $jadwalPosyanduKalender ?? $daftarJadwalPosyandu;
+        $jadwalImunisasiKalender = $semuaJadwalImunisasi ?? $daftarJadwalImunisasi;
+
+        $eventKalender = [];
+
+        foreach ($jadwalPosyanduKalender as $itemJadwal) {
+            if (empty($itemJadwal->tgl_kegiatan)) {
+                continue;
+            }
+
+            $eventKalender[] = [
+                'tanggal' => \Carbon\Carbon::parse($itemJadwal->tgl_kegiatan)->toDateString(),
+                'jenis' => 'Posyandu',
+                'nama' => !empty($itemJadwal->agenda)
+                    ? (string) $itemJadwal->agenda
+                    : 'Kegiatan Posyandu',
+                'waktu' => !empty($itemJadwal->waktu)
+                    ? \Carbon\Carbon::parse($itemJadwal->waktu)->format('H:i')
+                    : null,
+                'lokasi' => !empty($itemJadwal->lokasi)
+                    ? (string) $itemJadwal->lokasi
+                    : null,
+                'keterangan' => null,
+            ];
+        }
+
+        foreach ($jadwalImunisasiKalender as $itemImunisasi) {
+            $tanggalImunisasi = $itemImunisasi->tanggal_jadwal ?? null;
+
+            if (!$tanggalImunisasi) {
+                continue;
+            }
+
+            $tanggalImunisasi = $tanggalImunisasi instanceof \Carbon\CarbonInterface
+                ? $tanggalImunisasi->toDateString()
+                : \Carbon\Carbon::parse($tanggalImunisasi)->toDateString();
+
+            $eventKalender[] = [
+                'tanggal' => $tanggalImunisasi,
+                'jenis' => 'Imunisasi',
+                'nama' => trim('Imunisasi ' . ($itemImunisasi->nama_vaksin ?? '')),
+                'waktu' => null,
+                'lokasi' => null,
+                'keterangan' => 'Dosis ' . ($itemImunisasi->urutan_dosis ?? '-')
+                    . (!empty($itemImunisasi->status) ? ' · ' . $itemImunisasi->status : ''),
+            ];
+        }
     @endphp
 
     <div class="space-y-7 pb-20">
@@ -40,7 +95,7 @@
             </p>
         </section>
         {{-- Data Pemeriksaan Terakhir --}}
-        <section id="perkembangan-anak" class="scroll-mt-6 space-y-4">
+        <section id="perkembangan-anak" class="scroll-mt-6 space-y-6">
 
             {{-- Judul section --}}
             <div class="dashboard-section-heading">
@@ -82,11 +137,11 @@
                             <!-- Panel indikator analog -->
                             <path
                                 d="M7 7.5
-                                                                                                                                                     C7 5.6 9.2 4.7 12 4.7
-                                                                                                                                                     C14.8 4.7 17 5.6 17 7.5
-                                                                                                                                                     L15.8 10
-                                                                                                                                                     C13.3 10.8 10.7 10.8 8.2 10
-                                                                                                                                                     Z" />
+                                                                                                                                                                                                                                                                                                                                 C7 5.6 9.2 4.7 12 4.7
+                                                                                                                                                                                                                                                                                                                                 C14.8 4.7 17 5.6 17 7.5
+                                                                                                                                                                                                                                                                                                                                 L15.8 10
+                                                                                                                                                                                                                                                                                                                                 C13.3 10.8 10.7 10.8 8.2 10
+                                                                                                                                                                                                                                                                                                                                 Z" />
 
                             <!-- Jarum penunjuk -->
                             <path d="M12 9.7 L10.2 6.8" />
@@ -164,6 +219,338 @@
             </div>
         </section>
 
+
+
+        {{-- Prediksi Risiko Stunting --}}
+        <section id="prediksi-stunting" class="scroll-mt-6 space-y-4">
+
+            {{-- Judul section --}}
+            <div class="dashboard-section-heading">
+                <span class="dashboard-section-bar" aria-hidden="true"></span>
+
+                <div>
+                    <h2>Prediksi Risiko Stunting</h2>
+                </div>
+            </div>
+
+            {{-- Card hasil prediksi --}}
+            @php
+                $statusPrediksi = $prediksiStunting['status'] ?? null;
+
+                $daftarProbabilitas = [
+                    'rendah' => [
+                        'label' => 'Rendah',
+                        'deskripsi' => 'Hasil prediksi menunjukkan kategori risiko rendah berdasarkan data pertumbuhan terbaru.',
+                    ],
+                    'sedang' => [
+                        'label' => 'Sedang',
+                        'deskripsi' => 'Hasil prediksi menunjukkan kategori risiko sedang berdasarkan data pertumbuhan terbaru.',
+                    ],
+                    'tinggi' => [
+                        'label' => 'Tinggi',
+                        'deskripsi' => 'Hasil prediksi menunjukkan kategori risiko tinggi berdasarkan data pertumbuhan terbaru.',
+                    ],
+                ];
+
+                $probabilitasModel = is_array($prediksiStunting['probabilities'] ?? null)
+                    ? $prediksiStunting['probabilities']
+                    : [];
+
+                $persentaseProbabilitas = [];
+                $totalPersentase = 0.0;
+
+                foreach ($daftarProbabilitas as $kunci => $info) {
+                    $nilai = $probabilitasModel[$kunci] ?? null;
+
+                    if (!is_numeric($nilai)) {
+                        $persentaseProbabilitas[$kunci] = null;
+                        continue;
+                    }
+
+                    /*
+                     * Python mengembalikan probabilitas desimal 0-1.
+                     * Konversi ke persen hanya dilakukan satu kali di sini.
+                     */
+                    $persen = max(0, min(1, (float) $nilai)) * 100;
+                    $persentaseProbabilitas[$kunci] = $persen;
+                    $totalPersentase += $persen;
+                }
+
+                $kategoriPrediksi = strtolower(
+                    (string) ($prediksiStunting['prediction'] ?? '')
+                );
+
+                $kategoriTampil = array_key_exists($kategoriPrediksi, $daftarProbabilitas)
+                    ? $kategoriPrediksi
+                    : null;
+
+                $semuaProbabilitasTersedia = !in_array(
+                    null,
+                    $persentaseProbabilitas,
+                    true
+                );
+
+                $prediksiBerhasil = $statusPrediksi === 'success'
+                    && $kategoriTampil !== null
+                    && $semuaProbabilitasTersedia;
+
+                $alasanPrediksi = $prediksiBerhasil
+                    ? null
+                    : ($prediksiStunting['reason'] ?? (
+                        $statusPrediksi === 'success' ? 'invalid_probability' : null
+                    ));
+
+                $statusMeta = match (true) {
+                    $prediksiBerhasil => [
+                        'label' => 'Hasil tersedia',
+                        'class' => 'is-success',
+                    ],
+                    $statusPrediksi === 'disabled' => [
+                        'label' => 'Belum tersedia',
+                        'class' => 'is-neutral',
+                    ],
+                    in_array($alasanPrediksi, ['prediction_failed', 'invalid_probability'], true) => [
+                        'label' => 'Belum dapat ditampilkan',
+                        'class' => 'is-danger',
+                    ],
+                    default => [
+                        'label' => 'Belum tersedia',
+                        'class' => 'is-warning',
+                    ],
+                };
+
+                $judulBelumTersedia = match ($alasanPrediksi) {
+                    'no_exam' => 'Data pemeriksaan belum tersedia',
+                    'insufficient_exams' => 'Data pemeriksaan belum mencukupi',
+                    'anthropometry_unavailable' => 'Data pertumbuhan belum lengkap',
+                    'invalid_data' => 'Data pertumbuhan belum lengkap',
+                    'invalid_probability' => 'Hasil prediksi belum dapat ditampilkan',
+                    'prediction_failed' => 'Hasil prediksi belum dapat ditampilkan',
+                    'simulation_disabled' => 'Prediksi belum tersedia',
+                    default => 'Hasil prediksi belum tersedia',
+                };
+
+                $probabilitasKategoriTerpilih = $prediksiBerhasil
+                    ? $persentaseProbabilitas[$kategoriTampil]
+                    : null;
+            @endphp
+
+            <div class="dashboard-prediction-card">
+
+                {{-- Header prediksi --}}
+                <div class="dashboard-prediction-header">
+                    <div class="dashboard-prediction-header-main">
+                        <div class="dashboard-prediction-header-icon" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                                <path d="m9 12 2 2 4-4" />
+                            </svg>
+                        </div>
+
+                        <div class="min-w-0">
+                            <h3 class="dashboard-prediction-title">
+                                Hasil Prediksi Risiko Stunting
+                            </h3>
+
+                            <p class="dashboard-prediction-description">
+                                Berikut hasil prediksi berdasarkan data
+                                pertumbuhan anak.
+                            </p>
+                        </div>
+                    </div>
+
+                    <span class="dashboard-prediction-status {{ $statusMeta['class'] }}">
+                        <span class="dashboard-prediction-status-dot" aria-hidden="true"></span>
+                        {{ $statusMeta['label'] }}
+                    </span>
+                </div>
+
+                @if ($prediksiBerhasil)
+                    <div class="dashboard-prediction-body">
+
+                        <div class="dashboard-prediction-grid">
+
+                            {{-- Hasil utama --}}
+                            <div class="dashboard-prediction-highlight is-{{ $kategoriTampil }}">
+                                <div class="dashboard-prediction-highlight-icon" aria-hidden="true">
+                                    @if ($kategoriTampil === 'rendah')
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                            <path d="m9 11 3 3L22 4" />
+                                        </svg>
+                                    @elseif ($kategoriTampil === 'sedang')
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <path d="M12 8v4" />
+                                            <path d="M12 16h.01" />
+                                        </svg>
+                                    @else
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                                            <path d="M12 9v4" />
+                                            <path d="M12 17h.01" />
+                                        </svg>
+                                    @endif
+                                </div>
+
+                                <p class="dashboard-prediction-highlight-label">
+                                    Kategori risiko
+                                </p>
+
+                                <p class="dashboard-prediction-highlight-value">
+                                    {{ $daftarProbabilitas[$kategoriTampil]['label'] }}
+                                </p>
+
+                                <p class="dashboard-prediction-highlight-description">
+                                    {{ $daftarProbabilitas[$kategoriTampil]['deskripsi'] }}
+                                </p>
+
+                                <div class="dashboard-prediction-highlight-probability">
+                                    <span>Probabilitas kategori ini</span>
+                                    <strong>
+                                        {{ number_format($probabilitasKategoriTerpilih, 1, ',', '.') }}%
+                                    </strong>
+                                </div>
+                            </div>
+
+                            {{-- Probabilitas setiap kategori --}}
+                            <div class="dashboard-prediction-probabilities">
+                                <div class="dashboard-prediction-probabilities-header">
+                                    <h4>Probabilitas tiap kategori</h4>
+
+                                    <span class="dashboard-prediction-total">
+                                        Total {{ number_format($totalPersentase, 1, ',', '.') }}%
+                                    </span>
+                                </div>
+
+                                <div class="dashboard-prediction-probability-list">
+                                    @foreach ($daftarProbabilitas as $kunci => $info)
+                                        @php
+                                            $persen = $persentaseProbabilitas[$kunci];
+                                        @endphp
+
+                                        <div class="dashboard-prediction-probability is-{{ $kunci }}">
+                                            <div class="dashboard-prediction-probability-label">
+                                                <span class="dashboard-prediction-probability-name">
+                                                    <span class="dashboard-prediction-probability-dot" aria-hidden="true"></span>
+                                                    {{ $info['label'] }}
+                                                </span>
+
+                                                <span class="dashboard-prediction-probability-value">
+                                                    {{ number_format($persen, 1, ',', '.') }}%
+                                                </span>
+                                            </div>
+
+                                            <div class="dashboard-prediction-probability-track" role="progressbar"
+                                                aria-label="Probabilitas risiko {{ $info['label'] }}" aria-valuemin="0"
+                                                aria-valuemax="100" aria-valuenow="{{ number_format($persen, 1, '.', '') }}">
+                                                <div class="dashboard-prediction-probability-fill"
+                                                    style="width: {{ number_format($persen, 2, '.', '') }}%">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Informasi tambahan --}}
+                        <div class="dashboard-prediction-meta">
+                            <div class="dashboard-prediction-meta-item">
+                                <span class="dashboard-prediction-meta-icon" aria-hidden="true">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                        stroke-linejoin="round">
+                                        <rect x="3" y="5" width="18" height="16" rx="2" />
+                                        <path d="M16 3v4M8 3v4M3 10h18" />
+                                    </svg>
+                                </span>
+
+                                <div class="min-w-0">
+                                    <p class="dashboard-prediction-meta-label">
+                                        Pemeriksaan terakhir
+                                    </p>
+
+                                    <p class="dashboard-prediction-meta-value">
+                                        @if ($pemeriksaan?->tgl_periksa)
+                                            {{ \Carbon\Carbon::parse($pemeriksaan->tgl_periksa)->translatedFormat('d F Y') }}
+                                        @else
+                                            Belum tersedia
+                                        @endif
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="dashboard-prediction-meta-item">
+                                <span class="dashboard-prediction-meta-icon" aria-hidden="true">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                        stroke-linejoin="round">
+                                        <path d="M3 12h4l2.5-7 4 14 2.5-7h5" />
+                                    </svg>
+                                </span>
+
+                                <div class="min-w-0">
+                                    <p class="dashboard-prediction-meta-label">
+                                        Informasi hasil
+                                    </p>
+
+                                    <p class="dashboard-prediction-meta-value">
+                                        Hasil prediksi diperbarui berdasarkan
+                                        pemeriksaan pertumbuhan anak.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @else
+                    <div class="dashboard-prediction-empty">
+                        <div class="dashboard-prediction-empty-icon" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 2h6a2 2 0 0 1 2 2v2H7V4a2 2 0 0 1 2-2Z" />
+                                <path d="M7 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2" />
+                                <path d="M9 12h6M9 16h6" />
+                            </svg>
+                        </div>
+
+                        <h4>{{ $judulBelumTersedia }}</h4>
+
+                        <p>
+                            {{ $prediksiStunting['message'] ?? 'Hasil prediksi belum dapat ditampilkan.' }}
+                        </p>
+                    </div>
+                @endif
+
+                {{-- Disclaimer --}}
+                <div class="dashboard-prediction-disclaimer">
+                    <span class="dashboard-prediction-disclaimer-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 16v-4" />
+                            <path d="M12 8h.01" />
+                        </svg>
+                    </span>
+
+                    <p>
+                        Hasil ini merupakan informasi pendukung pemantauan
+                        pertumbuhan anak dan bukan diagnosis medis.
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+
+
         {{-- Styling khusus kalender dan jadwal --}}
         @push('styles')
             <style>
@@ -181,11 +568,25 @@
                 }
 
                 .dashboard-calendar-day {
+                    position: relative;
                     display: flex;
                     align-items: center;
                     justify-content: center;
                     min-width: 0;
-                    height: 40px;
+                    height: 44px;
+                    padding: 0;
+                    border: 0;
+                    border-radius: 12px;
+                    background: transparent;
+                    color: inherit;
+                    font: inherit;
+                    cursor: pointer;
+                    -webkit-tap-highlight-color: transparent;
+                }
+
+                .dashboard-calendar-day--empty {
+                    cursor: default;
+                    pointer-events: none;
                 }
 
                 .dashboard-calendar-number {
@@ -194,9 +595,335 @@
                     justify-content: center;
                     width: 32px;
                     height: 32px;
+                    border: 2px solid transparent;
                     border-radius: 9999px;
+                    color: #475569;
                     font-size: 13px;
-                    transition: background-color .2s ease;
+                    line-height: 1;
+                    transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+                }
+
+                .dashboard-calendar-day:hover:not(.is-selected) .dashboard-calendar-number {
+                    background: #F1F5F9;
+                }
+
+                .dashboard-calendar-day.is-today .dashboard-calendar-number {
+                    border-color: #155DFC;
+                    color: #155DFC;
+                    font-weight: 700;
+                }
+
+                .dashboard-calendar-day.is-today:hover:not(.is-selected) .dashboard-calendar-number {
+                    background: #EFF6FF;
+                }
+
+                .dashboard-calendar-day.is-selected .dashboard-calendar-number {
+                    border-color: #155DFC;
+                    background: #155DFC;
+                    color: #FFFFFF;
+                    font-weight: 700;
+                }
+
+                .dashboard-calendar-day.is-today.is-selected .dashboard-calendar-number {
+                    outline: 2px solid #155DFC;
+                    outline-offset: 2px;
+                }
+
+                .dashboard-calendar-dot {
+                    position: absolute;
+                    left: 50%;
+                    bottom: 0;
+                    width: 5px;
+                    height: 5px;
+                    margin-left: -2.5px;
+                    border-radius: 9999px;
+                    background: #155DFC;
+                }
+
+                .dashboard-calendar-day:focus-visible {
+                    outline: 2px solid #93C5FD;
+                    outline-offset: 1px;
+                }
+
+                .dashboard-calendar-nav {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    flex-shrink: 0;
+                }
+
+                .dashboard-calendar-nav-button {
+                    display: inline-flex;
+                    width: 34px;
+                    height: 34px;
+                    align-items: center;
+                    justify-content: center;
+                    border: 1px solid #DCE9FF;
+                    border-radius: 10px;
+                    background: #FFFFFF;
+                    color: #155DFC;
+                    cursor: pointer;
+                    transition: background-color .2s ease, border-color .2s ease;
+                }
+
+                .dashboard-calendar-nav-button:hover {
+                    border-color: #BFD6FF;
+                    background: #EFF6FF;
+                }
+
+                .dashboard-calendar-nav-button:focus-visible {
+                    outline: 2px solid #93C5FD;
+                    outline-offset: 2px;
+                }
+
+                .dashboard-calendar-nav-button svg {
+                    display: block;
+                    width: 16px;
+                    height: 16px;
+                    flex: 0 0 16px;
+                }
+
+                .dashboard-calendar-month {
+                    min-width: 108px;
+                    padding: 8px 12px;
+                    border-radius: 10px;
+                    background: #EBF3FF;
+                    color: #155DFC;
+                    font-size: 13px;
+                    font-weight: 800;
+                    line-height: 1.3;
+                    text-align: center;
+                    white-space: nowrap;
+                }
+
+                .dashboard-calendar-legend {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    gap: 6px 18px;
+                    padding: 11px 16px;
+                    border-top: 1px solid #F1F5F9;
+                    background: #FFFFFF;
+                }
+
+                .dashboard-calendar-legend-item {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 7px;
+                    color: #64748B;
+                    font-size: 11px;
+                    line-height: 1.4;
+                }
+
+                .dashboard-calendar-legend-marker {
+                    display: block;
+                    flex: 0 0 auto;
+                }
+
+                .dashboard-calendar-legend-marker.is-today {
+                    width: 12px;
+                    height: 12px;
+                    border: 2px solid #155DFC;
+                    border-radius: 9999px;
+                    background: #FFFFFF;
+                }
+
+                .dashboard-calendar-legend-marker.is-event {
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 9999px;
+                    background: #155DFC;
+                }
+
+                .dashboard-calendar-legend-marker.is-selected {
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 9999px;
+                    background: #155DFC;
+                }
+
+                .dashboard-calendar-detail {
+                    padding: 14px 16px 16px;
+                    border-top: 1px solid #F1F5F9;
+                    background: #FFFFFF;
+                }
+
+                .dashboard-calendar-detail-header {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    gap: 10px;
+                    margin-bottom: 10px;
+                }
+
+                .dashboard-calendar-detail-eyebrow {
+                    margin: 0;
+                    color: #155DFC;
+                    font-size: 9px;
+                    font-weight: 800;
+                    line-height: 1.4;
+                    letter-spacing: .8px;
+                    text-transform: uppercase;
+                }
+
+                .dashboard-calendar-detail-title {
+                    margin: 2px 0 0;
+                    color: #172B4D;
+                    font-size: 13px;
+                    font-weight: 750;
+                    line-height: 1.45;
+                }
+
+                .dashboard-calendar-detail-count {
+                    flex-shrink: 0;
+                    padding: 3px 8px;
+                    border-radius: 999px;
+                    background: #EFF6FF;
+                    color: #155DFC;
+                    font-size: 10px;
+                    font-weight: 750;
+                    line-height: 1.5;
+                    white-space: nowrap;
+                }
+
+                .dashboard-calendar-event-list {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    min-width: 0;
+                }
+
+                .dashboard-calendar-event {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                    min-width: 0;
+                    padding: 10px 11px;
+                    border: 1px solid #EEF2F7;
+                    border-radius: 12px;
+                    background: #F8FAFC;
+                }
+
+                .dashboard-calendar-event-head {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: flex-start;
+                    gap: 7px;
+                    min-width: 0;
+                }
+
+                .dashboard-calendar-event-badge {
+                    display: inline-flex;
+                    flex-shrink: 0;
+                    align-items: center;
+                    padding: 2px 7px;
+                    border-radius: 999px;
+                    font-size: 9px;
+                    font-weight: 800;
+                    line-height: 1.5;
+                    letter-spacing: .3px;
+                    text-transform: uppercase;
+                    white-space: nowrap;
+                }
+
+                .dashboard-calendar-event-badge.is-posyandu {
+                    background: #DBEAFE;
+                    color: #155DFC;
+                }
+
+                .dashboard-calendar-event-badge.is-imunisasi {
+                    background: #DCFCE7;
+                    color: #15803D;
+                }
+
+                .dashboard-calendar-event-title {
+                    flex: 1 1 150px;
+                    min-width: 0;
+                    margin: 0;
+                    color: #1E293B;
+                    font-size: 12px;
+                    font-weight: 700;
+                    line-height: 1.5;
+                    overflow-wrap: anywhere;
+                }
+
+                .dashboard-calendar-event-meta {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 3px 12px;
+                    min-width: 0;
+                }
+
+                .dashboard-calendar-event-meta-item {
+                    display: inline-flex;
+                    align-items: baseline;
+                    gap: 3px;
+                    min-width: 0;
+                    color: #64748B;
+                    font-size: 11px;
+                    line-height: 1.5;
+                }
+
+                .dashboard-calendar-event-meta-item strong {
+                    color: #475569;
+                    font-weight: 700;
+                }
+
+                .dashboard-calendar-event-note {
+                    margin: 0;
+                    color: #64748B;
+                    font-size: 10.5px;
+                    line-height: 1.5;
+                }
+
+                .dashboard-calendar-detail-empty {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 10px;
+                    min-width: 0;
+                    padding: 11px 12px;
+                    border: 1px dashed #D8E1EE;
+                    border-radius: 12px;
+                    background: #F8FAFC;
+                }
+
+                .dashboard-calendar-detail-empty-icon {
+                    display: flex;
+                    width: 34px;
+                    height: 34px;
+                    flex: 0 0 34px;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 10px;
+                    background: #EFF6FF;
+                    color: #155DFC;
+                }
+
+                .dashboard-calendar-detail-empty-icon svg {
+                    display: block;
+                    width: 18px;
+                    height: 18px;
+                    flex: 0 0 18px;
+                }
+
+                .dashboard-calendar-detail-empty-copy {
+                    min-width: 0;
+                }
+
+                .dashboard-calendar-detail-empty-title {
+                    margin: 0;
+                    color: #334155;
+                    font-size: 12px;
+                    font-weight: 700;
+                    line-height: 1.5;
+                }
+
+                .dashboard-calendar-detail-empty-text {
+                    margin: 2px 0 0;
+                    color: #64748B;
+                    font-size: 11px;
+                    line-height: 1.55;
                 }
 
                 @media (max-width: 1023px) {
@@ -207,13 +934,77 @@
 
                 @media (max-width: 480px) {
                     .dashboard-calendar-day {
-                        height: 36px;
+                        height: 40px;
                     }
 
                     .dashboard-calendar-number {
                         width: 29px;
                         height: 29px;
                         font-size: 12px;
+                    }
+
+                    .dashboard-calendar-dot {
+                        bottom: 0;
+                        width: 4px;
+                        height: 4px;
+                        margin-left: -2px;
+                    }
+
+                    .dashboard-calendar-month {
+                        min-width: 96px;
+                        padding: 7px 9px;
+                        font-size: 12px;
+                    }
+
+                    .dashboard-calendar-legend {
+                        gap: 6px 14px;
+                        padding: 10px 12px;
+                    }
+
+                    .dashboard-calendar-legend-item {
+                        font-size: 10.5px;
+                    }
+
+                    .dashboard-calendar-detail {
+                        padding: 12px;
+                    }
+                }
+
+                /* Layar sangat sempit: jaga area klik dan navigasi tetap muat. */
+                @media (max-width: 340px) {
+                    .dashboard-calendar-weekdays {
+                        font-size: 10.5px;
+                    }
+
+                    .dashboard-calendar-day {
+                        height: 38px;
+                    }
+
+                    .dashboard-calendar-number {
+                        width: 23px;
+                        height: 23px;
+                        font-size: 11px;
+                    }
+
+                    .dashboard-calendar-nav {
+                        gap: 4px;
+                    }
+
+                    .dashboard-calendar-nav-button {
+                        width: 30px;
+                        height: 30px;
+                    }
+
+                    .dashboard-calendar-nav-button svg {
+                        width: 14px;
+                        height: 14px;
+                        flex-basis: 14px;
+                    }
+
+                    .dashboard-calendar-month {
+                        min-width: 82px;
+                        padding: 6px 8px;
+                        font-size: 11.5px;
                     }
                 }
 
@@ -248,14 +1039,14 @@
                 }
 
                 /* =========================================
-                                   CHATBOT FLOATING BUTTON
-                                ========================================= */
+                                                                                                                                                           CHATBOT FLOATING BUTTON & POPUP
+                                                                                                                                                        ========================================= */
 
                 .dashboard-chatbot-widget {
                     position: fixed;
                     right: max(24px, env(safe-area-inset-right));
                     bottom: max(24px, env(safe-area-inset-bottom));
-                    z-index: 60;
+                    z-index: 70;
                 }
 
                 .dashboard-chatbot-button {
@@ -265,145 +1056,762 @@
                     height: 56px;
                     align-items: center;
                     justify-content: center;
-                    border: none;
-                    border-radius: 50%;
+                    border: 0;
+                    border-radius: 999px;
                     background: #155DFC;
                     color: #FFFFFF;
                     cursor: pointer;
-                    box-shadow: 0 4px 12px rgba(21, 93, 252, 0.20);
-                    transition: background .2s ease, box-shadow .2s ease;
+                    box-shadow: 0 8px 22px rgba(21, 93, 252, .24);
+                    transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease;
+                    -webkit-tap-highlight-color: transparent;
                 }
 
                 .dashboard-chatbot-button:hover {
                     background: #104BCB;
-                    box-shadow: 0 6px 14px rgba(21, 93, 252, 0.24);
+                    box-shadow: 0 10px 26px rgba(21, 93, 252, .3);
+                    transform: translateY(-2px);
                 }
 
                 .dashboard-chatbot-button:focus-visible,
-                .dashboard-chatbot-close:focus-visible {
+                .dashboard-chatbot-close:focus-visible,
+                .dashboard-chatbot-icon-button:focus-visible,
+                .dashboard-chatbot-send:focus-visible,
+                .dashboard-chatbot-photo:focus-within,
+                .dashboard-chatbot-search-input:focus-visible,
+                .dashboard-chatbot-input:focus-visible {
                     outline: 3px solid #93C5FD;
-                    outline-offset: 3px;
+                    outline-offset: 2px;
                 }
 
-                /* Indikator pada tombol chatbot dihapus karena layanan belum aktif. */
+                .dashboard-chatbot-overlay {
+                    position: fixed;
+                    z-index: 80;
+                    box-sizing: border-box;
+                    overflow: hidden;
+                    opacity: 0;
+                    visibility: hidden;
+                    pointer-events: none;
+                    transition: opacity .2s ease, visibility .2s ease;
+                }
 
-                /* =========================================
-                                   CHATBOT PANEL
-                                ========================================= */
+                .dashboard-chatbot-overlay.is-open {
+                    opacity: 1;
+                    visibility: visible;
+                    pointer-events: auto;
+                }
+
+                .dashboard-chatbot-backdrop {
+                    position: absolute;
+                    inset: 0;
+                    background: rgba(15, 23, 42, .06);
+                    border-radius: inherit;
+                    border: 0;
+                    outline: none;
+                }
 
                 .dashboard-chatbot-panel {
                     position: absolute;
-                    right: 0;
-                    bottom: 68px;
-                    display: none;
+                    right: 24px;
+                    bottom: 24px;
+                    z-index: 1;
+                    display: flex;
                     flex-direction: column;
-                    width: min(360px, calc(100vw - 32px));
-                    max-height: min(520px, calc(100dvh - 112px));
+                    width: min(420px, calc(100% - 48px));
+                    height: min(680px, calc(100% - 48px));
+                    max-height: calc(100% - 48px);
+                    min-height: min(420px, calc(100% - 48px));
                     overflow: hidden;
-                    border: 1px solid #E2E8F0;
-                    border-radius: 18px;
+                    box-sizing: border-box;
+                    border: 1px solid #DCE7F8;
+                    border-radius: 22px;
                     background: #FFFFFF;
-                    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
-                    animation: chatbot-appear .2s ease-out;
+                    box-shadow: 0 22px 55px rgba(15, 23, 42, .18), 0 4px 14px rgba(15, 23, 42, .08);
+                    transform: translateY(12px) scale(.98);
+                    transform-origin: right bottom;
+                    opacity: 0;
+                    transition: transform .22s ease, opacity .22s ease;
                 }
 
-                .dashboard-chatbot-panel:not(.hidden) {
-                    display: flex;
+                .dashboard-chatbot-overlay.is-open .dashboard-chatbot-panel {
+                    transform: translateY(0) scale(1);
+                    opacity: 1;
                 }
 
                 .dashboard-chatbot-header {
                     display: flex;
+                    flex: 0 0 auto;
                     align-items: center;
                     justify-content: space-between;
                     gap: 12px;
-                    padding: 16px;
+                    min-height: 78px;
+                    padding: 16px 18px;
                     background: #155DFC;
                     color: #FFFFFF;
                 }
 
-                .dashboard-chatbot-close {
+                .dashboard-chatbot-brand {
                     display: flex;
-                    width: 34px;
-                    height: 34px;
+                    min-width: 0;
+                    align-items: center;
+                    gap: 12px;
+                }
+
+                .dashboard-chatbot-avatar {
+                    display: flex;
+                    width: 42px;
+                    height: 42px;
+                    flex: 0 0 42px;
                     align-items: center;
                     justify-content: center;
-                    flex-shrink: 0;
-                    border: none;
-                    border-radius: 10px;
-                    background: rgba(255, 255, 255, 0.15);
+                    border: 1px solid rgba(255, 255, 255, .28);
+                    border-radius: 13px;
+                    background: rgba(255, 255, 255, .16);
+                    color: #FFFFFF;
+                }
+
+                .dashboard-chatbot-brand-title {
+                    margin: 0;
+                    overflow: hidden;
+                    color: #FFFFFF;
+                    font-size: 14px;
+                    font-weight: 800;
+                    line-height: 1.35;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+
+                .dashboard-chatbot-brand-subtitle {
+                    margin: 3px 0 0;
+                    overflow: hidden;
+                    color: #DBEAFE;
+                    font-size: 11px;
+                    font-weight: 500;
+                    line-height: 1.4;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+
+                .dashboard-chatbot-header-actions {
+                    display: flex;
+                    flex: 0 0 auto;
+                    align-items: center;
+                    gap: 4px;
+                }
+
+                .dashboard-chatbot-close,
+                .dashboard-chatbot-icon-button {
+                    display: flex;
+                    width: 38px;
+                    height: 38px;
+                    align-items: center;
+                    justify-content: center;
+                    flex: 0 0 38px;
+                    border: 0;
+                    border-radius: 11px;
+                    background: rgba(255, 255, 255, .14);
                     color: #FFFFFF;
                     cursor: pointer;
+                    transition: background-color .18s ease, color .18s ease;
+                    -webkit-tap-highlight-color: transparent;
                 }
 
-                .dashboard-chatbot-close:hover {
-                    background: rgba(255, 255, 255, 0.25);
+                .dashboard-chatbot-close:hover,
+                .dashboard-chatbot-icon-button:hover {
+                    background: rgba(255, 255, 255, .25);
                 }
 
-                .dashboard-chatbot-body {
-                    flex: 1;
-                    overflow-y: auto;
-                    overscroll-behavior: contain;
-                    -webkit-overflow-scrolling: touch;
-                    padding: 16px;
-                }
-
-                .dashboard-chatbot-message {
-                    padding: 14px;
-                    border: 1px solid #DBEAFE;
-                    border-radius: 14px;
-                    background: #F8FAFF;
-                }
-
-                .dashboard-chatbot-footer {
+                .dashboard-chatbot-search-bar {
+                    flex: 0 0 auto;
                     padding: 12px 16px;
-                    border-top: 1px solid #E2E8F0;
+                    border-bottom: 1px solid #E8EEF7;
                     background: #FFFFFF;
                 }
 
-                @keyframes chatbot-appear {
-                    from {
-                        opacity: 0;
-                        transform: translateY(8px);
-                    }
+                .dashboard-chatbot-search-wrap {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    min-width: 0;
+                }
 
-                    to {
-                        opacity: 1;
-                        transform: translateY(0);
+                .dashboard-chatbot-search-input {
+                    min-width: 0;
+                    width: 100%;
+                    height: 40px;
+                    padding: 0 12px;
+                    border: 1px solid #D9E3F1;
+                    border-radius: 11px;
+                    background: #F8FAFC;
+                    color: #334155;
+                    font-family: inherit;
+                    font-size: 12px;
+                    line-height: 1.4;
+                }
+
+                .dashboard-chatbot-search-input::placeholder {
+                    color: #94A3B8;
+                }
+
+                .dashboard-chatbot-search-clear,
+                .dashboard-chatbot-history-close {
+                    display: inline-flex;
+                    min-height: 40px;
+                    align-items: center;
+                    justify-content: center;
+                    flex: 0 0 auto;
+                    padding: 0 8px;
+                    border: 0;
+                    background: transparent;
+                    color: #155DFC;
+                    cursor: pointer;
+                    font-family: inherit;
+                    font-size: 11px;
+                    font-weight: 700;
+                }
+
+                .dashboard-chatbot-consultation-status {
+                    margin-top: 8px;
+                    padding: 9px 11px;
+                    border: 1px solid #DCEBFF;
+                    border-radius: 10px;
+                    background: #F4F8FF;
+                    color: #475569;
+                    font-size: 11px;
+                    line-height: 1.5;
+                }
+
+                .dashboard-chatbot-history {
+                    flex: 0 0 auto;
+                    max-height: 238px;
+                    overflow-y: auto;
+                    padding: 14px 16px;
+                    border-bottom: 1px solid #E8EEF7;
+                    background: #FFFFFF;
+                }
+
+                .dashboard-chatbot-history-heading {
+                    display: flex;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    gap: 12px;
+                    margin-bottom: 11px;
+                }
+
+                .dashboard-chatbot-history-title {
+                    margin: 0;
+                    color: #1E293B;
+                    font-size: 13px;
+                    font-weight: 800;
+                    line-height: 1.4;
+                }
+
+                .dashboard-chatbot-history-description {
+                    margin: 3px 0 0;
+                    color: #94A3B8;
+                    font-size: 11px;
+                    line-height: 1.4;
+                }
+
+                .dashboard-chatbot-history-list {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 7px;
+                }
+
+                .dashboard-chatbot-history-empty {
+                    margin: 0;
+                    padding: 10px 11px;
+                    border-radius: 10px;
+                    background: #F8FAFC;
+                    color: #64748B;
+                    font-size: 11px;
+                    line-height: 1.5;
+                }
+
+                .dashboard-chatbot-history-item {
+                    display: block;
+                    min-height: 44px;
+                    border: 1px solid #E8EEF7;
+                    border-radius: 10px;
+                    background: #F8FAFC;
+                    cursor: pointer;
+                    font-family: inherit;
+                    transition: background-color .18s ease, border-color .18s ease;
+                }
+
+                .dashboard-chatbot-history-item:hover {
+                    border-color: #CFE0FF;
+                    background: #F4F8FF;
+                }
+
+                .dashboard-chatbot-body {
+                    display: flex;
+                    flex: 1 1 auto;
+                    flex-direction: column;
+                    min-height: 0;
+                    gap: 12px;
+                    overflow-x: hidden;
+                    overflow-y: auto;
+                    padding: 18px 16px;
+                    background: #F8FAFD;
+                    overscroll-behavior: contain;
+                    -webkit-overflow-scrolling: touch;
+                }
+
+                .dashboard-chatbot-body::-webkit-scrollbar,
+                .dashboard-chatbot-history::-webkit-scrollbar {
+                    width: 5px;
+                }
+
+                .dashboard-chatbot-message {
+                    max-width: 92%;
+                    padding: 13px 14px;
+                    border: 1px solid #DCE7F8;
+                    border-radius: 15px 15px 15px 5px;
+                    background: #FFFFFF;
+                    color: #334155;
+                    box-shadow: 0 2px 5px rgba(15, 23, 42, .03);
+                }
+
+                .dashboard-chatbot-message-row {
+                    width: 100%;
+                }
+
+                .dashboard-chatbot-message p {
+                    margin: 0;
+                }
+
+                .dashboard-chatbot-message-icon {
+                    display: flex;
+                    width: 28px;
+                    height: 28px;
+                    align-items: center;
+                    justify-content: center;
+                    margin-bottom: 8px;
+                    border-radius: 9px;
+                    background: #EFF6FF;
+                    color: #155DFC;
+                }
+
+                .dashboard-chatbot-bubble {
+                    max-width: 88%;
+                    padding: 11px 13px;
+                    border-radius: 15px 15px 5px 15px;
+                    overflow-wrap: anywhere;
+                    box-shadow: 0 2px 5px rgba(15, 23, 42, .04);
+                }
+
+                .dashboard-chatbot-bubble p {
+                    margin: 0;
+                    font-size: 13px;
+                    line-height: 1.65;
+                }
+
+                .dashboard-chatbot-bubble .chatbot-message-author {
+                    margin-bottom: 5px;
+                    font-size: 10px;
+                    font-weight: 800;
+                    line-height: 1.4;
+                }
+
+                .dashboard-chatbot-bubble .chatbot-message-time {
+                    margin-top: 7px;
+                    color: #94A3B8;
+                    font-size: 10px;
+                    line-height: 1.4;
+                    text-align: right;
+                }
+
+                .dashboard-chatbot-bubble.user {
+                    border: 0;
+                    border-radius: 15px 15px 5px 15px;
+                    background: #155DFC;
+                    color: #FFFFFF;
+                }
+
+                .dashboard-chatbot-bubble.user .chatbot-message-time {
+                    color: #DCEBFF;
+                }
+
+                .dashboard-chatbot-bubble.ai,
+                .dashboard-chatbot-bubble.bidan {
+                    border: 1px solid #DCE7F8;
+                    border-radius: 15px 15px 15px 5px;
+                    background: #FFFFFF;
+                    color: #334155;
+                }
+
+                .dashboard-chatbot-bubble.system {
+                    border-color: #E2E8F0;
+                    border-radius: 15px;
+                    background: #F1F5F9;
+                    color: #475569;
+                }
+
+                .dashboard-chatbot-bubble img {
+                    display: block;
+                    max-width: 100%;
+                    max-height: 220px;
+                    border: 1px solid #DCE3ED;
+                    border-radius: 10px;
+                    object-fit: cover;
+                }
+
+                .dashboard-chatbot-sources {
+                    margin-top: 9px;
+                    border-top: 1px solid #E8EEF7;
+                    padding-top: 7px;
+                }
+
+                .dashboard-chatbot-sources summary {
+                    color: #155DFC;
+                    cursor: pointer;
+                    font-size: 11px;
+                    font-weight: 800;
+                }
+
+                .dashboard-chatbot-typing {
+                    flex: 0 0 auto;
+                    padding: 8px 16px;
+                    background: #F8FAFD;
+                }
+
+                .dashboard-chatbot-typing-indicator {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 9px 11px;
+                    border: 1px solid #DCE7F8;
+                    border-radius: 12px 12px 12px 4px;
+                    background: #FFFFFF;
+                    color: #64748B;
+                    font-size: 11px;
+                }
+
+                .dashboard-chatbot-typing-dots {
+                    display: inline-flex;
+                    gap: 3px;
+                }
+
+                .dashboard-chatbot-typing-dots span {
+                    display: block;
+                    width: 5px;
+                    height: 5px;
+                    border-radius: 999px;
+                    background: #155DFC;
+                    animation: chatbot-bounce 1s infinite ease-in-out;
+                }
+
+                .dashboard-chatbot-typing-dots span:nth-child(2) {
+                    animation-delay: .15s;
+                }
+
+                .dashboard-chatbot-typing-dots span:nth-child(3) {
+                    animation-delay: .3s;
+                }
+
+                @keyframes chatbot-bounce {
+                    0%, 80%, 100% { transform: translateY(0); opacity: .45; }
+                    40% { transform: translateY(-3px); opacity: 1; }
+                }
+
+                .dashboard-chatbot-quick,
+                .dashboard-chatbot-contact {
+                    flex: 0 0 auto;
+                    border-top: 1px solid #E8EEF7;
+                    background: #FFFFFF;
+                }
+
+                .dashboard-chatbot-quick-inner {
+                    padding: 12px 16px 13px;
+                }
+
+                .dashboard-chatbot-eyebrow {
+                    margin: 0 0 8px;
+                    color: #64748B;
+                    font-size: 10px;
+                    font-weight: 800;
+                    letter-spacing: .08em;
+                    line-height: 1.4;
+                    text-transform: uppercase;
+                }
+
+                .dashboard-chatbot-quick-list {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 7px;
+                    max-height: 92px;
+                    overflow-y: auto;
+                }
+
+                .dashboard-chatbot-quick-button {
+                    min-width: 0;
+                    min-height: 40px;
+                    padding: 8px 10px;
+                    border: 1px solid #CFE0FF;
+                    border-radius: 10px;
+                    background: #F4F8FF;
+                    color: #155DFC;
+                    cursor: pointer;
+                    font-family: inherit;
+                    font-size: 11px;
+                    font-weight: 700;
+                    line-height: 1.4;
+                    text-align: left;
+                    transition: background-color .18s ease, border-color .18s ease;
+                }
+
+                .dashboard-chatbot-quick-button:hover {
+                    border-color: #AFCBFF;
+                    background: #EAF2FF;
+                }
+
+                .dashboard-chatbot-contact-inner {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    gap: 8px 10px;
+                    padding: 10px 16px;
+                }
+
+                .dashboard-chatbot-contact-inner .chatbot-contact-status {
+                    flex: 1 1 150px;
+                    min-width: 0;
+                    color: #475569;
+                    font-size: 11px;
+                    line-height: 1.5;
+                }
+
+                .dashboard-chatbot-contact-action,
+                .dashboard-chatbot-contact-secondary {
+                    display: inline-flex;
+                    min-height: 36px;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 0 11px;
+                    border-radius: 9px;
+                    cursor: pointer;
+                    font-family: inherit;
+                    font-size: 11px;
+                    font-weight: 800;
+                    line-height: 1.3;
+                }
+
+                .dashboard-chatbot-contact-action {
+                    border: 0;
+                    background: #155DFC;
+                    color: #FFFFFF;
+                }
+
+                .dashboard-chatbot-contact-action:hover {
+                    background: #104BCB;
+                }
+
+                .dashboard-chatbot-contact-action.is-disabled,
+                .dashboard-chatbot-contact-action.is-disabled:hover {
+                    background: #E2E8F0;
+                    color: #94A3B8;
+                    cursor: not-allowed;
+                }
+
+                .dashboard-chatbot-contact-secondary {
+                    border: 1px solid #D9E2EF;
+                    background: #FFFFFF;
+                    color: #475569;
+                }
+
+                .dashboard-chatbot-contact-secondary.is-danger {
+                    border-color: #FECACA;
+                    background: #FEF2F2;
+                    color: #B91C1C;
+                }
+
+                .dashboard-chatbot-contact-note {
+                    flex-basis: 100%;
+                    margin: 0;
+                    color: #64748B;
+                    font-size: 10px;
+                    line-height: 1.5;
+                }
+
+                .dashboard-chatbot-footer {
+                    flex: 0 0 auto;
+                    min-height: 0;
+                    padding: 11px 14px max(12px, env(safe-area-inset-bottom));
+                    border-top: 1px solid #DCE5F1;
+                    background: #FFFFFF;
+                }
+
+                .dashboard-chatbot-form {
+                    display: flex;
+                    align-items: flex-end;
+                    gap: 8px;
+                }
+
+                .dashboard-chatbot-photo {
+                    display: flex;
+                    width: 42px;
+                    height: 42px;
+                    flex: 0 0 42px;
+                    align-items: center;
+                    justify-content: center;
+                    border: 1px solid #D9E2EF;
+                    border-radius: 11px;
+                    color: #64748B;
+                    cursor: pointer;
+                    transition: background-color .18s ease, color .18s ease;
+                }
+
+                .dashboard-chatbot-photo:hover {
+                    background: #F8FAFC;
+                    color: #155DFC;
+                }
+
+                .dashboard-chatbot-input {
+                    width: 100%;
+                    min-width: 0;
+                    min-height: 42px;
+                    max-height: 120px;
+                    resize: none;
+                    padding: 10px 12px;
+                    border: 1px solid #D9E2EF;
+                    border-radius: 11px;
+                    background: #F8FAFC;
+                    color: #334155;
+                    font-family: inherit;
+                    font-size: 12px;
+                    line-height: 1.6;
+                    overflow-x: hidden;
+                }
+
+                .dashboard-chatbot-input::placeholder {
+                    color: #94A3B8;
+                }
+
+                .dashboard-chatbot-send {
+                    display: flex;
+                    width: 42px;
+                    height: 42px;
+                    flex: 0 0 42px;
+                    align-items: center;
+                    justify-content: center;
+                    border: 0;
+                    border-radius: 11px;
+                    background: #155DFC;
+                    color: #FFFFFF;
+                    cursor: pointer;
+                    transition: background-color .18s ease, opacity .18s ease;
+                }
+
+                .dashboard-chatbot-send:hover {
+                    background: #104BCB;
+                }
+
+                .dashboard-chatbot-send:disabled {
+                    cursor: not-allowed;
+                    opacity: .5;
+                }
+
+                .dashboard-chatbot-hint {
+                    margin: 7px 0 0;
+                    color: #94A3B8;
+                    font-size: 10px;
+                    line-height: 1.4;
+                    text-align: center;
+                }
+
+                @media (max-width: 768px) {
+                    .dashboard-chatbot-panel {
+                        right: 16px;
+                        bottom: 16px;
+                        width: min(420px, calc(100% - 32px));
+                        height: min(680px, calc(100% - 32px));
+                        max-height: calc(100% - 32px);
                     }
                 }
 
-                @media (max-width: 480px) {
-                    .dashboard-chatbot-widget {
-                        right: max(16px, env(safe-area-inset-right));
-                        bottom: max(16px, env(safe-area-inset-bottom));
+                @media (max-width: 640px) {
+                    .dashboard-chatbot-overlay.is-mobile-full .dashboard-chatbot-backdrop {
+                        background: rgba(15, 23, 42, .3);
+                        border-radius: 0;
                     }
 
-                    .dashboard-chatbot-button {
-                        width: 54px;
-                        height: 54px;
+                    .dashboard-chatbot-overlay.is-mobile-full .dashboard-chatbot-panel {
+                        inset: 10px;
+                        width: auto;
+                        height: auto;
+                        max-height: none;
+                        min-height: 0;
+                        border-radius: 18px;
                     }
 
-                    .dashboard-chatbot-panel {
-                        bottom: 66px;
-                        width: calc(100vw - 32px);
-                        max-height: calc(100dvh - 96px);
-                        border-radius: 16px;
+                    .dashboard-chatbot-header {
+                        min-height: 72px;
+                        padding: 13px 14px;
+                    }
+
+                    .dashboard-chatbot-header-actions {
+                        gap: 2px;
+                    }
+
+                    .dashboard-chatbot-close,
+                    .dashboard-chatbot-icon-button {
+                        width: 36px;
+                        height: 36px;
+                        flex-basis: 36px;
+                    }
+
+                    .dashboard-chatbot-body {
+                        padding: 14px 12px;
+                    }
+
+                    .dashboard-chatbot-quick-list {
+                        grid-template-columns: 1fr;
+                        max-height: 112px;
+                    }
+                }
+
+                @media (max-width: 360px) {
+                    .dashboard-chatbot-avatar {
+                        width: 38px;
+                        height: 38px;
+                        flex-basis: 38px;
+                    }
+
+                    .dashboard-chatbot-brand {
+                        gap: 9px;
+                    }
+
+                    .dashboard-chatbot-brand-title {
+                        font-size: 13px;
+                    }
+
+                    .dashboard-chatbot-header-actions .dashboard-chatbot-icon-button {
+                        display: none;
+                    }
+
+                    .dashboard-chatbot-header-actions .dashboard-chatbot-icon-button:first-child {
+                        display: flex;
                     }
                 }
 
                 @media (prefers-reduced-motion: reduce) {
-                    .dashboard-chatbot-panel {
-                        animation: none;
+                    .dashboard-chatbot-overlay,
+                    .dashboard-chatbot-panel,
+                    .dashboard-chatbot-button,
+                    .dashboard-chatbot-quick-button,
+                    .dashboard-chatbot-send {
+                        transition: none;
                     }
 
-                    .dashboard-chatbot-button {
-                        transition: none;
+                    .dashboard-chatbot-typing-dots span {
+                        animation: none;
                     }
                 }
 
                 /* =========================================
-                                   WELCOME SECTION
-                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                               WELCOME SECTION
+                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-welcome h1 {
                     margin: 0;
@@ -423,8 +1831,8 @@
                 }
 
                 /* =========================================
-                                   SECTION HEADING
-                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                               SECTION HEADING
+                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-section-heading {
                     display: flex;
@@ -443,7 +1851,7 @@
                     box-shadow: 0 1px 3px rgba(21, 93, 252, 0.15);
                 }
 
-                .dashboard-section-heading > div {
+                .dashboard-section-heading>div {
                     min-width: 0;
                 }
 
@@ -464,8 +1872,8 @@
                 }
 
                 /* =========================================
-                                   METRIC CARDS
-                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                               METRIC CARDS
+                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-metric-card {
                     display: flex;
@@ -541,8 +1949,8 @@
                 }
 
                 /* =========================================
-                       BOTTOM DASHBOARD GRID
-                    ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                   BOTTOM DASHBOARD GRID
+                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
 
                 .dashboard-bottom-grid {
                     display: grid;
@@ -577,6 +1985,892 @@
                         line-height: 25px;
                     }
                 }
+
+
+                /* =========================================
+                                                                                                                                                                                                                                                                                                                                                       DASHBOARD CLEAN DESIGN
+                                                                                                                                                                                                                                                                                                                                                    ========================================= */
+
+                .dashboard-page {
+                    width: 100%;
+                    max-width: 1180px;
+                    margin: 0 auto;
+                    padding: 8px 0 40px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 28px;
+                }
+
+                /* Welcome */
+                .dashboard-welcome {
+                    padding: 26px 28px;
+                    background: #FFFFFF;
+                    border: 1px solid #E8EEF8;
+                    border-radius: 18px;
+                }
+
+                .dashboard-welcome h1 {
+                    font-size: 26px;
+                    font-weight: 750;
+                    color: #172B4D;
+                    letter-spacing: -0.6px;
+                }
+
+                .dashboard-welcome p {
+                    margin-top: 7px;
+                    color: #64748B;
+                    font-size: 15px;
+                }
+
+                /* Judul section */
+                .dashboard-section-heading {
+                    gap: 12px;
+                    margin-bottom: 2px;
+                }
+
+                .dashboard-section-heading h2 {
+                    font-size: 19px;
+                    font-weight: 750;
+                    color: #172B4D;
+                }
+
+                .dashboard-section-heading p {
+                    margin-top: 5px;
+                    color: #718096;
+                    font-size: 13px;
+                }
+
+                /* Kartu pemeriksaan */
+                .dashboard-metric-card {
+                    min-height: 104px;
+                    padding: 20px;
+                    border: 1px solid #E9EEF5;
+                    border-radius: 16px;
+                    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+                    transition: border-color .2s ease, transform .2s ease;
+                }
+
+                .dashboard-metric-card:hover {
+                    border-color: #C7D9FF;
+                    transform: translateY(-2px);
+                }
+
+                .dashboard-metric-value {
+                    font-size: 26px;
+                    font-weight: 750;
+                    color: #172B4D;
+                }
+
+                .dashboard-metric-icon {
+                    width: 48px;
+                    height: 48px;
+                    flex-basis: 48px;
+                    border-radius: 14px;
+                    background: #F0F5FF;
+                }
+
+                /* Kalender dan jadwal */
+                .dashboard-schedule-grid {
+                    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+                    gap: 18px;
+                }
+
+                .dashboard-bottom-card {
+                    padding: 22px;
+                    border-radius: 18px;
+                    border-color: #E9EEF5;
+                    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+                }
+
+                .dashboard-section-content {
+                    gap: 14px;
+                    margin-top: 18px;
+                }
+
+                /* Responsif */
+                @media (max-width: 1024px) {
+                    .dashboard-schedule-grid {
+                        grid-template-columns: minmax(0, 1fr);
+                    }
+                }
+
+                @media (max-width: 640px) {
+                    .dashboard-page {
+                        gap: 20px;
+                    }
+
+                    .dashboard-welcome {
+                        padding: 20px;
+                    }
+
+                    .dashboard-welcome h1 {
+                        font-size: 23px;
+                    }
+
+                    #pemantauan-pertumbuhan,
+                    #prediksi-stunting {
+                        padding: 18px;
+                    }
+                }
+
+                /* =========================================
+                                                                                                                                                                                                                                                                                                                                                                                    PREDIKSI RISIKO STUNTING
+                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
+
+                .dashboard-prediction-card {
+                    overflow: hidden;
+                    border: 1px solid #E9EEF5;
+                    border-radius: 18px;
+                    background: #FFFFFF;
+                    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+                }
+
+                .dashboard-prediction-header {
+                    display: flex;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    gap: 16px;
+                    padding: 20px 22px;
+                    border-bottom: 1px solid #EEF2F7;
+                }
+
+                .dashboard-prediction-header-main {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 12px;
+                    min-width: 0;
+                }
+
+                .dashboard-prediction-header-icon {
+                    display: flex;
+                    width: 42px;
+                    height: 42px;
+                    flex: 0 0 42px;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 12px;
+                    background: #F0F5FF;
+                    color: #155DFC;
+                }
+
+                .dashboard-prediction-title {
+                    margin: 0;
+                    color: #172B4D;
+                    font-size: 16px;
+                    font-weight: 750;
+                    line-height: 1.4;
+                }
+
+                .dashboard-prediction-description {
+                    max-width: 640px;
+                    margin: 4px 0 0;
+                    color: #718096;
+                    font-size: 13px;
+                    line-height: 1.6;
+                }
+
+                .dashboard-prediction-status {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    flex-shrink: 0;
+                    padding: 6px 11px;
+                    border: 1px solid transparent;
+                    border-radius: 999px;
+                    font-size: 11px;
+                    font-weight: 700;
+                    line-height: 1.2;
+                    white-space: nowrap;
+                }
+
+                .dashboard-prediction-status-dot {
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 999px;
+                    background: currentColor;
+                }
+
+                .dashboard-prediction-status.is-success {
+                    border-color: #ABEFC6;
+                    background: #ECFDF3;
+                    color: #067647;
+                }
+
+                .dashboard-prediction-status.is-warning {
+                    border-color: #FEDF89;
+                    background: #FFFAEB;
+                    color: #B54708;
+                }
+
+                .dashboard-prediction-status.is-danger {
+                    border-color: #FECDCA;
+                    background: #FEF3F2;
+                    color: #B42318;
+                }
+
+                .dashboard-prediction-status.is-neutral {
+                    border-color: #E2E8F0;
+                    background: #F1F5F9;
+                    color: #475569;
+                }
+
+                .dashboard-prediction-body {
+                    padding: 22px;
+                }
+
+                .dashboard-prediction-grid {
+                    display: grid;
+                    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+                    gap: 18px;
+                    align-items: stretch;
+                }
+
+                .dashboard-prediction-highlight {
+                    --prediction-tone: #475569;
+                    --prediction-soft: #F1F5F9;
+                    --prediction-surface: #F8FAFC;
+                    --prediction-border: #E2E8F0;
+                    display: flex;
+                    flex-direction: column;
+                    min-width: 0;
+                    padding: 20px;
+                    border: 1px solid var(--prediction-border);
+                    border-radius: 16px;
+                    background: var(--prediction-surface);
+                }
+
+                .dashboard-prediction-highlight.is-rendah,
+                .dashboard-prediction-probability.is-rendah {
+                    --prediction-tone: #15803D;
+                    --prediction-soft: #DCFCE7;
+                    --prediction-surface: #F0FDF4;
+                    --prediction-border: #BBF7D0;
+                }
+
+                .dashboard-prediction-highlight.is-sedang,
+                .dashboard-prediction-probability.is-sedang {
+                    --prediction-tone: #B45309;
+                    --prediction-soft: #FEF3C7;
+                    --prediction-surface: #FFFBEB;
+                    --prediction-border: #FDE68A;
+                }
+
+                .dashboard-prediction-highlight.is-tinggi,
+                .dashboard-prediction-probability.is-tinggi {
+                    --prediction-tone: #B91C1C;
+                    --prediction-soft: #FEE2E2;
+                    --prediction-surface: #FEF2F2;
+                    --prediction-border: #FECACA;
+                }
+
+                .dashboard-prediction-highlight-icon {
+                    display: flex;
+                    width: 48px;
+                    height: 48px;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 14px;
+                    background: var(--prediction-soft);
+                    color: var(--prediction-tone);
+                }
+
+                .dashboard-prediction-highlight-label {
+                    margin: 16px 0 0;
+                    color: #64748B;
+                    font-size: 11px;
+                    font-weight: 700;
+                    letter-spacing: 1px;
+                    text-transform: uppercase;
+                }
+
+                .dashboard-prediction-highlight-value {
+                    margin: 4px 0 0;
+                    color: var(--prediction-tone);
+                    font-size: clamp(28px, 3.2vw, 36px);
+                    font-weight: 800;
+                    line-height: 1.1;
+                    letter-spacing: -0.5px;
+                }
+
+                .dashboard-prediction-highlight-description {
+                    margin: 8px 0 0;
+                    color: #52627A;
+                    font-size: 13px;
+                    line-height: 1.6;
+                }
+
+                .dashboard-prediction-highlight-probability {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    margin-top: auto;
+                    padding-top: 16px;
+                    border-top: 1px solid var(--prediction-border);
+                    color: #52627A;
+                    font-size: 12px;
+                    line-height: 1.5;
+                }
+
+                .dashboard-prediction-highlight-probability strong {
+                    color: var(--prediction-tone);
+                    font-size: 14px;
+                    font-weight: 800;
+                    white-space: nowrap;
+                }
+
+                .dashboard-prediction-probabilities {
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    min-width: 0;
+                    padding: 4px 2px;
+                }
+
+                .dashboard-prediction-probabilities-header {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                }
+
+                .dashboard-prediction-probabilities-header h4 {
+                    margin: 0;
+                    color: #334155;
+                    font-size: 14px;
+                    font-weight: 750;
+                }
+
+                .dashboard-prediction-total {
+                    padding: 4px 9px;
+                    border: 1px solid #E2E8F0;
+                    border-radius: 999px;
+                    background: #F8FAFC;
+                    color: #64748B;
+                    font-size: 11px;
+                    font-weight: 700;
+                    white-space: nowrap;
+                }
+
+                .dashboard-prediction-probability-list {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 16px;
+                    margin-top: 18px;
+                }
+
+                .dashboard-prediction-probability {
+                    min-width: 0;
+                }
+
+                .dashboard-prediction-probability-label {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    margin-bottom: 7px;
+                }
+
+                .dashboard-prediction-probability-name {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 7px;
+                    color: #475569;
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+
+                .dashboard-prediction-probability-dot {
+                    width: 8px;
+                    height: 8px;
+                    flex: 0 0 8px;
+                    border-radius: 999px;
+                    background: var(--prediction-tone);
+                }
+
+                .dashboard-prediction-probability-value {
+                    color: #1E293B;
+                    font-size: 13px;
+                    font-weight: 750;
+                    white-space: nowrap;
+                }
+
+                .dashboard-prediction-probability-track {
+                    width: 100%;
+                    height: 9px;
+                    overflow: hidden;
+                    border-radius: 999px;
+                    background: #EEF2F7;
+                }
+
+                .dashboard-prediction-probability-fill {
+                    height: 100%;
+                    max-width: 100%;
+                    border-radius: inherit;
+                    background: var(--prediction-tone);
+                    transition: width .35s ease;
+                }
+
+                .dashboard-prediction-meta {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 12px;
+                    margin-top: 18px;
+                }
+
+                .dashboard-prediction-meta-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    min-width: 0;
+                    padding: 12px 14px;
+                    border: 1px solid #EEF2F7;
+                    border-radius: 12px;
+                    background: #F8FAFC;
+                }
+
+                .dashboard-prediction-meta-icon {
+                    display: flex;
+                    width: 34px;
+                    height: 34px;
+                    flex: 0 0 34px;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 10px;
+                    background: #EFF6FF;
+                    color: #155DFC;
+                }
+
+                .dashboard-prediction-meta-label {
+                    margin: 0;
+                    color: #718096;
+                    font-size: 10px;
+                    font-weight: 700;
+                    letter-spacing: .7px;
+                    text-transform: uppercase;
+                }
+
+                .dashboard-prediction-meta-value {
+                    margin: 2px 0 0;
+                    color: #334155;
+                    font-size: 12px;
+                    font-weight: 600;
+                    line-height: 1.45;
+                    overflow-wrap: anywhere;
+                }
+
+                .dashboard-prediction-empty {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 34px 22px;
+                    text-align: center;
+                }
+
+                .dashboard-prediction-empty-icon {
+                    display: flex;
+                    width: 54px;
+                    height: 54px;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 16px;
+                    background: #F0F5FF;
+                    color: #155DFC;
+                }
+
+                .dashboard-prediction-empty h4 {
+                    margin: 14px 0 0;
+                    color: #172B4D;
+                    font-size: 15px;
+                    font-weight: 750;
+                }
+
+                .dashboard-prediction-empty p {
+                    max-width: 460px;
+                    margin: 6px 0 0;
+                    color: #64748B;
+                    font-size: 13px;
+                    line-height: 1.65;
+                }
+
+                .dashboard-prediction-disclaimer {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 10px;
+                    padding: 14px 22px;
+                    border-top: 1px solid #EEF2F7;
+                    background: #F8FAFC;
+                }
+
+                .dashboard-prediction-disclaimer-icon {
+                    display: flex;
+                    flex: 0 0 18px;
+                    margin-top: 1px;
+                    color: #64748B;
+                }
+
+                .dashboard-prediction-disclaimer p {
+                    margin: 0;
+                    color: #64748B;
+                    font-size: 12px;
+                    line-height: 1.65;
+                }
+
+                @media (max-width: 900px) {
+                    .dashboard-prediction-grid {
+                        grid-template-columns: minmax(0, 1fr);
+                    }
+
+                    .dashboard-prediction-highlight-probability {
+                        margin-top: 16px;
+                    }
+                }
+
+                @media (max-width: 640px) {
+                    .dashboard-prediction-header {
+                        flex-direction: column;
+                        gap: 12px;
+                        padding: 16px;
+                    }
+
+                    .dashboard-prediction-header-icon {
+                        width: 38px;
+                        height: 38px;
+                        flex-basis: 38px;
+                    }
+
+                    .dashboard-prediction-body {
+                        padding: 16px;
+                    }
+
+                    .dashboard-prediction-highlight {
+                        padding: 16px;
+                    }
+
+                    .dashboard-prediction-meta {
+                        grid-template-columns: minmax(0, 1fr);
+                    }
+
+                    .dashboard-prediction-empty {
+                        padding: 28px 16px;
+                    }
+
+                    .dashboard-prediction-disclaimer {
+                        padding: 14px 16px;
+                    }
+                }
+
+                @media (max-width: 480px) {
+                    .dashboard-prediction-probabilities-header {
+                        flex-direction: column;
+                        align-items: flex-start;
+                        gap: 6px;
+                    }
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .dashboard-prediction-probability-fill {
+                        transition: none;
+                    }
+                }
+
+                /* Jarak heading ke kartu pemeriksaan */
+                #perkembangan-anak>.dashboard-section-heading,
+                #prediksi-stunting>.dashboard-section-heading {
+                    margin-bottom: 20px;
+                }
+
+                /* =========================================
+                                                                                                                                                           JADWAL TERDEKAT
+                                                                                                                                                        ========================================= */
+
+                .dashboard-schedule-card {
+                    display: flex;
+                    flex-direction: column;
+                    min-width: 0;
+                    overflow: hidden;
+                    border: 1px solid #E9EEF5;
+                    border-radius: 18px;
+                    background: #FFFFFF;
+                    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+                }
+
+                .dashboard-schedule-card-header {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    min-width: 0;
+                    padding: 16px 18px;
+                    border-bottom: 1px solid #EEF2F7;
+                    background: #F8FAFF;
+                }
+
+                .dashboard-schedule-card-header-icon,
+                .dashboard-schedule-date-icon,
+                .dashboard-schedule-detail-icon,
+                .dashboard-schedule-empty-icon {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    color: #155DFC;
+                }
+
+                /* Kunci ukuran semua ikon agar tidak membesar mengikuti container. */
+                .dashboard-schedule-card svg,
+                .dashboard-schedule-empty svg {
+                    display: block;
+                    flex: 0 0 auto;
+                }
+
+                .dashboard-schedule-card-header-icon {
+                    width: 38px;
+                    height: 38px;
+                    flex-basis: 38px;
+                    border-radius: 12px;
+                    background: #EAF2FF;
+                }
+
+                .dashboard-schedule-card-header-icon svg {
+                    width: 20px;
+                    height: 20px;
+                    max-width: 20px;
+                    max-height: 20px;
+                }
+
+                .dashboard-schedule-card-header-text {
+                    min-width: 0;
+                }
+
+                .dashboard-schedule-card-eyebrow {
+                    margin: 0;
+                    color: #155DFC;
+                    font-size: 10px;
+                    font-weight: 800;
+                    line-height: 1.4;
+                    letter-spacing: 0.9px;
+                    text-transform: uppercase;
+                }
+
+                .dashboard-schedule-card-title {
+                    margin: 2px 0 0;
+                    color: #172B4D;
+                    font-size: 15px;
+                    font-weight: 750;
+                    line-height: 1.4;
+                    overflow-wrap: anywhere;
+                }
+
+                .dashboard-schedule-card-body {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                    min-width: 0;
+                    padding: 16px 18px 18px;
+                }
+
+                .dashboard-schedule-date {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    min-width: 0;
+                    padding: 11px 13px;
+                    border: 1px solid #DCE9FF;
+                    border-radius: 14px;
+                    background: #F4F8FF;
+                }
+
+                .dashboard-schedule-date-icon {
+                    width: 36px;
+                    height: 36px;
+                    flex-basis: 36px;
+                    border-radius: 10px;
+                    background: #E3EEFF;
+                }
+
+                .dashboard-schedule-date-icon svg {
+                    width: 20px;
+                    height: 20px;
+                    max-width: 20px;
+                    max-height: 20px;
+                }
+
+                .dashboard-schedule-date-text {
+                    min-width: 0;
+                }
+
+                .dashboard-schedule-date-label {
+                    margin: 0;
+                    color: #5B7192;
+                    font-size: 10px;
+                    font-weight: 700;
+                    line-height: 1.4;
+                    letter-spacing: 0.7px;
+                    text-transform: uppercase;
+                }
+
+                .dashboard-schedule-date-value {
+                    margin: 2px 0 0;
+                    color: #172B4D;
+                    font-size: 15px;
+                    font-weight: 750;
+                    line-height: 1.4;
+                }
+
+                .dashboard-schedule-details {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                    min-width: 0;
+                    margin: 0;
+                    padding: 0;
+                }
+
+                .dashboard-schedule-detail {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 10px;
+                    min-width: 0;
+                }
+
+                .dashboard-schedule-detail-icon {
+                    width: 32px;
+                    height: 32px;
+                    flex-basis: 32px;
+                    border-radius: 10px;
+                    background: #F1F5FF;
+                }
+
+                .dashboard-schedule-detail-icon svg {
+                    width: 20px;
+                    height: 20px;
+                    max-width: 20px;
+                    max-height: 20px;
+                }
+
+                .dashboard-schedule-detail-content {
+                    flex: 1 1 auto;
+                    min-width: 0;
+                }
+
+                .dashboard-schedule-detail-label {
+                    margin: 0;
+                    color: #718096;
+                    font-size: 10px;
+                    font-weight: 700;
+                    line-height: 1.4;
+                    letter-spacing: 0.7px;
+                    text-transform: uppercase;
+                }
+
+                .dashboard-schedule-detail-value {
+                    margin: 1px 0 0;
+                    color: #334155;
+                    font-size: 13px;
+                    font-weight: 600;
+                    line-height: 1.55;
+                }
+
+                .dashboard-schedule-detail-value--wrap {
+                    overflow-wrap: anywhere;
+                }
+
+                .dashboard-schedule-detail-value--nowrap {
+                    white-space: nowrap;
+                }
+
+                .dashboard-schedule-empty {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                    min-width: 0;
+                    padding: 30px 20px;
+                    border: 1px dashed #D8E1EE;
+                    border-radius: 18px;
+                    background: #F8FAFC;
+                    text-align: center;
+                }
+
+                .dashboard-schedule-empty-icon {
+                    width: 48px;
+                    height: 48px;
+                    flex-basis: 48px;
+                    margin-bottom: 4px;
+                    border-radius: 14px;
+                    background: #EFF6FF;
+                }
+
+                .dashboard-schedule-empty-icon svg {
+                    width: 24px;
+                    height: 24px;
+                    max-width: 24px;
+                    max-height: 24px;
+                }
+
+                .dashboard-schedule-empty-title {
+                    margin: 0;
+                    color: #334155;
+                    font-size: 14px;
+                    font-weight: 750;
+                    line-height: 1.45;
+                }
+
+                .dashboard-schedule-empty-description {
+                    max-width: 280px;
+                    margin: 0;
+                    color: #64748B;
+                    font-size: 12px;
+                    line-height: 1.65;
+                }
+
+                @media (max-width: 640px) {
+                    .dashboard-schedule-card-header {
+                        padding: 14px;
+                    }
+
+                    .dashboard-schedule-card-body {
+                        gap: 12px;
+                        padding: 14px;
+                    }
+
+                    .dashboard-schedule-card-title {
+                        font-size: 14px;
+                    }
+
+                    .dashboard-schedule-date {
+                        padding: 10px 12px;
+                    }
+
+                    .dashboard-schedule-date-value {
+                        font-size: 14px;
+                    }
+
+                    .dashboard-schedule-empty {
+                        padding: 26px 16px;
+                    }
+                }
+
+                /* Layar sangat sempit: rapatkan badge tanggal agar teks tetap terbaca utuh. */
+                @media (max-width: 380px) {
+                    .dashboard-schedule-date {
+                        gap: 10px;
+                        padding: 10px;
+                    }
+
+                    .dashboard-schedule-date-icon {
+                        width: 32px;
+                        height: 32px;
+                        flex-basis: 32px;
+                    }
+
+                    .dashboard-schedule-date-value {
+                        font-size: 13px;
+                    }
+                }
             </style>
 
         @endpush
@@ -595,11 +2889,14 @@
                 </div>
 
                 {{-- Panel kalender --}}
-                <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div id="dashboard-calendar" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                    data-calendar-root data-calendar-view-year="{{ $awalBulan->year }}"
+                    data-calendar-view-month="{{ $awalBulan->month - 1 }}"
+                    data-calendar-today="{{ $tanggalSekarang->toDateString() }}">
 
                     {{-- Header bulan --}}
                     <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-                        <div>
+                        <div class="min-w-0">
                             <p class="text-sm font-bold text-slate-700">
                                 Jadwal Posyandu & Imunisasi
                             </p>
@@ -609,21 +2906,37 @@
                             </p>
                         </div>
 
-                        <span
-                            class="rounded-xl bg-[#EBF3FF] px-3 py-2
-                                                                                                                                                                 text-sm font-bold text-[#155DFC]">
-                            {{ $tanggalSekarang->translatedFormat('F Y') }}
-                        </span>
+                        <div class="dashboard-calendar-nav">
+                            <button type="button" class="dashboard-calendar-nav-button" data-calendar-prev
+                                aria-label="Bulan sebelumnya">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path d="m15 18-6-6 6-6" />
+                                </svg>
+                            </button>
+
+                            <span class="dashboard-calendar-month" data-calendar-month aria-live="polite">
+                                {{ $awalBulan->translatedFormat('F Y') }}
+                            </span>
+
+                            <button type="button" class="dashboard-calendar-nav-button" data-calendar-next
+                                aria-label="Bulan berikutnya">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path d="m9 18 6-6-6-6" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     {{-- Kalender --}}
-                    <div class="mx-4 mb-4 overflow-hidden rounded-xl border border-slate-100">
+                    <div class="mx-2 mb-4 overflow-hidden rounded-xl border border-slate-100 sm:mx-4">
 
                         {{-- Nama hari: selalu tujuh kolom --}}
                         <div
-                            class="dashboard-calendar-weekdays bg-slate-50 px-1 py-3
-                                                                                                                                                               text-center text-xs font-bold text-slate-500">
-
+                            class="dashboard-calendar-weekdays border-b border-slate-100 bg-slate-50 px-1 py-3 text-center text-xs font-bold text-slate-500 sm:px-2">
                             @foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $hari)
                                 <div class="min-w-0">
                                     {{ $hari }}
@@ -632,68 +2945,92 @@
                         </div>
 
                         {{-- Tanggal --}}
-                        <div class="dashboard-calendar-days gap-y-1 p-2">
+                        <div class="dashboard-calendar-days gap-y-1 p-1 sm:p-2" data-calendar-days>
 
                             {{-- Sel kosong sebelum tanggal 1 --}}
                             @for ($i = 1; $i < $hariPertama; $i++)
-                                <div class="dashboard-calendar-day"></div>
+                                <div class="dashboard-calendar-day dashboard-calendar-day--empty" aria-hidden="true"></div>
                             @endfor
 
                             @for ($tanggal = 1; $tanggal <= $jumlahHari; $tanggal++)
-                                                @php
-                                                    $tanggalKalender = $awalBulan->copy()->day($tanggal);
+                                @php
+                                    $tanggalKalender = $awalBulan->copy()->day($tanggal);
+                                    $tanggalKalenderKunci = $tanggalKalender->toDateString();
 
-                                                    $adalahHariIni = $tanggalKalender->isToday();
+                                    $adalahHariIni = $tanggalKalender->isToday();
 
-                                                    $adaJadwalPosyandu = $daftarJadwalPosyandu->contains(
-                                                        function ($item) use ($tanggalKalender) {
-                                                            return !empty($item->tgl_kegiatan)
-                                                                && $tanggalKalender->isSameDay(
-                                                                    \Carbon\Carbon::parse($item->tgl_kegiatan)
-                                                                );
-                                                        }
-                                                    );
+                                    $adaJadwalPosyandu = $daftarJadwalPosyandu->contains(
+                                        function ($item) use ($tanggalKalender) {
+                                            return !empty($item->tgl_kegiatan)
+                                                && $tanggalKalender->isSameDay(\Carbon\Carbon::parse($item->tgl_kegiatan));
+                                        }
+                                    );
 
-                                                    $adaJadwalImunisasi = $daftarJadwalImunisasi->contains(
-                                                        function ($item) use ($tanggalKalender) {
-                                                            return !empty($item->tanggal_jadwal)
-                                                                && $tanggalKalender->isSameDay($item->tanggal_jadwal);
-                                                        }
-                                                    );
+                                    $adaJadwalImunisasi = $daftarJadwalImunisasi->contains(
+                                        function ($item) use ($tanggalKalender) {
+                                            return !empty($item->tanggal_jadwal)
+                                                && $tanggalKalender->isSameDay($item->tanggal_jadwal);
+                                        }
+                                    );
 
-                                                    $adalahTanggalJadwal = $adaJadwalPosyandu || $adaJadwalImunisasi;
-                                                @endphp
+                                    $adalahTanggalJadwal = $adaJadwalPosyandu || $adaJadwalImunisasi;
+                                @endphp
 
-                                                <div class="dashboard-calendar-day">
-                                                    <span title="{{ $tanggalKalender->translatedFormat('d F Y') }}" class="dashboard-calendar-number
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        {{ $adalahTanggalJadwal
-                                ? 'bg-[#155DFC] font-bold text-white'
-                                : ($adalahHariIni
-                                    ? 'border-2 border-[#155DFC] font-bold text-[#155DFC]'
-                                    : 'text-slate-600 hover:bg-slate-100') }}">
+                                <button type="button" class="dashboard-calendar-day{{ $adalahHariIni ? ' is-today' : '' }}"
+                                    data-date="{{ $tanggalKalenderKunci }}" aria-pressed="false"
+                                    title="{{ $tanggalKalender->translatedFormat('d F Y') }}"
+                                    aria-label="{{ $tanggalKalender->translatedFormat('d F Y') }}{{ $adalahTanggalJadwal ? ', terdapat jadwal kegiatan' : '' }}{{ $adalahHariIni ? ', hari ini' : '' }}"
+                                    @if ($adalahHariIni) aria-current="date" @endif>
+                                    <span class="dashboard-calendar-number">{{ $tanggal }}</span>
 
-                                                        {{ $tanggal }}
-                                                    </span>
-                                                </div>
+                                    @if ($adalahTanggalJadwal)
+                                        <span class="dashboard-calendar-dot" aria-hidden="true"></span>
+                                    @endif
+                                </button>
                             @endfor
                         </div>
                     </div>
 
-                    {{-- Keterangan warna --}}
-                    <div
-                        class="flex flex-wrap items-center gap-x-5 gap-y-2
-                                                                                                                                                            border-t border-slate-100 px-4 py-3">
+                    {{-- Legenda kalender --}}
+                    <div class="dashboard-calendar-legend">
+                        <span class="dashboard-calendar-legend-item">
+                            <span class="dashboard-calendar-legend-marker is-today" aria-hidden="true"></span>
+                            Hari ini
+                        </span>
 
-                        <div class="flex items-center gap-2">
-                            <span class="h-3 w-3 rounded-full border-2 border-[#155DFC]"></span>
-                            <span class="text-xs text-slate-500">Hari ini</span>
+                        <span class="dashboard-calendar-legend-item">
+                            <span class="dashboard-calendar-legend-marker is-event" aria-hidden="true"></span>
+                            Terdapat jadwal kegiatan
+                        </span>
+
+                        <span class="dashboard-calendar-legend-item">
+                            <span class="dashboard-calendar-legend-marker is-selected" aria-hidden="true"></span>
+                            Tanggal yang dipilih
+                        </span>
+                    </div>
+
+                    {{-- Detail kegiatan tanggal terpilih --}}
+                    <div id="dashboard-calendar-detail" class="dashboard-calendar-detail" aria-live="polite">
+                        <div class="dashboard-calendar-detail-empty">
+                            <span class="dashboard-calendar-detail-empty-icon" aria-hidden="true">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="5" width="18" height="16" rx="2" />
+                                    <path d="M16 3v4M8 3v4M3 10h18" />
+                                </svg>
+                            </span>
+
+                            <div class="dashboard-calendar-detail-empty-copy">
+                                <p class="dashboard-calendar-detail-empty-title">
+                                    Pilih tanggal pada kalender
+                                </p>
+
+                                <p class="dashboard-calendar-detail-empty-text">
+                                    Klik tanggal untuk melihat kegiatan Posyandu dan
+                                    imunisasi pada hari tersebut.
+                                </p>
+                            </div>
                         </div>
-
-                        <div class="flex items-center gap-2">
-                            <span class="h-3 w-3 rounded-full bg-[#155DFC]"></span>
-                            <span class="text-xs text-slate-500">Jadwal kegiatan</span>
-                        </div>
-
                     </div>
                 </div>
             </section>
@@ -708,471 +3045,166 @@
                     <h2>Jadwal Terdekat</h2>
                 </div>
 
-                {{-- Konten jadwal --}}
-                <div class="space-y-3">
+                @if ($jadwal)
+                        <article class="dashboard-schedule-card">
 
-                    @if ($jadwal)
-                                <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                            {{-- Header kartu --}}
+                            <div class="dashboard-schedule-card-header">
+                                <div class="dashboard-schedule-card-header-icon" aria-hidden="true">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="5" width="18" height="16" rx="2" />
+                                        <path d="M16 3v4M8 3v4M3 10h18" />
+                                        <path d="m9 15 2 2 4-4" />
+                                    </svg>
+                                </div>
 
-                                    <div class="flex items-start gap-4">
+                                <div class="dashboard-schedule-card-header-text">
+                                    <p class="dashboard-schedule-card-eyebrow">
+                                        Kegiatan Mendatang
+                                    </p>
 
-                                        {{-- Ikon jadwal --}}
-                                        <div
-                                            class="flex h-12 w-12 shrink-0 items-center justify-center
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                rounded-2xl bg-[#EFF6FF] text-[#155DFC]">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                                fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
-                                                stroke-linejoin="round" aria-hidden="true">
-                                                <rect x="3" y="5" width="18" height="16" rx="2" />
-                                                <path d="M16 3v4M8 3v4M3 10h18" />
-                                                <path d="m9 15 2 2 4-4" />
-                                            </svg>
-                                        </div>
+                                    <h3 class="dashboard-schedule-card-title">
+                                        Jadwal Posyandu Mendatang
+                                    </h3>
+                                </div>
+                            </div>
 
-                                        <div class="min-w-0 flex-1">
-                                            <p class="text-xs font-bold uppercase tracking-wider text-[#155DFC]">
-                                                Kegiatan Mendatang
-                                            </p>
+                            <div class="dashboard-schedule-card-body">
 
-                                            <h3 class="mt-2 break-words text-base font-bold text-slate-800">
-                                                {{ $jadwal->agenda ?? 'Jadwal Posyandu Mendatang' }}
-                                            </h3>
-
-                                            <div class="mt-3 flex items-start gap-2 text-sm text-slate-500">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="mt-0.5 h-4 w-4 shrink-0"
-                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                    <rect x="3" y="5" width="18" height="16" rx="2" />
-                                                    <path d="M16 3v4M8 3v4M3 10h18" />
-                                                </svg>
-
-                                                <span>
-                                                    {{ $jadwal->tgl_kegiatan
-                        ? \Carbon\Carbon::parse($jadwal->tgl_kegiatan)
-                            ->translatedFormat('d F Y')
-                        : 'Tanggal belum tersedia' }}
-                                                </span>
-                                            </div>
-
-                                            @if (!empty($jadwal->lokasi))
-                                                <div class="mt-2 flex items-start gap-2 text-sm text-slate-500">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="mt-0.5 h-4 w-4 shrink-0"
-                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                        <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
-                                                        <circle cx="12" cy="10" r="2.5" />
-                                                    </svg>
-
-                                                    <span class="break-words">
-                                                        {{ $jadwal->lokasi }}
-                                                    </span>
-                                                </div>
-                                            @endif
-                                        </div>
+                                {{-- Tanggal kegiatan --}}
+                                <div class="dashboard-schedule-date">
+                                    <div class="dashboard-schedule-date-icon" aria-hidden="true">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <rect x="3" y="5" width="18" height="16" rx="2" />
+                                            <path d="M16 3v4M8 3v4M3 10h18" />
+                                        </svg>
                                     </div>
-                                </article>
 
-                    @else
-                        {{-- Empty state: jadwal belum tersedia --}}
+                                    <div class="dashboard-schedule-date-text">
+                                        <p class="dashboard-schedule-date-label">
+                                            Tanggal kegiatan
+                                        </p>
 
-                        <div class="min-h-[210px] rounded-2xl border border-dashed
-                                                                                                                                                                                                   border-slate-200 bg-slate-50 px-4 text-center"
-                            style="box-sizing:border-box;
-                                                                                                                                                                                                   display:flex;
-                                                                                                                                                                                                   flex-direction:column;
-                                                                                                                                                                                                   align-items:center;
-                                                                                                                                                                                                   justify-content:flex-start;
-                                                                                                                                                                                                   gap:12px;
-                                                                                                                                                                                                   padding-top:20px;
-                                                                                                                                                                                                   padding-bottom:16px;">
+                                        <p class="dashboard-schedule-date-value">
+                                            {{ $jadwal->tgl_kegiatan
+                    ? \Carbon\Carbon::parse($jadwal->tgl_kegiatan)->translatedFormat('d F Y')
+                    : 'Tanggal belum tersedia' }}
+                                        </p>
+                                    </div>
+                                </div>
 
-                            {{-- Ikon kalender --}}
-                            <div
-                                style="display:flex; align-items:center; justify-content:center;
-                                                                                                                                                                                                                               width:52px; height:52px; flex-shrink:0;
-                                                                                                                                                                                                                               border-radius:16px; background:#EFF6FF;">
+                                {{-- Detail kegiatan --}}
+                                <dl class="dashboard-schedule-details">
 
-                                <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none"
-                                    stroke="#155DFC" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
-                                    style="display:block; flex-shrink:0;" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="16" rx="2.5" />
-                                    <path d="M16 3v4M8 3v4M3 10h18" />
-                                    <path d="M8 14h.01M12 14h.01M16 14h.01" />
-                                </svg>
+                                    @if (!empty($jadwal->agenda))
+                                        <div class="dashboard-schedule-detail">
+                                            <span class="dashboard-schedule-detail-icon" aria-hidden="true">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                                    fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                                    stroke-linejoin="round">
+                                                    <path d="M9 2h6a2 2 0 0 1 2 2v2H7V4a2 2 0 0 1 2-2Z" />
+                                                    <path
+                                                        d="M7 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2" />
+                                                    <path d="M9 12h6M9 16h6" />
+                                                </svg>
+                                            </span>
+
+                                            <div class="dashboard-schedule-detail-content">
+                                                <dt class="dashboard-schedule-detail-label">
+                                                    Jenis kegiatan
+                                                </dt>
+
+                                                <dd class="dashboard-schedule-detail-value dashboard-schedule-detail-value--wrap">
+                                                    {{ $jadwal->agenda }}
+                                                </dd>
+                                            </div>
+                                        </div>
+                                    @endif
+
+                                    @if (!empty($jadwal->lokasi))
+                                        <div class="dashboard-schedule-detail">
+                                            <span class="dashboard-schedule-detail-icon" aria-hidden="true">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                                    fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                                    stroke-linejoin="round">
+                                                    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+                                                    <circle cx="12" cy="10" r="2.5" />
+                                                </svg>
+                                            </span>
+
+                                            <div class="dashboard-schedule-detail-content">
+                                                <dt class="dashboard-schedule-detail-label">
+                                                    Lokasi
+                                                </dt>
+
+                                                <dd class="dashboard-schedule-detail-value dashboard-schedule-detail-value--wrap">
+                                                    {{ $jadwal->lokasi }}
+                                                </dd>
+                                            </div>
+                                        </div>
+                                    @endif
+
+                                    @if (!empty($jadwal->waktu))
+                                        <div class="dashboard-schedule-detail">
+                                            <span class="dashboard-schedule-detail-icon" aria-hidden="true">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                                    fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                                    stroke-linejoin="round">
+                                                    <circle cx="12" cy="12" r="9" />
+                                                    <path d="M12 7v5l3 2" />
+                                                </svg>
+                                            </span>
+
+                                            <div class="dashboard-schedule-detail-content">
+                                                <dt class="dashboard-schedule-detail-label">
+                                                    Waktu
+                                                </dt>
+
+                                                <dd class="dashboard-schedule-detail-value dashboard-schedule-detail-value--nowrap">
+                                                    {{ \Carbon\Carbon::parse($jadwal->waktu)->format('H:i') }}
+                                                </dd>
+                                            </div>
+                                        </div>
+                                    @endif
+
+                                </dl>
                             </div>
-
-                            {{-- Judul --}}
-                            <h3 class="text-sm font-bold text-slate-700" style="margin:0;">
-                                Belum Ada Jadwal
-                            </h3>
-
-                            {{-- Deskripsi --}}
-                            <p class="max-w-[260px] text-sm leading-6 text-slate-500" style="margin:0;">
-                                Jadwal Posyandu terdekat belum tersedia.
-                                Informasi kegiatan akan ditampilkan di sini
-                                setelah jadwal tersedia.
-                            </p>
-                        </div>
-
-                    @endif
-
-
-                </div>
-            </section>
-        </div>
-
-        {{-- Pemantauan Pertumbuhan Anak --}}
-        <section id="pemantauan-pertumbuhan" class="scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-
-
-
-            @php
-                $tbU = data_get($hasilAnalisisPertumbuhan, 'indikator.TB_U', []);
-                $bbU = data_get($hasilAnalisisPertumbuhan, 'indikator.BB_U', []);
-                $bbPbTb = data_get($hasilAnalisisPertumbuhan, 'indikator.BB_PB_TB', []);
-                $imtU = data_get($hasilAnalisisPertumbuhan, 'indikator.IMT_U', []);
-                $lkU = data_get($hasilAnalisisPertumbuhan, 'indikator.LK_U', []);
-
-                $ringkasan = [];
-
-                // ==========================================
-                // 1. PERTUMBUHAN TINGGI BADAN
-                // ==========================================
-
-                if (!data_get($tbU, 'tersedia', false)) {
-                    $ringkasan[] = [
-                        'judul' => 'Pertumbuhan tinggi badan',
-                        'status' => 'Belum tersedia',
-                        'deskripsi' => 'Data tinggi badan belum tersedia.',
-                    ];
-                } else {
-                    $tbPerluPerhatian =
-                        data_get($tbU, 'perlu_tinjau_ulang', false) ||
-                        data_get($tbU, 'status_stunting') === true ||
-                        data_get($tbU, 'kategori_berdasarkan_z_score') === 'Tinggi';
-
-                    $ringkasan[] = [
-                        'judul' => 'Pertumbuhan tinggi badan',
-                        'status' => $tbPerluPerhatian
-                            ? 'Perlu perhatian'
-                            : 'Dalam rentang acuan',
-                        'deskripsi' => $tbPerluPerhatian
-                            ? 'Pertumbuhan tinggi badan perlu diperhatikan.'
-                            : 'Tinggi badan sesuai rentang acuan usia.',
-                    ];
-                }
-
-                // ==========================================
-                // 2. KESESUAIAN BERAT BADAN
-                // ==========================================
-
-                $dataBeratLengkap =
-                    data_get($bbU, 'tersedia', false) &&
-                    data_get($bbPbTb, 'tersedia', false) &&
-                    data_get($imtU, 'tersedia', false);
-
-                if (!$dataBeratLengkap) {
-                    $ringkasan[] = [
-                        'judul' => 'Kesesuaian berat badan',
-                        'status' => 'Belum tersedia',
-                        'deskripsi' => 'Data berat dan tinggi badan belum lengkap.',
-                    ];
-                } else {
-                    $bbPerluPerhatian =
-                        data_get($bbU, 'perlu_tinjau_ulang', false) ||
-                        data_get($bbPbTb, 'perlu_tinjau_ulang', false) ||
-                        data_get($imtU, 'perlu_tinjau_ulang', false) ||
-
-                        data_get($bbU, 'kategori_berdasarkan_z_score')
-                        !== 'Berat badan normal' ||
-
-                        data_get($bbPbTb, 'kategori_berdasarkan_z_score')
-                        !== 'Gizi baik' ||
-
-                        data_get($imtU, 'kategori_berdasarkan_z_score')
-                        !== 'Gizi baik';
-
-                    $ringkasan[] = [
-                        'judul' => 'Kesesuaian berat badan',
-                        'status' => $bbPerluPerhatian
-                            ? 'Perlu perhatian'
-                            : 'Dalam rentang acuan',
-                        'deskripsi' => $bbPerluPerhatian
-                            ? 'Kesesuaian berat badan perlu diperhatikan.'
-                            : 'Berat badan sesuai rentang acuan usia dan tinggi badan.',
-                    ];
-                }
-
-                // ==========================================
-                // 3. LINGKAR KEPALA
-                // ==========================================
-
-                if (!data_get($lkU, 'tersedia', false)) {
-                    $ringkasan[] = [
-                        'judul' => 'Lingkar kepala',
-                        'status' => 'Belum tersedia',
-                        'deskripsi' => 'Data lingkar kepala belum tersedia.',
-                    ];
-                } else {
-                    $lkPerluPerhatian =
-                        data_get($lkU, 'perlu_tinjau_ulang', false) ||
-                        data_get($lkU, 'interpretasi_berdasarkan_z_score')
-                        !== 'Dalam rentang rujukan';
-
-                    $ringkasan[] = [
-                        'judul' => 'Lingkar kepala',
-                        'status' => $lkPerluPerhatian
-                            ? 'Perlu perhatian'
-                            : 'Dalam rentang acuan',
-                        'deskripsi' => $lkPerluPerhatian
-                            ? 'Lingkar kepala perlu diperhatikan.'
-                            : 'Lingkar kepala sesuai rentang acuan usia.',
-                    ];
-                }
-
-                // ==========================================
-                // STATUS KESELURUHAN
-                // ==========================================
-
-                $adaPerhatian = collect($ringkasan)->contains(
-                    fn($item) => $item['status'] === 'Perlu perhatian'
-                );
-
-                $adaDataBelumTersedia = collect($ringkasan)->contains(
-                    fn($item) => $item['status'] === 'Belum tersedia'
-                );
-
-                $statusKeseluruhan = $adaPerhatian
-                    ? 'Ada hasil yang perlu diperhatikan'
-                    : ($adaDataBelumTersedia
-                        ? 'Pemantauan belum lengkap'
-                        : 'Hasil pemantauan dalam rentang acuan');
-
-                // ==========================================
-                // REKOMENDASI TINDAK LANJUT
-                // ==========================================
-
-                if ($adaPerhatian) {
-                    $judulRekomendasi = 'Saran untuk Bunda';
-
-                    $isiRekomendasi = 'Diskusikan hasil ini dengan kader atau bidan Posyandu.';
-                } elseif ($adaDataBelumTersedia) {
-                    $judulRekomendasi = 'Lengkapi pemantauan anak';
-
-                    $isiRekomendasi = 'Lengkapi data pemeriksaan bersama kader atau bidan.';
-                } else {
-                    $judulRekomendasi = 'Pertahankan pola pemantauan anak';
-
-                    $isiRekomendasi = 'Lanjutkan pemantauan rutin dan pola makan bergizi seimbang.';
-                }
-            @endphp
-
-            <div class="dashboard-section-heading">
-                <span class="dashboard-section-bar" aria-hidden="true"></span>
-
-                <div>
-                    <h2>Pemantauan Pertumbuhan Anak</h2>
-                    <p>Ringkasan hasil pemeriksaan pertumbuhan anak.</p>
-                </div>
-            </div>
-
-            <div class="dashboard-section-content">
-                {{-- Status keseluruhan --}}
-                @if ($adaPerhatian)
-                    <div class="flex items-start gap-2.5 rounded-xl border border-amber-100 bg-amber-50 p-4">
-
-                        <svg xmlns="http://www.w3.org/2000/svg" class="mt-0.5 h-5 w-5 shrink-0 text-amber-600" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="1.8">
-                            <circle cx="12" cy="12" r="9" />
-                            <path d="M12 8v5m0 3h.01" />
-                        </svg>
-
-                        <div>
-                            <h3 class="text-sm font-bold text-amber-800">
-                                {{ $statusKeseluruhan }}
-                            </h3>
-
-                            <p class="mt-0.5 text-sm leading-5 text-amber-700">
-                                Beberapa hasil pemeriksaan perlu diperhatikan.
-                            </p>
-                        </div>
-                    </div>
-
-                @elseif ($adaDataBelumTersedia)
-                    <div class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4">
-
-                        <svg xmlns="http://www.w3.org/2000/svg" class="mt-0.5 h-5 w-5 shrink-0 text-slate-500" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="1.8">
-                            <circle cx="12" cy="12" r="9" />
-                            <path d="M12 11v5m0-8h.01" />
-                        </svg>
-
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-700">
-                                {{ $statusKeseluruhan }}
-                            </h3>
-
-                            <p class="mt-0.5 text-sm leading-5 text-slate-500">
-                                Beberapa data pemeriksaan belum lengkap.
-                            </p>
-                        </div>
-                    </div>
-
-                @else
-                    <div class="flex items-start gap-2.5 rounded-xl border border-green-100 bg-green-50 p-4">
-
-                        <svg xmlns="http://www.w3.org/2000/svg" class="mt-0.5 h-5 w-5 shrink-0 text-green-600" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="1.8">
-                            <circle cx="12" cy="12" r="9" />
-                            <path d="m8 12 2.5 2.5L16 9" />
-                        </svg>
-
-                        <div>
-                            <h3 class="text-sm font-bold text-green-800">
-                                {{ $statusKeseluruhan }}
-                            </h3>
-
-                            <p class="mt-0.5 text-sm leading-5 text-green-700">
-                                Hasil pemeriksaan berada dalam rentang acuan.
-                            </p>
-                        </div>
-                    </div>
-                @endif
-
-                {{-- Tiga ringkasan pertumbuhan --}}
-                <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-
-                    @foreach ($ringkasan as $item)
-
-                        @php
-                            $warna = match ($item['status']) {
-                                'Perlu perhatian' => 'bg-amber-50 text-amber-700',
-                                'Dalam rentang acuan' => 'bg-green-50 text-green-700',
-                                default => 'bg-slate-100 text-slate-600',
-                            };
-                        @endphp
-
-                        <article class="rounded-2xl border border-slate-200 bg-white p-4">
-                            <div class="flex items-start justify-between gap-3">
-                                <h3 class="text-sm font-bold text-slate-800">
-                                    {{ $item['judul'] }}
-                                </h3>
-
-                                <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold {{ $warna }}">
-                                    {{ $item['status'] }}
-                                </span>
-                            </div>
-
-                            <p class="mt-2 text-sm leading-5 text-slate-500">
-                                {{ $item['deskripsi'] }}
-                            </p>
                         </article>
-
-                    @endforeach
-
-                </div>
-
-                {{-- Rekomendasi --}}
-                <div class="rounded-xl bg-[#F8FAFC] p-4">
-
-                    <div class="flex items-start gap-2.5">
-
-                        <svg xmlns="http://www.w3.org/2000/svg" class="mt-0.5 h-5 w-5 shrink-0 text-[#155DFC]"
-                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <path d="M12 3v3m0 12v3M3 12h3m12 0h3" />
-                            <circle cx="12" cy="12" r="7" />
-                            <path d="m9 12 2 2 4-4" />
-                        </svg>
-
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-700">
-                                {{ $judulRekomendasi }}
-                            </h3>
-
-                            <p class="mt-0.5 text-sm leading-5 text-slate-500">
-                                {{ $isiRekomendasi }}
-                            </p>
-                        </div>
-
-                    </div>
-
-                </div>
-
-                    {{-- Tanggal pemeriksaan --}}
-                    <div class="space-y-1">
-                        @if ($pemeriksaanTerakhir?->tgl_periksa)
-                            <p class="text-xs text-slate-400">
-                                Pemeriksaan terakhir:
-                                {{ \Carbon\Carbon::parse($pemeriksaanTerakhir->tgl_periksa)
-                    ->translatedFormat('d F Y') }}
-                            </p>
-                        @endif
-
-                        <p class="text-xs leading-5 text-slate-400">
-                            Informasi ini merupakan hasil pemantauan berdasarkan data
-                            pemeriksaan dan bukan diagnosis medis.
-                        </p>
-                    </div>
-            </div>
-        </section>
-
-
-        {{-- Prediksi Risiko Stunting --}}
-        <section id="prediksi-stunting" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            {{-- Judul section --}}
-            <div class="dashboard-section-heading">
-                <span class="dashboard-section-bar" aria-hidden="true"></span>
-
-                <div>
-                    <h2>Prediksi Risiko Stunting</h2>
-                    <p>
-                        Perkiraan kondisi pertumbuhan anak dalam 3 bulan mendatang.
-                    </p>
-                </div>
-            </div>
-
-            {{-- Kontrak hasil prediksi belum tersedia dari controller. --}}
-            <div class="dashboard-section-content">
-                <div class="rounded-xl bg-slate-50 p-4">
-                    <div class="flex items-start gap-3">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-500">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                aria-hidden="true">
-                                <path d="M12 8v4m0 4h.01" />
-                                <circle cx="12" cy="12" r="9" />
+                @else
+                    {{-- Empty state: jadwal belum tersedia --}}
+                    <div class="dashboard-schedule-empty">
+                        <div class="dashboard-schedule-empty-icon" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                                <path d="M16 3v4M8 3v4M3 10h18" />
+                                <path d="M8 14h.01M12 14h.01M16 14h.01" />
                             </svg>
                         </div>
 
-                        <div class="min-w-0">
-                            <span class="inline-flex rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600">
-                                Belum tersedia
-                            </span>
+                        <h3 class="dashboard-schedule-empty-title">
+                            Belum ada jadwal kegiatan mendatang
+                        </h3>
 
-                            <h3 class="mt-2 text-sm font-bold text-slate-700">
-                                Hasil prediksi belum tersedia
-                            </h3>
-
-                            <p class="mt-1.5 text-sm leading-5 text-slate-500">
-                                Prediksi akan muncul setelah layanan prediksi
-                                terintegrasi dan data pemeriksaan memenuhi
-                                kebutuhan analisis.
-                            </p>
-                        </div>
+                        <p class="dashboard-schedule-empty-description">
+                            Jadwal kegiatan Posyandu akan ditampilkan di sini
+                            setelah tersedia. Silakan hubungi kader Posyandu
+                            untuk informasi lebih lanjut.
+                        </p>
                     </div>
-                </div>
+                @endif
+            </section>
+        </div>
 
-                <p class="text-xs leading-5 text-slate-400">
-                    Prediksi bukan diagnosis medis.
-                </p>
-            </div>
-        </section>
         {{-- Chatbot Posyandu-In --}}
-        <div class="dashboard-chatbot-widget">
-
-            {{-- Tombol mengambang --}}
-            <button type="button" id="chatbot-toggle" class="dashboard-chatbot-button" aria-label="Buka chatbot"
-                aria-expanded="false" aria-controls="chatbot-panel" title="Asisten Posyandu-In">
+        <div class="dashboard-chatbot-widget" id="posyandu-chatbot-root">
+            <button type="button" id="chatbot-toggle" class="dashboard-chatbot-button" aria-label="Buka Asisten Posyandu-In"
+                aria-expanded="false" aria-controls="chatbot-panel" aria-haspopup="dialog" title="Asisten Posyandu-In">
+                <span id="chatbot-unread-dot" class="hidden" aria-hidden="true"
+                    style="position:absolute;top:6px;right:6px;width:10px;height:10px;background:#EF4444;border:2px solid #fff;border-radius:999px;"></span>
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-[26px] w-[26px]" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
                     aria-hidden="true">
@@ -1182,155 +3214,1105 @@
                 </svg>
             </button>
 
-            {{-- Panel chatbot --}}
-            <section id="chatbot-panel" class="dashboard-chatbot-panel hidden" role="dialog" aria-labelledby="chatbot-title"
-                aria-modal="false">
+            <div id="chatbot-overlay" class="dashboard-chatbot-overlay" aria-hidden="true">
+                <div id="chatbot-backdrop" class="dashboard-chatbot-backdrop" aria-hidden="true"></div>
+                <section id="chatbot-panel" class="dashboard-chatbot-panel" role="dialog" aria-labelledby="chatbot-title"
+                    aria-modal="true">
 
-                {{-- Header --}}
-                <div class="dashboard-chatbot-header">
-
-                    <div class="flex min-w-0 items-center gap-3">
-
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center
-                                        rounded-xl bg-white/15">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
-                                aria-hidden="true">
-                                <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
-                                <circle cx="12" cy="12" r="7" />
-                                <path d="m9 12 2 2 4-4" />
-                            </svg>
-                        </div>
-
-                        <div class="min-w-0">
-                            <h2 id="chatbot-title" class="text-sm font-bold">
-                                Asisten Posyandu-In
-                            </h2>
-
-                            <p class="mt-0.5 text-xs text-blue-100">
-                                Informasi kesehatan anak
-                            </p>
-                        </div>
-
-                    </div>
-
-                    {{-- Tombol tutup --}}
-                    <button type="button" id="chatbot-close" class="dashboard-chatbot-close" aria-label="Tutup chatbot">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            aria-hidden="true">
-                            <path d="m18 6-12 12M6 6l12 12" />
-                        </svg>
-                    </button>
-
-                </div>
-
-                {{-- Isi percakapan --}}
-                <div class="dashboard-chatbot-body">
-
-                    <div class="dashboard-chatbot-message">
-
-                        <div class="flex items-center gap-2">
-                            <span class="flex h-7 w-7 items-center justify-center
-                                             rounded-lg bg-blue-100 text-[#155DFC]">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                    aria-hidden="true">
-                                    <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
-                                    <circle cx="12" cy="12" r="7" />
+                    <div class="dashboard-chatbot-header">
+                        <div class="dashboard-chatbot-brand">
+                            <div class="dashboard-chatbot-avatar" aria-hidden="true">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
+                                    >
+                                    <path d="M12 3a7 7 0 0 0-7 7v3a3 3 0 0 0 3 3h1v-5H7" />
+                                    <path d="M12 3a7 7 0 0 1 7 7v3a3 3 0 0 1-3 3h-1v-5h3" />
+                                    <path d="M9 19h6" />
+                                    <path d="M12 16v3" />
+                                    <path d="M10 9h4m-2-2v4" />
                                 </svg>
-                            </span>
+                            </div>
 
-                            <p class="text-xs font-bold text-slate-700">
-                                Asisten Posyandu-In
-                            </p>
+                            <div class="min-w-0">
+                                <h2 id="chatbot-title" class="dashboard-chatbot-brand-title">Asisten Posyandu-In</h2>
+                                <p id="chatbot-subtitle" class="dashboard-chatbot-brand-subtitle">
+                                    Informasi kesehatan anak
+                                </p>
+                            </div>
                         </div>
 
-                        <p class="mt-3 text-sm leading-6 text-slate-600">
-                            Halo, Bunda! Saya siap membantu memberikan informasi
-                            seputar pertumbuhan anak, imunisasi, gizi, dan kegiatan
-                            Posyandu.
-                        </p>
+
+                        <div class="dashboard-chatbot-header-actions">
+                            {{-- Tombol riwayat percakapan --}}
+                            <button type="button" id="chatbot-history-button" class="dashboard-chatbot-icon-button"
+                                aria-label="Riwayat percakapan" title="Riwayat percakapan">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
+                                    <path d="M3 3v5h5" />
+                                    <path d="M12 7v5l3 2" />
+                                </svg>
+                            </button>
+
+                            {{-- Tombol pencarian --}}
+                            <button type="button" id="chatbot-history-toggle" class="dashboard-chatbot-icon-button"
+                                aria-label="Cari riwayat percakapan" aria-expanded="false" title="Cari riwayat">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <circle cx="11" cy="11" r="7" />
+                                    <path d="m20 20-4-4" />
+                                </svg>
+                            </button>
+
+                            {{-- Tombol tutup --}}
+                            <button type="button" id="chatbot-close" class="dashboard-chatbot-close"
+                                aria-label="Tutup chatbot">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path d="m18 6-12 12M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
 
                     </div>
 
-                    <p class="mt-4 text-xs leading-5 text-slate-400">
-                        Layanan percakapan sedang dalam tahap pengembangan.
-                        Informasi ini belum diproses oleh layanan AI.
-                    </p>
+                    <div id="chatbot-search-bar" class="dashboard-chatbot-search-bar hidden">
+                        <div class="dashboard-chatbot-search-wrap">
+                            <input id="chat-search" type="search" placeholder="Cari riwayat percakapan..."
+                                class="dashboard-chatbot-search-input" aria-label="Cari riwayat percakapan" />
+                            <button type="button" id="chat-search-clear"
+                                class="dashboard-chatbot-search-clear hidden">Hapus</button>
+                        </div>
+                        <div id="consultation-status-bar" class="dashboard-chatbot-consultation-status hidden">
+                        </div>
+                    </div>
 
-                </div>
 
-                {{-- Footer --}}
-                <div class="dashboard-chatbot-footer">
-                    <p class="text-center text-xs text-slate-400">
-                        Posyandu-In · Asisten Informasi Posyandu
-                    </p>
-                </div>
+                    {{-- Panel riwayat percakapan --}}
+                    <div id="chatbot-history-panel" class="dashboard-chatbot-history hidden">
 
-            </section>
+                        <div class="dashboard-chatbot-history-heading">
+                            <div>
+                                <h4 class="dashboard-chatbot-history-title">
+                                    Riwayat Percakapan
+                                </h4>
+                                <p class="dashboard-chatbot-history-description">
+                                    Pertanyaan yang pernah dikirim
+                                </p>
+                            </div>
+                            <button type="button" id="chatbot-history-close" class="dashboard-chatbot-history-close">
+                                Tutup
+                            </button>
+                        </div>
+
+                        <div id="chatbot-history-list" class="dashboard-chatbot-history-list">
+                            <p class="dashboard-chatbot-history-empty">
+                                Memuat riwayat percakapan...
+                            </p>
+                        </div>
+                    </div>
+
+
+                    <div id="chatbot-messages" class="dashboard-chatbot-body">
+                        <div class="dashboard-chatbot-message">
+                            <div class="dashboard-chatbot-message-icon" aria-hidden="true">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path d="M12 3a7 7 0 0 0-7 7v3a3 3 0 0 0 3 3h1v-5H7" />
+                                    <path d="M12 3a7 7 0 0 1 7 7v3a3 3 0 0 1-3 3h-1v-5h3" />
+                                    <path d="M9 19h6M12 16v3" />
+                                </svg>
+                            </div>
+                            <p>Halo, Ayah/Bunda. Ada yang bisa saya bantu?</p>
+                        </div>
+                    </div>
+
+                    <div id="chatbot-typing" class="dashboard-chatbot-typing hidden">
+                        <div class="dashboard-chatbot-typing-indicator">
+                            <span class="dashboard-chatbot-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                            Asisten sedang mengetik...
+                        </div>
+                    </div>
+
+                    <div id="quick-questions-section" class="dashboard-chatbot-quick hidden">
+                        <div class="dashboard-chatbot-quick-inner">
+                            <p class="dashboard-chatbot-eyebrow">Pertanyaan cepat</p>
+                            <div id="quick-questions" class="dashboard-chatbot-quick-list"></div>
+                        </div>
+                    </div>
+
+                    <div id="contact-bidan-section" class="dashboard-chatbot-contact hidden">
+                        <div id="contact-bidan-wrap" class="dashboard-chatbot-contact-inner"></div>
+                    </div>
+
+                    <div class="dashboard-chatbot-footer">
+                        <form id="chat-form" class="dashboard-chatbot-form">
+                            <label id="chat-photo-label"
+                                class="dashboard-chatbot-photo hidden" title="Kirim foto">
+                                <input id="chat-photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                    class="hidden" />
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                                    <circle cx="8.5" cy="10.5" r="1.5" />
+                                    <path d="m21 15-5-5L5 21" />
+                                </svg>
+                            </label>
+                            <textarea id="chat-input" rows="1" placeholder="Tulis pertanyaan Anda..."
+                                class="dashboard-chatbot-input" style="height:42px; overflow-y:hidden;"></textarea>
+                            <button type="submit" id="chat-send"
+                                class="dashboard-chatbot-send" aria-label="Kirim pesan">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m22 2-7 20-4-9-9-4Z" />
+                                    <path d="M22 2 11 13" />
+                                </svg>
+                            </button>
+                        </form>
+                        <p id="chat-hint" class="dashboard-chatbot-hint">Informasi pendukung, bukan diagnosis medis.</p>
+                    </div>
+                </section>
+            </div>
         </div>
     </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const root = document.getElementById('posyandu-chatbot-root');
             const toggle = document.getElementById('chatbot-toggle');
+            const overlay = document.getElementById('chatbot-overlay');
+            const backdrop = document.getElementById('chatbot-backdrop');
             const panel = document.getElementById('chatbot-panel');
             const close = document.getElementById('chatbot-close');
+            const messagesEl = document.getElementById('chatbot-messages');
+            const form = document.getElementById('chat-form');
+            const input = document.getElementById('chat-input');
+            const sendBtn = document.getElementById('chat-send');
+            const typing = document.getElementById('chatbot-typing');
+            const quickSection = document.getElementById('quick-questions-section');
+            const quickWrap = document.getElementById('quick-questions');
+            const contactSection = document.getElementById('contact-bidan-section');
+            const contactWrap = document.getElementById('contact-bidan-wrap');
+            const statusBar = document.getElementById('consultation-status-bar');
+            const unreadDot = document.getElementById('chatbot-unread-dot');
+            const searchInput = document.getElementById('chat-search');
+            const searchClear = document.getElementById('chat-search-clear');
+            const searchBar = document.getElementById('chatbot-search-bar');
+            const historyToggle = document.getElementById('chatbot-history-toggle');
+            const historyButton = document.getElementById('chatbot-history-button');
+            const historyPanel = document.getElementById('chatbot-history-panel');
+            const historyList = document.getElementById('chatbot-history-list');
+            const historyClose = document.getElementById('chatbot-history-close');
+            const photoInput = document.getElementById('chat-photo');
+            const photoLabel = document.getElementById('chat-photo-label');
+            const mainContent = document.getElementById('mainContent');
+            if (!toggle || !overlay || !panel || !messagesEl || !form || !input) return;
 
-            if (!toggle || !panel || !close) return;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const routes = {
+                bootstrap: @json(route('chat.bootstrap')),
+                send: @json(route('chat.send')),
+                messages: @json(route('chat.messages')),
+                search: @json(route('chat.search')),
+                request: @json(route('chat.consultation.request')),
+                msgConsult: @json(route('chat.consultation.message')),
+                cancel: @json(route('chat.consultation.cancel')),
+                end: @json(route('chat.consultation.end')),
+            };
+            let state = { messages: [], lastId: 0, contact: {}, consultation: null, initialized: false, searching: false, quickQuestions: [], isSending: false };
 
-            function bukaChatbot() {
-                panel.classList.remove('hidden');
+            function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+            function isNearBottom() { return (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight) < 48; }
+            function scrollBottom(force) {
+                if (force || isNearBottom()) {
+                    requestAnimationFrame(() => { messagesEl.scrollTop = messagesEl.scrollHeight; });
+                }
+            }
+            function autoResizeInput() {
+                if (!input.value) {
+                    input.style.height = '44px';
+                    input.style.overflowY = 'hidden';
+                    return;
+                }
+                input.style.height = '44px';
+                const next = Math.min(Math.max(input.scrollHeight, 44), 120);
+                input.style.height = next + 'px';
+                input.style.overflowY = input.scrollHeight > 120 ? 'auto' : 'hidden';
+            }
+            function hasUserMessage() { return state.messages.some(m => m.pengirim === 'orang_tua'); }
+            function isMobileViewport() { return window.innerWidth <= 640; }
+
+            function positionOverlayToMainContent() {
+                if (!overlay) return;
+                const vv = window.visualViewport;
+                const viewportH = vv ? vv.height : window.innerHeight;
+                const viewportW = vv ? vv.width : window.innerWidth;
+                const viewportTop = vv ? vv.offsetTop : 0;
+                const viewportLeft = vv ? vv.offsetLeft : 0;
+
+                if (isMobileViewport() || !mainContent) {
+                    overlay.classList.add('is-mobile-full');
+                    overlay.style.top = viewportTop + 'px';
+                    overlay.style.left = viewportLeft + 'px';
+                    overlay.style.width = viewportW + 'px';
+                    overlay.style.height = viewportH + 'px';
+                    overlay.style.borderRadius = '0px';
+                    return;
+                }
+
+                overlay.classList.remove('is-mobile-full');
+                const rect = mainContent.getBoundingClientRect();
+                const gap = 8;
+                const visibleTop = Math.max(rect.top, viewportTop + gap);
+                const visibleLeft = Math.max(rect.left, viewportLeft + gap);
+                const visibleBottom = Math.min(rect.bottom, viewportTop + viewportH - gap);
+                const visibleRight = Math.min(rect.right, viewportLeft + viewportW - gap);
+                const width = Math.max(320, visibleRight - visibleLeft);
+                const height = Math.max(320, visibleBottom - visibleTop);
+
+                overlay.style.top = visibleTop + 'px';
+                overlay.style.left = visibleLeft + 'px';
+                overlay.style.width = width + 'px';
+                overlay.style.height = height + 'px';
+                overlay.style.borderRadius = window.getComputedStyle(mainContent).borderRadius || '2rem';
+            }
+
+            function isPanelOpen() { return overlay.classList.contains('is-open'); }
+
+            function openPanel() {
+                positionOverlayToMainContent();
+                overlay.classList.add('is-open');
+                overlay.setAttribute('aria-hidden', 'false');
                 toggle.setAttribute('aria-expanded', 'true');
-                toggle.setAttribute('aria-label', 'Tutup chatbot');
-                close.focus();
+                toggle.setAttribute('aria-label', 'Tutup Asisten Posyandu-In');
+                unreadDot.classList.add('hidden');
+                if (!state.initialized) bootstrap();
+                scrollBottom(true);
+                setTimeout(() => { try { input.focus(); } catch (e) { } }, 50);
             }
-
-            function tutupChatbot() {
-                panel.classList.add('hidden');
+            function closePanel() {
+                overlay.classList.remove('is-open');
+                overlay.setAttribute('aria-hidden', 'true');
                 toggle.setAttribute('aria-expanded', 'false');
-                toggle.setAttribute('aria-label', 'Buka chatbot');
-                toggle.focus();
+                toggle.setAttribute('aria-label', 'Buka Asisten Posyandu-In');
             }
 
-            toggle.addEventListener('click', function () {
-                const sedangTerbuka =
-                    !panel.classList.contains('hidden');
+            toggle.addEventListener('click', () => isPanelOpen() ? closePanel() : openPanel());
+            close?.addEventListener('click', closePanel);
+            backdrop?.addEventListener('click', closePanel);
+            panel.addEventListener('click', (e) => e.stopPropagation());
+            document.addEventListener('keydown', e => { if (e.key === 'Escape' && isPanelOpen()) closePanel(); });
+            window.addEventListener('resize', () => { if (isPanelOpen()) positionOverlayToMainContent(); });
+            window.addEventListener('scroll', () => { if (isPanelOpen()) positionOverlayToMainContent(); }, { passive: true });
+            window.visualViewport?.addEventListener('resize', () => { if (isPanelOpen()) positionOverlayToMainContent(); });
+            window.visualViewport?.addEventListener('scroll', () => { if (isPanelOpen()) positionOverlayToMainContent(); });
+            window.addEventListener('sidebar:changed', () => { if (isPanelOpen()) setTimeout(positionOverlayToMainContent, 360); });
 
-                if (sedangTerbuka) {
-                    tutupChatbot();
+            async function api(url, options = {}) {
+                const opts = Object.assign({ headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }, options);
+                if (opts.body && !(opts.body instanceof FormData) && typeof opts.body === 'object') {
+                    opts.headers['Content-Type'] = 'application/json';
+                    opts.body = JSON.stringify(opts.body);
+                }
+                const res = await fetch(url, opts);
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw data;
+                return data;
+            }
+
+            function renderSources(sources) {
+                if (!sources || !sources.length) return '';
+                const items = sources.map(s => `<li><div class="font-semibold text-slate-700">${escapeHtml(s.judul || '')}</div><div class="text-slate-500">${escapeHtml(s.institusi || '')}${s.tanggal_publikasi ? ' · ' + escapeHtml(s.tanggal_publikasi) : ''}</div>${s.url ? `<a class="text-[#155DFC] underline break-all" href="${escapeHtml(s.url)}" target="_blank" rel="noopener">Sumber asli</a>` : ''}</li>`).join('');
+                return `<details class="dashboard-chatbot-sources"><summary>Sumber informasi</summary><ul class="mt-1 list-disc pl-4 text-[11px] leading-5">${items}</ul></details>`;
+            }
+
+            function renderMessage(m) {
+                const mine = m.pengirim === 'orang_tua';
+                const isSystem = m.pengirim === 'sistem';
+                const align = mine ? 'justify-end' : 'justify-start';
+                const bubble = mine ? 'user' : (isSystem ? 'system' : (m.pengirim === 'bidan' ? 'bidan' : 'ai'));
+                const who = m.pengirim === 'ai' ? 'Asisten Posyandu-In' : (m.pengirim === 'bidan' ? 'Bidan' : (isSystem ? 'Sistem' : 'Anda'));
+                const waktu = m.created_at
+                    ? new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                    : '';
+                let body = m.isi ? `<p class="whitespace-pre-line">${escapeHtml(m.isi)}</p>` : '';
+                if (m.lampiran && m.lampiran.length) {
+                    body += m.lampiran.map(a => `<div class="mt-2"><img src="${escapeHtml(a.url)}" alt="Foto konsultasi" loading="lazy"/></div>`).join('');
+                }
+                const src = (!mine && m.sumber && m.sumber.length) ? renderSources(m.sumber) : '';
+                const waktuHtml = waktu ? `<div class="chatbot-message-time">${escapeHtml(waktu)}</div>` : '';
+                return `<div id="chat-message-${m.id}" data-message-id="${m.id}" class="dashboard-chatbot-message-row flex ${align}"><div class="dashboard-chatbot-bubble ${bubble}">${!mine ? `<p class="chatbot-message-author">${who}</p>` : ''}${body}${src}${waktuHtml}</div></div>`;
+            }
+
+            function renderQuickQuestions() {
+                const show = !state.searching && !hasUserMessage() && Array.isArray(state.quickQuestions) && state.quickQuestions.length > 0;
+                if (!show) {
+                    quickSection.classList.add('hidden');
+                    quickWrap.innerHTML = '';
+                    return;
+                }
+                quickSection.classList.remove('hidden');
+                 quickWrap.innerHTML = state.quickQuestions.map(q => `<button type="button" class="quick-q dashboard-chatbot-quick-button">${escapeHtml(q)}</button>`).join('');
+                quickWrap.querySelectorAll('.quick-q').forEach(btn => btn.addEventListener('click', () => {
+                    input.value = btn.textContent || '';
+                    autoResizeInput();
+                    form.requestSubmit();
+                }));
+            }
+
+            function renderContact(info) {
+                info = info || {};
+                let html = '';
+                const st = state.consultation?.status || info.active_status;
+                if (info.has_active_consultation && st === 'menunggu') {
+                    html = `<span class="chatbot-contact-status">Status: <strong>Menunggu Bidan</strong></span><button id="btn-cancel-consult" type="button" class="dashboard-chatbot-contact-secondary">Batalkan</button>`;
+                } else if (info.has_active_consultation && st === 'sedang_dilayani') {
+                    html = `<span class="chatbot-contact-status"><strong class="text-green-700">Sedang dilayani Bidan</strong></span><button id="btn-end-consult" type="button" class="dashboard-chatbot-contact-secondary is-danger">Akhiri Konsultasi</button>`;
+                    photoLabel.classList.remove('hidden');
                 } else {
-                    bukaChatbot();
+                    const active = !!info.active;
+                    const label = active ? 'Hubungi Bidan' : 'Hubungi Bidan (di luar jam pelayanan)';
+                    html = `<span class="chatbot-contact-status">Konsultasi langsung dengan Bidan</span><button id="btn-contact-bidan" type="button" class="dashboard-chatbot-contact-action ${active ? '' : 'is-disabled'}" ${active ? '' : 'disabled'}>${label}</button>`;
+                    if (!active && info.next_schedule) html += `<p class="dashboard-chatbot-contact-note">Jadwal pelayanan berikutnya: ${escapeHtml(info.next_schedule)}</p>`;
+                    photoLabel.classList.add('hidden');
                 }
-            });
-
-            close.addEventListener('click', tutupChatbot);
-
-            document.addEventListener('keydown', function (event) {
-                if (
-                    event.key === 'Escape' &&
-                    !panel.classList.contains('hidden')
-                ) {
-                    tutupChatbot();
+                if (html) {
+                    contactSection.classList.remove('hidden');
+                    contactWrap.innerHTML = html;
+                } else {
+                    contactSection.classList.add('hidden');
+                    contactWrap.innerHTML = '';
                 }
-            });
+                document.getElementById('btn-contact-bidan')?.addEventListener('click', requestConsult);
+                document.getElementById('btn-cancel-consult')?.addEventListener('click', cancelConsult);
+                document.getElementById('btn-end-consult')?.addEventListener('click', endConsult);
+                if (st === 'sedang_dilayani') photoLabel.classList.remove('hidden'); else if (!info.has_active_consultation) photoLabel.classList.add('hidden');
+            }
 
-            document.addEventListener('click', function (event) {
-                const widget = document.querySelector(
-                    '.dashboard-chatbot-widget'
+            function renderHistory() {
+                const questions = state.messages.filter(m =>
+                    m.pengirim === 'orang_tua' && m.isi?.trim()
                 );
 
-                if (
-                    !widget.contains(event.target) &&
-                    !panel.classList.contains('hidden')
-                ) {
-                    panel.classList.add('hidden');
-                    toggle.setAttribute('aria-expanded', 'false');
-                    toggle.setAttribute('aria-label', 'Buka chatbot');
+                if (!questions.length) {
+                    historyList.innerHTML = `
+                                <p class="dashboard-chatbot-history-empty">
+                                    Belum ada riwayat pertanyaan.
+                                </p>`;
+                    return;
+                }
+
+                historyList.innerHTML = [...questions].reverse().map(m => {
+                    const date = m.created_at
+                        ? new Date(m.created_at).toLocaleString('id-ID', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        })
+                        : '';
+
+                    return `
+                                <button type="button"
+                                    data-history-id="${m.id}"
+                                    class="dashboard-chatbot-history-item w-full rounded-xl border border-slate-100 bg-slate-50 p-3 text-left hover:bg-blue-50 hover:border-blue-100 transition">
+                                    <p class="text-xs font-medium text-slate-700 line-clamp-2">
+                                        ${escapeHtml(m.isi)}
+                                    </p>
+                                    <span class="mt-1 block text-[10px] text-slate-400">
+                                        ${escapeHtml(date)}
+                                    </span>
+                                </button>`;
+                }).join('');
+            }
+
+            function renderAll(opts = {}) {
+                messagesEl.innerHTML = state.messages.map(renderMessage).join('') || '<div class="dashboard-chatbot-message"><p>Halo, Ayah/Bunda. Ada yang bisa saya bantu?</p></div>';
+                renderQuickQuestions();
+                renderHistory();
+
+                if (opts.forceBottom) scrollBottom(true);
+                else scrollBottom(false);
+            }
+
+            async function bootstrap() {
+                try {
+                    const data = await api(routes.bootstrap);
+                    state.initialized = true;
+                    state.messages = data.messages || [];
+                    state.lastId = state.messages.length ? state.messages[state.messages.length - 1].id : 0;
+                    state.contact = data.contact_bidan || {};
+                    state.quickQuestions = data.quick_questions || [];
+                    state.consultation = state.contact.has_active_consultation ? { status: state.contact.active_status } : null;
+                    renderAll({ forceBottom: true });
+                    renderContact(state.contact);
+                } catch (e) {
+                    messagesEl.innerHTML = '<p class="text-xs text-red-600">Gagal memuat percakapan. Silakan muat ulang halaman.</p>';
+                }
+            }
+            let isPolling = false;
+            async function poll() {
+                if (!state.initialized || state.searching || isPolling) return;
+
+                isPolling = true;
+
+                try {
+                    const data = await api(routes.messages + '?after=' + state.lastId);
+                    const stick = isNearBottom();
+                    if (data.messages && data.messages.length) {
+                        state.messages = state.messages.concat(data.messages);
+                        state.lastId = state.messages[state.messages.length - 1].id;
+                        renderAll({ forceBottom: stick && isPanelOpen() });
+                        if (!isPanelOpen()) unreadDot.classList.remove('hidden');
+                        else if (stick) scrollBottom(true);
+                    }
+                    if (data.active_consultation) {
+                        state.consultation = data.active_consultation;
+                        state.contact.has_active_consultation = true;
+                        state.contact.active_status = data.active_consultation.status;
+                        state.contact.active = false;
+                    } else if (state.consultation) {
+                        state.consultation = null;
+                        state.contact.has_active_consultation = false;
+                    }
+                    renderContact(state.contact);
+                } catch (e) {
+                    console.error('Polling chatbot gagal:', e);
+                } finally {
+                    isPolling = false;
+                }
+            }
+
+
+            async function submitMessage() {
+                if (state.isSending) return;
+
+                const text = input.value.trim();
+                const file = photoInput?.files?.[0] || null;
+
+                if (!text && !file) return;
+
+                const inConsult =
+                    state.consultation?.status === 'sedang_dilayani';
+
+                // Untuk sementara, foto hanya dikirim melalui konsultasi Bidan.
+                if (file && !inConsult) {
+                    window.alert('Pengiriman foto tersedia saat konsultasi dengan Bidan.');
+                    return;
+                }
+
+                const optimisticId = -Date.now();
+                let optimisticAdded = false;
+
+                state.isSending = true;
+                sendBtn.disabled = true;
+                input.disabled = true;
+                typing.classList.remove('hidden');
+
+                try {
+                    if (inConsult) {
+                        const fd = new FormData();
+
+                        if (text) fd.append('message', text);
+                        if (file) fd.append('photo', file);
+
+                        const data = await api(routes.msgConsult, {
+                            method: 'POST',
+                            body: fd
+                        });
+
+                        if (data.message) {
+                            state.messages.push(data.message);
+                            state.lastId = Math.max(
+                                state.lastId,
+                                Number(data.message.id) || 0
+                            );
+                        }
+
+                        input.value = '';
+                        if (photoInput) photoInput.value = '';
+
+                        autoResizeInput();
+                        renderAll({ forceBottom: true });
+
+                    } else {
+                        // Tampilkan pesan sementara selama menunggu server.
+                        state.messages.push({
+                            id: optimisticId,
+                            pengirim: 'orang_tua',
+                            isi: text,
+                            sumber: [],
+                            tipe_pesan: 'text',
+                            lampiran: []
+                        });
+
+                        optimisticAdded = true;
+                        renderAll({ forceBottom: true });
+
+                        // Kirim pesan ke server.
+                        await api(routes.send, {
+                            method: 'POST',
+                            body: { message: text }
+                        });
+
+                        // Kosongkan input setelah server menerima pesan.
+                        input.value = '';
+                        autoResizeInput();
+
+                        // Muat ulang percakapan dari database.
+                        state.initialized = false;
+                        await bootstrap();
+                        scrollBottom(true);
+                    }
+
+                } catch (err) {
+                    // Hapus pesan sementara jika pengiriman gagal.
+                    if (optimisticAdded) {
+                        state.messages = state.messages.filter(
+                            message => message.id !== optimisticId
+                        );
+                    }
+
+                    // Pertahankan teks agar pengguna bisa mencoba kembali.
+                    input.value = text;
+                    autoResizeInput();
+
+                    renderAll({ forceBottom: true });
+
+                    const msg =
+                        err?.errors?.message?.[0] ||
+                        err?.errors?.photo?.[0] ||
+                        err?.errors?.consultation?.[0] ||
+                        err?.message ||
+                        'Gagal mengirim pesan. Silakan coba kembali.';
+
+                    window.alert(msg);
+
+                } finally {
+                    state.isSending = false;
+                    sendBtn.disabled = false;
+                    input.disabled = false;
+                    typing.classList.add('hidden');
+
+                    if (isPanelOpen()) {
+                        try {
+                            input.focus();
+                        } catch (e) { }
+                    }
+                }
+            }
+
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await submitMessage();
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' || e.shiftKey) return;
+                if (e.isComposing) return;
+                e.preventDefault();
+                form.requestSubmit();
+            });
+            input.addEventListener('input', autoResizeInput);
+            autoResizeInput();
+
+            async function requestConsult() {
+                try {
+                    await api(routes.request, { method: 'POST', body: {} });
+                    state.consultation = { status: 'menunggu' };
+                    state.contact.has_active_consultation = true;
+                    state.contact.active = false;
+                    state.contact.active_status = 'menunggu';
+                    renderContact(state.contact);
+                    await poll();
+                    scrollBottom(true);
+                } catch (err) {
+                    window.alert(err?.errors?.consultation?.[0] || err?.message || 'Gagal mengajukan konsultasi.');
+                }
+            }
+            async function cancelConsult() {
+                if (!window.confirm('Batalkan pengajuan konsultasi?')) return;
+                try {
+                    await api(routes.cancel, { method: 'POST', body: {} });
+                    state.consultation = null;
+                    state.contact.has_active_consultation = false;
+                    renderContact(state.contact);
+                    await poll();
+                } catch (err) {
+                    window.alert(err?.errors?.consultation?.[0] || 'Gagal membatalkan.');
+                }
+            }
+            async function endConsult() {
+                if (!window.confirm('Akhiri konsultasi dengan Bidan?')) return;
+                try {
+                    await api(routes.end, { method: 'POST', body: { confirm: 1 } });
+                    state.consultation = null;
+                    state.contact.has_active_consultation = false;
+                    photoLabel.classList.add('hidden');
+                    renderContact(state.contact);
+                    await poll();
+                    scrollBottom(true);
+                } catch (err) {
+                    window.alert('Gagal mengakhiri konsultasi.');
+                }
+            }
+
+            historyButton.addEventListener('click', () => {
+                const isHidden = historyPanel.classList.contains('hidden');
+
+                if (isHidden) {
+                    renderHistory();
+                    historyPanel.classList.remove('hidden');
+
+                    // Tutup panel pencarian jika sedang terbuka.
+                    searchBar.classList.add('hidden');
+                    historyToggle.setAttribute('aria-expanded', 'false');
+                    historyToggle.setAttribute('aria-label', 'Cari riwayat percakapan');
+                    historyToggle.title = 'Cari riwayat percakapan';
+
+                    historyButton.setAttribute('aria-expanded', 'true');
+                } else {
+                    historyPanel.classList.add('hidden');
+                    historyButton.setAttribute('aria-expanded', 'false');
                 }
             });
+
+            historyClose.addEventListener('click', () => {
+                historyPanel.classList.add('hidden');
+                historyButton.setAttribute('aria-expanded', 'false');
+            });
+
+            // Pilih pertanyaan untuk menuju pesan terkait.
+            historyList.addEventListener('click', (event) => {
+                const button = event.target.closest('[data-history-id]');
+                if (!button) return;
+
+                const messageId = button.dataset.historyId;
+                const messageElement = messagesEl.querySelector(
+                    `[data-message-id="${messageId}"]`
+                );
+
+                if (messageElement) {
+                    historyPanel.classList.add('hidden');
+                    historyButton.setAttribute('aria-expanded', 'false');
+
+                    messageElement.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center'
+                    });
+
+                    messageElement.classList.add('ring-2', 'ring-blue-400');
+
+                    setTimeout(() => {
+                        messageElement.classList.remove('ring-2', 'ring-blue-400');
+                    }, 1800);
+                }
+            });
+
+            let searchTimer;
+            historyToggle.addEventListener('click', () => {
+                const isHidden = searchBar.classList.contains('hidden');
+
+                if (isHidden) {
+                    searchBar.classList.remove('hidden');
+                    historyToggle.setAttribute('aria-expanded', 'true');
+                    historyToggle.setAttribute('aria-label', 'Tutup pencarian riwayat');
+                    historyToggle.title = 'Tutup pencarian riwayat';
+                    searchInput.focus();
+                } else {
+                    searchBar.classList.add('hidden');
+                    historyToggle.setAttribute('aria-expanded', 'false');
+                    historyToggle.setAttribute('aria-label', 'Cari riwayat percakapan');
+                    historyToggle.title = 'Riwayat percakapan';
+                }
+            });
+            searchInput.addEventListener('input', () => {
+                clearTimeout(searchTimer);
+                const q = searchInput.value.trim();
+                if (!q) {
+                    state.searching = false;
+                    searchClear.classList.add('hidden');
+                    renderAll({ forceBottom: false });
+                    renderContact(state.contact);
+                    return;
+                }
+                searchClear.classList.remove('hidden');
+                searchTimer = setTimeout(async () => {
+                    try {
+                        state.searching = true;
+                        quickSection.classList.add('hidden');
+                        const data = await api(routes.search + '?q=' + encodeURIComponent(q));
+                        messagesEl.innerHTML = (data.messages || []).map(renderMessage).join('') || '<p class="text-xs text-slate-500">Tidak ada hasil.</p>';
+                    } catch (e) { }
+                }, 300);
+            });
+            searchClear.addEventListener('click', () => {
+                searchInput.value = '';
+                state.searching = false;
+                searchClear.classList.add('hidden');
+                renderAll({ forceBottom: false });
+                renderContact(state.contact);
+            });
+
+            setInterval(poll, 5000);
         });
+    </script>
+
+    {{-- Interaksi kalender: penanda kegiatan, pilih tanggal, navigasi bulan --}}
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const root = document.querySelector('[data-calendar-root]');
+
+                if (!root) {
+                    return;
+                }
+
+                const grid = root.querySelector('[data-calendar-days]');
+                const monthLabel = root.querySelector('[data-calendar-month]');
+                const prevButton = root.querySelector('[data-calendar-prev]');
+                const nextButton = root.querySelector('[data-calendar-next]');
+                const detail = document.getElementById('dashboard-calendar-detail');
+
+                if (!grid || !monthLabel || !detail) {
+                    return;
+                }
+
+                const events = @json($eventKalender);
+
+                const formatterTanggal = new Intl.DateTimeFormat('id-ID', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+
+                const formatterBulan = new Intl.DateTimeFormat('id-ID', {
+                    month: 'long',
+                    year: 'numeric'
+                });
+
+                const eventsByDate = {};
+
+                events.forEach(function (event) {
+                    if (!event || typeof event.tanggal !== 'string') {
+                        return;
+                    }
+
+                    if (!eventsByDate[event.tanggal]) {
+                        eventsByDate[event.tanggal] = [];
+                    }
+
+                    eventsByDate[event.tanggal].push(event);
+                });
+
+                Object.keys(eventsByDate).forEach(function (tanggal) {
+                    eventsByDate[tanggal].sort(function (a, b) {
+                        return (a.waktu || '99:99').localeCompare(b.waktu || '99:99');
+                    });
+                });
+
+                const kunciHariIni = root.dataset.calendarToday
+                    || kunciTanggal(new Date());
+
+                let tahunTampil = parseInt(root.dataset.calendarViewYear, 10);
+                let bulanTampil = parseInt(root.dataset.calendarViewMonth, 10);
+                let tanggalDipilih = null;
+
+                if (Number.isNaN(tahunTampil) || Number.isNaN(bulanTampil)) {
+                    const sekarang = new Date();
+                    tahunTampil = sekarang.getFullYear();
+                    bulanTampil = sekarang.getMonth();
+                }
+
+                function duaDigit(angka) {
+                    return String(angka).padStart(2, '0');
+                }
+
+                function kunciTanggal(tanggal) {
+                    return tanggal.getFullYear()
+                        + '-' + duaDigit(tanggal.getMonth() + 1)
+                        + '-' + duaDigit(tanggal.getDate());
+                }
+
+                function tanggalDariKunci(kunci) {
+                    const bagian = kunci.split('-').map(Number);
+
+                    return new Date(bagian[0], bagian[1] - 1, bagian[2]);
+                }
+
+                function labelTanggal(kunci) {
+                    return formatterTanggal.format(tanggalDariKunci(kunci));
+                }
+
+                function buatTombolTanggal(tanggal) {
+                    const kunci = kunciTanggal(tanggal);
+                    const daftarKegiatan = eventsByDate[kunci] || [];
+                    const adalahHariIni = kunci === kunciHariIni;
+
+                    const tombol = document.createElement('button');
+                    tombol.type = 'button';
+                    tombol.className = 'dashboard-calendar-day';
+                    tombol.dataset.date = kunci;
+                    tombol.setAttribute('aria-pressed', 'false');
+                    tombol.title = labelTanggal(kunci);
+
+                    let label = labelTanggal(kunci);
+
+                    if (daftarKegiatan.length > 0) {
+                        label += ', ' + daftarKegiatan.length + ' kegiatan';
+                    }
+
+                    if (adalahHariIni) {
+                        label += ', hari ini';
+                        tombol.classList.add('is-today');
+                        tombol.setAttribute('aria-current', 'date');
+                    }
+
+                    tombol.setAttribute('aria-label', label);
+
+                    const nomor = document.createElement('span');
+                    nomor.className = 'dashboard-calendar-number';
+                    nomor.textContent = String(tanggal.getDate());
+                    tombol.appendChild(nomor);
+
+                    if (daftarKegiatan.length > 0) {
+                        const titik = document.createElement('span');
+                        titik.className = 'dashboard-calendar-dot';
+                        titik.setAttribute('aria-hidden', 'true');
+                        tombol.appendChild(titik);
+                    }
+
+                    if (kunci === tanggalDipilih) {
+                        tombol.classList.add('is-selected');
+                        tombol.setAttribute('aria-pressed', 'true');
+                    }
+
+                    return tombol;
+                }
+
+                function gambarBulan() {
+                    monthLabel.textContent = formatterBulan.format(
+                        new Date(tahunTampil, bulanTampil, 1)
+                    );
+
+                    const awalBulan = new Date(tahunTampil, bulanTampil, 1);
+                    const offsetAwal = (awalBulan.getDay() + 6) % 7;
+                    const jumlahHari = new Date(tahunTampil, bulanTampil + 1, 0).getDate();
+
+                    grid.innerHTML = '';
+
+                    for (let i = 0; i < offsetAwal; i++) {
+                        const kosong = document.createElement('div');
+                        kosong.className = 'dashboard-calendar-day dashboard-calendar-day--empty';
+                        kosong.setAttribute('aria-hidden', 'true');
+                        grid.appendChild(kosong);
+                    }
+
+                    for (let tanggal = 1; tanggal <= jumlahHari; tanggal++) {
+                        grid.appendChild(
+                            buatTombolTanggal(new Date(tahunTampil, bulanTampil, tanggal))
+                        );
+                    }
+                }
+
+                function buatKosongDetail(judulTeks, keterangan) {
+                    const kosong = document.createElement('div');
+                    kosong.className = 'dashboard-calendar-detail-empty';
+
+                    const ikon = document.createElement('span');
+                    ikon.className = 'dashboard-calendar-detail-empty-icon';
+                    ikon.setAttribute('aria-hidden', 'true');
+                    ikon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"'
+                        + ' fill="none" stroke="currentColor" stroke-width="1.8"'
+                        + ' stroke-linecap="round" stroke-linejoin="round">'
+                        + '<rect x="3" y="5" width="18" height="16" rx="2" />'
+                        + '<path d="M16 3v4M8 3v4M3 10h18" /></svg>';
+
+                    const salinan = document.createElement('div');
+                    salinan.className = 'dashboard-calendar-detail-empty-copy';
+
+                    const judul = document.createElement('p');
+                    judul.className = 'dashboard-calendar-detail-empty-title';
+                    judul.textContent = judulTeks;
+
+                    const teks = document.createElement('p');
+                    teks.className = 'dashboard-calendar-detail-empty-text';
+                    teks.textContent = keterangan;
+
+                    salinan.append(judul, teks);
+                    kosong.append(ikon, salinan);
+
+                    return kosong;
+                }
+
+                function buatMeta(label, nilai) {
+                    const item = document.createElement('span');
+                    item.className = 'dashboard-calendar-event-meta-item';
+
+                    const nama = document.createElement('strong');
+                    nama.textContent = label;
+
+                    item.append(nama, document.createTextNode(': ' + nilai));
+
+                    return item;
+                }
+
+                function buatKartuKegiatan(kegiatan) {
+                    const kartu = document.createElement('div');
+                    kartu.className = 'dashboard-calendar-event';
+
+                    const kepala = document.createElement('div');
+                    kepala.className = 'dashboard-calendar-event-head';
+
+                    const adalahImunisasi = kegiatan.jenis === 'Imunisasi';
+
+                    const badge = document.createElement('span');
+                    badge.className = 'dashboard-calendar-event-badge '
+                        + (adalahImunisasi ? 'is-imunisasi' : 'is-posyandu');
+                    badge.textContent = adalahImunisasi ? 'Imunisasi' : 'Posyandu';
+
+                    const judul = document.createElement('p');
+                    judul.className = 'dashboard-calendar-event-title';
+                    judul.textContent = kegiatan.nama || 'Kegiatan Posyandu';
+
+                    kepala.append(badge, judul);
+
+                    const meta = document.createElement('div');
+                    meta.className = 'dashboard-calendar-event-meta';
+
+                    if (kegiatan.waktu) {
+                        meta.appendChild(buatMeta('Waktu', kegiatan.waktu));
+                    }
+
+                    if (kegiatan.lokasi) {
+                        meta.appendChild(buatMeta('Lokasi', kegiatan.lokasi));
+                    }
+
+                    kartu.appendChild(kepala);
+
+                    if (meta.childNodes.length > 0) {
+                        kartu.appendChild(meta);
+                    }
+
+                    if (kegiatan.keterangan) {
+                        const catatan = document.createElement('p');
+                        catatan.className = 'dashboard-calendar-event-note';
+                        catatan.textContent = kegiatan.keterangan;
+                        kartu.appendChild(catatan);
+                    }
+
+                    return kartu;
+                }
+
+                function tampilkanDetail(kunci) {
+                    detail.innerHTML = '';
+
+                    const daftarKegiatan = eventsByDate[kunci] || [];
+
+                    if (daftarKegiatan.length === 0) {
+                        detail.appendChild(buatKosongDetail(
+                            'Tidak ada kegiatan pada tanggal ini',
+                            labelTanggal(kunci)
+                            + ' belum memiliki jadwal Posyandu atau imunisasi.'
+                        ));
+
+                        return;
+                    }
+
+                    const header = document.createElement('div');
+                    header.className = 'dashboard-calendar-detail-header';
+
+                    const teks = document.createElement('div');
+                    teks.className = 'min-w-0';
+
+                    const eyebrow = document.createElement('p');
+                    eyebrow.className = 'dashboard-calendar-detail-eyebrow';
+                    eyebrow.textContent = 'Kegiatan pada tanggal';
+
+                    const judul = document.createElement('p');
+                    judul.className = 'dashboard-calendar-detail-title';
+                    judul.textContent = labelTanggal(kunci);
+
+                    teks.append(eyebrow, judul);
+
+                    const jumlah = document.createElement('span');
+                    jumlah.className = 'dashboard-calendar-detail-count';
+                    jumlah.textContent = daftarKegiatan.length + ' kegiatan';
+
+                    header.append(teks, jumlah);
+
+                    const daftar = document.createElement('div');
+                    daftar.className = 'dashboard-calendar-event-list';
+
+                    daftarKegiatan.forEach(function (kegiatan) {
+                        daftar.appendChild(buatKartuKegiatan(kegiatan));
+                    });
+
+                    detail.append(header, daftar);
+                }
+
+                function tampilkanPrompt() {
+                    detail.innerHTML = '';
+                    detail.appendChild(buatKosongDetail(
+                        'Pilih tanggal pada kalender',
+                        'Klik tanggal untuk melihat kegiatan Posyandu dan imunisasi pada hari tersebut.'
+                    ));
+                }
+
+                function pilihTanggal(kunci) {
+                    tanggalDipilih = kunci;
+
+                    grid.querySelectorAll('[data-date]').forEach(function (tombol) {
+                        const terpilih = tombol.dataset.date === kunci;
+
+                        tombol.classList.toggle('is-selected', terpilih);
+                        tombol.setAttribute('aria-pressed', terpilih ? 'true' : 'false');
+                    });
+
+                    tampilkanDetail(kunci);
+                }
+
+                function geserBulan(arah) {
+                    const tujuan = new Date(tahunTampil, bulanTampil + arah, 1);
+
+                    tahunTampil = tujuan.getFullYear();
+                    bulanTampil = tujuan.getMonth();
+                    tanggalDipilih = null;
+
+                    gambarBulan();
+                    tampilkanPrompt();
+                }
+
+                grid.addEventListener('click', function (event) {
+                    const tombol = event.target.closest('[data-date]');
+
+                    if (!tombol || !grid.contains(tombol)) {
+                        return;
+                    }
+
+                    pilihTanggal(tombol.dataset.date);
+                });
+
+                if (prevButton) {
+                    prevButton.addEventListener('click', function () {
+                        geserBulan(-1);
+                    });
+                }
+
+                if (nextButton) {
+                    nextButton.addEventListener('click', function () {
+                        geserBulan(1);
+                    });
+                }
+            });
         </script>
+    @endpush
 
 @endsection

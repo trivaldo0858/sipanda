@@ -9,8 +9,8 @@ use App\Models\Pengguna;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AnakController extends Controller
 {
@@ -22,7 +22,7 @@ class AnakController extends Controller
         $user = Auth::user();
 
         // Akun Posyandu harus terhubung ke suatu Posyandu.
-        if (!$user->id_posyandu) {
+        if (! $user->id_posyandu) {
             abort(403, 'Akun belum terhubung dengan Posyandu.');
         }
 
@@ -49,11 +49,9 @@ class AnakController extends Controller
         $search = trim((string) $request->input('q', ''));
         if ($search !== '') {
             $query->where(function ($query) use ($search) {
-                $query->where('nama_anak', 'like', '%' . $search . '%')
-                    ->orWhere('nik_anak', 'like', '%' . $search . '%')
-                    ->orWhereHas('orangTua', function ($query) use ($search) {
-                        $query->where('nama_ibu', 'like', '%' . $search . '%');
-                    });
+                $query->where('nama_anak', 'like', '%'.$search.'%')
+                    ->orWhere('nik_anak', 'like', '%'.$search.'%')
+                    ->orWhere('nama_ibu', 'like', '%'.$search.'%');
             });
         }
 
@@ -83,7 +81,7 @@ class AnakController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->id_posyandu) {
+        if (! $user->id_posyandu) {
             abort(403, 'Akun belum terhubung dengan Posyandu.');
         }
 
@@ -136,19 +134,19 @@ class AnakController extends Controller
             ]);
 
             $orangTua = OrangTua::create([
-                'nik_orang_tua' => 'NIK-' . Str::uuid(),
+                'nik_orang_tua' => 'NIK-'.Str::uuid(),
                 'id_user' => $akunOrangTua->id_user,
                 'nama_ibu' => $validated['nama_ibu'],
             ]);
 
             Anak::create([
                 'nik_anak' => $validated['nik_anak'],
-                'nik_orang_tua' => $orangTua->nik_orang_tua,
                 'id_posyandu' => $user->id_posyandu,
                 'nama_anak' => $validated['nama_anak'],
                 'tgl_lahir' => $validated['tgl_lahir'],
                 'jenis_kelamin' => $validated['jenis_kelamin'],
                 'nama_ayah' => $validated['nama_ayah'] ?? null,
+                'nama_ibu' => $validated['nama_ibu'],
             ]);
         });
 
