@@ -7,8 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 class Anak extends Model
 {
     protected $table = 'anak';
+
     protected $primaryKey = 'nik_anak';
+
     protected $keyType = 'string';
+
     public $incrementing = false;
 
     protected $fillable = [
@@ -19,6 +22,7 @@ class Anak extends Model
         'tgl_lahir',
         'jenis_kelamin',
         'nama_ayah',
+        'nama_ibu',
     ];
 
     protected $casts = [

@@ -15,19 +15,17 @@ class PemeriksaanController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->id_posyandu) {
+        if (! $user->id_posyandu) {
             abort(403, 'Akun belum terhubung dengan Posyandu.');
         }
 
         $idPosyandu = $user->id_posyandu;
-        $anak = Anak::with('orangTua')
-            ->where('id_posyandu', $idPosyandu)
+        $anak = Anak::where('id_posyandu', $idPosyandu)
             ->orderBy('nama_anak')
             ->get();
         $selectedAnak = null;
         if ($request->filled('nik_anak')) {
-            $selectedAnak = Anak::with('orangTua')
-                ->where('id_posyandu', $idPosyandu)
+            $selectedAnak = Anak::where('id_posyandu', $idPosyandu)
                 ->where('nik_anak', $request->input('nik_anak'))
                 ->first();
         }
@@ -43,41 +41,11 @@ class PemeriksaanController extends Controller
             ->limit(8)
             ->get();
 
-        $riwayatAnak = $selectedAnak
-            ? $selectedAnak->pemeriksaan()
-                ->where('id_posyandu', $idPosyandu)
-                ->limit(12)
-                ->get()
-                ->reverse()
-                ->values()
-            : collect();
-
-        $chartRecords = $riwayatAnak
-            ->filter(fn($record) => $record->berat_badan !== null)
-            ->values();
-        $chartPoints = '';
-
-        if ($chartRecords->count() > 1) {
-            $minimumWeight = (float) $chartRecords->min('berat_badan');
-            $weightRange = max(1, (float) $chartRecords->max('berat_badan') - $minimumWeight);
-            $lastIndex = $chartRecords->count() - 1;
-
-            $chartPoints = $chartRecords->map(function ($record, $index) use ($minimumWeight, $weightRange, $lastIndex) {
-                $x = 8 + (($index / $lastIndex) * 84);
-                $y = 88 - (((float) $record->berat_badan - $minimumWeight) / $weightRange * 68);
-
-                return number_format($x, 1, '.', '') . ',' . number_format($y, 1, '.', '');
-            })->implode(' ');
-        }
-
         return view('posyandu.pemeriksaan.index', compact(
             'anak',
             'selectedAnak',
             'pemeriksaanHariIni',
             'riwayatHariIni',
-            'riwayatAnak',
-            'chartRecords',
-            'chartPoints'
         ));
     }
 
@@ -85,7 +53,7 @@ class PemeriksaanController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->id_posyandu) {
+        if (! $user->id_posyandu) {
             abort(403, 'Akun belum terhubung dengan Posyandu.');
         }
 
@@ -110,8 +78,8 @@ class PemeriksaanController extends Controller
 
         return redirect()
             ->route('posyandu.pemeriksaan.index', [
-                'nik_anak' => $validated['nik_anak']
+                'nik_anak' => $validated['nik_anak'],
             ])
-            ->with('success', 'Data pemeriksaan berhasil disimpan.');
+            ->with('success', 'Data penimbangan berhasil disimpan.');
     }
 }

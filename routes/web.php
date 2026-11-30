@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\Posyandu\AnakController as PosyanduAnakController;
+use App\Http\Controllers\Web\Posyandu\LaporanController as PosyanduLaporanController;
 use App\Http\Controllers\Web\Posyandu\PemeriksaanController as PosyanduPemeriksaanController;
 use App\Http\Controllers\Web\Posyandu\JadwalController as PosyanduJadwalController;
 use App\Http\Controllers\Web\AuthController as SharedAuthController;
@@ -9,8 +10,8 @@ use App\Http\Controllers\Web\SuperAdmin\DashboardController;
 use App\Http\Controllers\Web\SuperAdmin\JadwalController;
 use App\Http\Controllers\Web\SuperAdmin\PenggunaController;
 use App\Http\Controllers\Web\SuperAdmin\PosyanduController;
-use App\Http\Controllers\Web\Posyandu\AuthController as PosyanduAuthController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Web\Posyandu\AuthController as PosyanduAuthController;
 use App\Http\Controllers\Web\OrangTua\DashboardController as OrangTuaDashboardController;
 use App\Http\Controllers\Web\Bidan\DashboardController as BidanDashboardController;
 use App\Http\Controllers\Web\Posyandu\DashboardController as PosyanduDashboardController;
@@ -27,8 +28,6 @@ Route::post('/login/bidan', [
     SharedAuthController::class,
     'loginBidan',
 ])->name('login.bidan');
-
-
 
  // Halaman Web Bidan
 Route::prefix('bidan')
@@ -65,7 +64,6 @@ Route::prefix('bidan')
         })->name('logout');
 
     });
-
 
 // Login dan logout Orang Tua
 Route::post('/login/orang-tua', [SharedAuthController::class, 'loginOrangTua'])
@@ -119,10 +117,16 @@ Route::prefix('posyandu')->name('posyandu.')->group(function () {
         Route::get('/anak/create', [PosyanduAnakController::class, 'create'])
             ->name('anak.create');
 
+        Route::get('/anak/{nik}', [PosyanduAnakController::class, 'show'])
+            ->name('anak.show');
+
         Route::post('/anak', [PosyanduAnakController::class, 'store'])
             ->name('anak.store');
 
-        Route::view('/laporan', 'posyandu.laporan.index')
+        Route::get('/laporan/unduh-excel', [PosyanduLaporanController::class, 'exportExcel'])
+            ->name('laporan.export-excel');
+
+        Route::get('/laporan', [PosyanduLaporanController::class, 'index'])
             ->name('laporan.index');
 
         Route::get('/pemeriksaan', [PosyanduPemeriksaanController::class, 'index'])
@@ -141,12 +145,8 @@ Route::prefix('posyandu')->name('posyandu.')->group(function () {
             ->name('jadwal.link-current-user');
     });
 });
-
-
 // Dashboard Orang Tua
 Route::get('/orang-tua/dashboard', [
     OrangTuaDashboardController::class,
     'index',
 ])->name('orang-tua.dashboard');
-
-

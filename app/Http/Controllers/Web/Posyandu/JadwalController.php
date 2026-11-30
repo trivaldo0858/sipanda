@@ -3,16 +3,13 @@
 namespace App\Http\Controllers\Web\Posyandu;
 
 use App\Http\Controllers\Controller;
-use App\Models\Anak;
 use App\Models\Bidan;
 use App\Models\JadwalPosyandu;
 use App\Models\Kader;
 use App\Models\Notifikasi;
-use App\Models\Pemeriksaan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class JadwalController extends Controller
@@ -76,9 +73,6 @@ class JadwalController extends Controller
             ]);
         }
 
-        $monthCount = $schedules->count();
-        $completedSchedules = $schedules->filter(fn($schedule) => $schedule->tgl_kegiatan->lt(today()));
-        $todaySchedules = $schedules->filter(fn($schedule) => $schedule->tgl_kegiatan->isToday());
         $upcomingSchedules = JadwalPosyandu::where('id_posyandu', $idPosyandu)
             ->whereDate('tgl_kegiatan', '>=', today())
             ->orderBy('tgl_kegiatan')
@@ -87,19 +81,6 @@ class JadwalController extends Controller
         $unreadNotifications = Notifikasi::where('id_user', $user->id_user)
             ->where('status', 'Belum Dibaca')
             ->count();
-
-        $totalChildren = Anak::where('id_posyandu', $idPosyandu)->count();
-        $completedDates = $completedSchedules->map(fn($schedule) => $schedule->tgl_kegiatan->toDateString());
-        $attendanceRows = $completedDates->isEmpty()
-            ? collect()
-            : Pemeriksaan::where('id_posyandu', $idPosyandu)
-                ->whereIn('tgl_periksa', $completedDates)
-                ->select('tgl_periksa', DB::raw('COUNT(DISTINCT nik_anak) AS hadir'))
-                ->groupBy('tgl_periksa')
-                ->get();
-        $averageAttendance = $attendanceRows->isNotEmpty() && $totalChildren > 0
-            ? round($attendanceRows->avg(fn($row) => min(100, ($row->hadir / $totalChildren) * 100)), 1)
-            : null;
 
         $staffQuery = Kader::query()
             ->join('pengguna', 'pengguna.id_user', '=', 'kader.id_user')
@@ -115,13 +96,8 @@ class JadwalController extends Controller
             'selectedDate',
             'selectedSchedules',
             'editingSchedule',
-            'monthCount',
-            'completedSchedules',
-            'todaySchedules',
             'upcomingSchedules',
             'unreadNotifications',
-            'totalChildren',
-            'averageAttendance',
             'kader',
             'bidan',
             'unit'
@@ -133,16 +109,10 @@ class JadwalController extends Controller
         $user = Auth::user();
         abort_unless($user->id_posyandu, 403, 'Akun belum terhubung dengan Posyandu.');
 
-        $kaderIds = Kader::query()
-            ->join('pengguna', 'pengguna.id_user', '=', 'kader.id_user')
-            ->where('pengguna.id_posyandu', $user->id_posyandu)
-            ->select('kader.id_kader');
-
         $validated = $request->validate([
             'tgl_kegiatan' => ['required', 'date', 'after_or_equal:today'],
             'lokasi' => ['required', 'string', 'max:255'],
             'agenda' => ['nullable', 'string', 'max:2000'],
-            'id_kader' => ['required', 'integer', Rule::in($kaderIds->pluck('id_kader')->all())],
             'id_jadwal' => [
                 'nullable',
                 'integer',
@@ -150,8 +120,13 @@ class JadwalController extends Controller
             ],
         ]);
 
+        $kader = Kader::firstOrCreate(
+            ['id_user' => $user->id_user],
+            ['nama_kader' => $user->username]
+        );
+
         $scheduleData = [
-            'id_kader' => $validated['id_kader'],
+            'id_kader' => $kader->id_kader,
             'tgl_kegiatan' => $validated['tgl_kegiatan'],
             'lokasi' => $validated['lokasi'],
             'agenda' => $validated['agenda'] ?? null,
