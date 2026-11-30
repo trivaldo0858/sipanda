@@ -52,10 +52,10 @@
             <article class="min-h-36 rounded-xl border border-[#E2E8F0] border-t-2 border-t-[#155DFC] bg-white p-4 shadow-sm sm:p-5">
                 <div class="flex items-start justify-between gap-3">
                     <p class="text-sm font-semibold text-[#64748B]">Perlu Perhatian</p>
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F8FAFC] text-[#155DFC]"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-700"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
                 </div>
-                <p class="mt-4 text-2xl font-extrabold text-[#0F172A]">0 <span class="text-sm font-semibold text-[#64748B]">Balita</span></p>
-                <p class="mt-1 text-xs font-medium text-[#64748B]">Belum ada data penilaian gizi</p>
+                <p class="mt-4 text-2xl font-extrabold text-[#0F172A]">{{ number_format($statistik['perlu_perhatian']) }} <span class="text-sm font-semibold text-[#64748B]">Balita</span></p>
+                <p class="mt-1 text-xs font-medium text-[#64748B]">Memiliki jadwal Posyandu terlewat</p>
             </article>
             </section>
         </div>
@@ -105,7 +105,7 @@
                 </span>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[1000px] text-left text-sm">
+                <table class="w-full min-w-[1100px] text-left text-sm">
                     <thead class="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                         <tr>
                             <th scope="col" class="whitespace-nowrap px-5 py-3.5">NIK Anak</th>
@@ -113,13 +113,13 @@
                             <th scope="col" class="whitespace-nowrap px-5 py-3.5">Tanggal Lahir &amp; Usia</th>
                             <th scope="col" class="px-5 py-3.5">Orang Tua</th>
                             <th scope="col" class="px-5 py-3.5">Domisili</th>
-                            <th scope="col" class="whitespace-nowrap px-5 py-3.5">Status Tumbuh Kembang</th>
+                            <th scope="col" class="whitespace-nowrap px-5 py-3.5">Perhatian</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#E2E8F0]">
                         @forelse ($anak as $item)
-                            <tr class="transition-colors hover:bg-[#F8FAFC]/40">
-                                <td class="whitespace-nowrap px-5 py-4 font-semibold text-[#0F172A]">{{ $item->nik_anak }}</td>
+                            <tr class="transition-colors {{ (int) $item->jadwal_terlewat > 0 ? 'bg-red-50 hover:bg-red-100/70' : 'hover:bg-[#F8FAFC]/40' }}">
+                                <td class="whitespace-nowrap border-l-4 px-5 py-4 font-semibold text-[#0F172A] {{ (int) $item->jadwal_terlewat > 0 ? 'border-red-600' : 'border-transparent' }}">{{ $item->nik_anak }}</td>
                                 <td class="px-5 py-4">
                                     <span class="block font-bold text-[#0F172A]">{{ $item->nama_anak }}</span>
                                     <span class="mt-1 block text-xs text-[#64748B]">{{ $item->jenis_kelamin_label }}</span>
@@ -128,15 +128,23 @@
                                     <span class="block text-[#0F172A]">{{ $item->tgl_lahir->format('d M Y') }}</span>
                                     <span class="mt-1 block text-xs text-[#64748B]">{{ $item->umur_format }}</span>
                                 </td>
-                                <td class="px-5 py-4 text-[#0F172A]">{{ $item->orangTua?->nama_ibu ?? 'Belum tersedia' }}</td>
+                                <td class="px-5 py-4 text-[#0F172A]">{{ $item->nama_ibu ?? 'Belum tersedia' }}</td>
                                 <td class="px-5 py-4">
                                     <span class="block font-medium text-[#0F172A]">{{ $item->posyandu?->nama_posyandu ?? 'Posyandu belum tersedia' }}</span>
                                     <span class="mt-1 block text-xs text-[#64748B]">{{ $item->posyandu?->alamat ?? $item->posyandu?->desa_kelurahan ?? 'Domisili belum tersedia' }}</span>
                                 </td>
                                 <td class="px-5 py-4">
-                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold text-[#64748B]">
-                                        <i class="fa-regular fa-clock" aria-hidden="true"></i>Belum ada pemeriksaan
-                                    </span>
+                                    @if ((int) $item->jadwal_terlewat > 0)
+                                        <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700">
+                                            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                                            Perlu Perhatian
+                                        </span>
+                                        <span class="mt-1 block text-xs font-medium text-red-700">
+                                            {{ number_format((int) $item->jadwal_terlewat) }} jadwal terlewat
+                                        </span>
+                                    @else
+                                        <span class="text-xs text-[#64748B]">Tidak ada jadwal terlewat</span>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

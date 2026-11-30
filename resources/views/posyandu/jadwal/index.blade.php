@@ -31,37 +31,6 @@
 			</div>
 		@endif
 
-		<section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan jadwal">
-			<article class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-				<div class="flex items-start justify-between">
-					<div><p class="text-xs font-semibold text-[#64748B]">Jadwal Bulan Ini</p><p class="mt-2 text-2xl font-extrabold text-[#0F172A]">{{ $monthCount }} <span class="text-sm font-semibold text-[#64748B]">agenda</span></p></div>
-					<span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#F8FAFC] text-[#155DFC]"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></span>
-				</div>
-				<p class="mt-3 text-[11px] text-[#64748B]">{{ $completedSchedules->count() }} selesai <span class="mx-1 text-[#64748B]">•</span> {{ $todaySchedules->count() }} hari ini <span class="mx-1 text-[#64748B]">•</span> {{ $schedules->where('tgl_kegiatan', '>=', today())->count() }} mendatang</p>
-			</article>
-			<article class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-				<div class="flex items-start justify-between">
-					<div><p class="text-xs font-semibold text-[#64748B]">Sasaran Terdaftar</p><p class="mt-2 text-2xl font-extrabold text-[#0F172A]">{{ number_format($totalChildren) }} <span class="text-sm font-semibold text-[#64748B]">balita</span></p></div>
-					<span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#F8FAFC] text-[#155DFC]"><i class="fa-solid fa-children" aria-hidden="true"></i></span>
-				</div>
-				<p class="mt-3 text-[11px] text-[#64748B]">Jumlah anak terdaftar di unit ini. Sasaran per agenda tidak tersedia.</p>
-			</article>
-			<article class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-				<div class="flex items-start justify-between">
-					<div><p class="text-xs font-semibold text-[#64748B]">Kehadiran Rata-rata</p><p class="mt-2 text-2xl font-extrabold text-[#0F172A]">{{ $averageAttendance !== null ? number_format($averageAttendance, 1) . '%' : '—' }}</p></div>
-					<span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#F8FAFC] text-[#16A34A]"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span>
-				</div>
-				<p class="mt-3 text-[11px] text-[#64748B]">{{ $averageAttendance !== null ? 'Rata-rata dari pemeriksaan pada agenda yang telah lewat.' : 'Belum ada data kehadiran untuk menghitung rata-rata.' }}</p>
-			</article>
-			<article class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-				<div class="flex items-start justify-between">
-					<div><p class="text-xs font-semibold text-[#64748B]">Petugas Terdaftar</p><p class="mt-2 text-2xl font-extrabold text-[#0F172A]">{{ $bidan->count() + $kader->count() }} <span class="text-sm font-semibold text-[#64748B]">petugas</span></p></div>
-					<span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#F8FAFC] text-[#F59E0B]"><i class="fa-solid fa-user-group" aria-hidden="true"></i></span>
-				</div>
-				<p class="mt-3 text-[11px] text-[#64748B]">{{ $bidan->count() }} bidan <span class="mx-1 text-[#64748B]">•</span> {{ $kader->count() }} kader terdaftar</p>
-			</article>
-		</section>
-
 		<div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
 			<section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm" aria-labelledby="calendar-heading">
 				<div class="flex flex-col gap-4 border-b border-[#E2E8F0] p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -87,13 +56,13 @@
 					</div>
 					<div class="grid grid-cols-7">
 						@foreach ($calendarDays as $day)
-							<a href="{{ route('posyandu.jadwal.index', ['month' => $month->format('Y-m'), 'date' => $day['date']->toDateString()]) }}" class="group min-h-20 border-b border-r border-[#E2E8F0] p-1.5 transition hover:bg-[#F8FAFC] sm:min-h-24 sm:p-2.5 {{ !$day['in_month'] ? 'bg-[#F8FAFC]/70 text-[#64748B]' : '' }} {{ $day['is_selected'] ? 'bg-[#155DFC]/10 ring-2 ring-inset ring-[#155DFC]' : '' }}">
-								<span class="mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold {{ $day['is_selected'] ? 'bg-[#155DFC] text-white' : ($day['is_today'] ? 'bg-[#155DFC]/10 text-[#155DFC]' : 'text-[#64748B]') }}">{{ $day['date']->day }}</span>
-								<div class="mt-1 space-y-1">
-									@foreach ($day['events']->take(2) as $event)
-										<span class="block truncate rounded bg-[#155DFC]/10 px-1 py-0.5 text-left text-[9px] font-semibold text-[#155DFC] sm:px-1.5 sm:text-[10px]">{{ $event->agenda ?: $event->lokasi }}</span>
+							<a href="{{ route('posyandu.jadwal.index', ['month' => $month->format('Y-m'), 'date' => $day['date']->toDateString()]) }}" class="group min-h-14 border-b border-r border-[#E2E8F0] p-1 transition hover:bg-[#F8FAFC] sm:min-h-16 sm:p-1.5 {{ !$day['in_month'] ? 'bg-[#F8FAFC]/70 text-[#64748B]' : '' }} {{ $day['is_selected'] ? 'bg-[#155DFC]/10 ring-2 ring-inset ring-[#155DFC]' : '' }}">
+								<span class="mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold {{ $day['is_selected'] ? 'bg-[#155DFC] text-white' : ($day['is_today'] ? 'bg-[#155DFC]/10 text-[#155DFC]' : 'text-[#64748B]') }}">{{ $day['date']->day }}</span>
+								<div class="mt-1 space-y-0.5">
+									@foreach ($day['events']->take(1) as $event)
+										<span class="block truncate rounded bg-[#155DFC]/10 px-1 text-left text-[8px] font-semibold text-[#155DFC] sm:text-[9px]">{{ $event->agenda ?: $event->lokasi }}</span>
 									@endforeach
-									@if ($day['events']->count() > 2)<span class="block text-[9px] text-[#64748B]">+{{ $day['events']->count() - 2 }} agenda</span>@endif
+									@if ($day['events']->count() > 1)<span class="block text-[8px] text-[#64748B]">+{{ $day['events']->count() - 1 }} agenda</span>@endif
 								</div>
 							</a>
 						@endforeach
@@ -193,31 +162,19 @@
 				<div>
 					<p class="text-[10px] font-bold uppercase tracking-wide text-[#155DFC]">{{ $editingSchedule ? 'Perbarui agenda' : 'Agenda baru' }}</p>
 					<h2 id="form-heading" class="mt-1 text-lg font-bold text-[#0F172A]">{{ $editingSchedule ? 'Ubah Jadwal Posyandu' : 'Tambah Jadwal Baru' }}</h2>
-					<p class="mt-1 text-xs text-[#64748B]">Masukkan tanggal, lokasi, agenda, dan kader penanggung jawab.</p>
+					<p class="mt-1 text-xs text-[#64748B]">Masukkan tanggal, lokasi, dan agenda kegiatan.</p>
 				</div>
 				<button id="close-jadwal-modal" type="button" aria-label="Tutup formulir" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F8FAFC] hover:text-[#0F172A]"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
 			</div>
-			@if ($kader->isEmpty())
-				<div class="rounded-lg border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-4 py-4 text-sm text-[#F59E0B]">
-					<p>Belum ada kader yang terhubung ke unit Posyandu ini. Hubungkan akun yang sedang digunakan sebagai kader penanggung jawab agar dapat membuat jadwal.</p>
-					<form action="{{ route('posyandu.jadwal.link-current-user') }}" method="POST" class="mt-3">
-						@csrf
-						<button type="submit" class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#155DFC] px-3.5 py-2 text-xs font-bold text-white transition hover:opacity-90">
-							<i class="fa-solid fa-link" aria-hidden="true"></i>Hubungkan akun saya sebagai kader
-						</button>
-					</form>
-				</div>
-			@else
-				<form action="{{ route('posyandu.jadwal.store') }}" method="POST" class="grid gap-4 sm:grid-cols-2">
-					@csrf
-					@if ($editingSchedule)<input type="hidden" name="id_jadwal" value="{{ $editingSchedule->id_jadwal }}">@endif
-					<label class="space-y-1.5"><span class="block text-xs font-semibold text-[#64748B]">Tanggal kegiatan <span class="text-[#DC2626]">*</span></span><input type="date" name="tgl_kegiatan" min="{{ today()->format('Y-m-d') }}" value="{{ old('tgl_kegiatan', $editingSchedule?->tgl_kegiatan?->format('Y-m-d') ?? $selectedDate->format('Y-m-d')) }}" required class="min-h-10 w-full rounded-lg border border-[#E2E8F0] px-3 text-sm outline-none focus:border-[#155DFC] focus:ring-2 focus:ring-[#155DFC]/20">@error('tgl_kegiatan')<span class="block text-xs text-[#DC2626]">{{ $message }}</span>@enderror</label>
-					<label class="space-y-1.5"><span class="block text-xs font-semibold text-[#64748B]">Lokasi kegiatan <span class="text-[#DC2626]">*</span></span><input type="text" name="lokasi" maxlength="255" value="{{ old('lokasi', $editingSchedule?->lokasi ?? '') }}" placeholder="Contoh: Balai RW" required class="min-h-10 w-full rounded-lg border border-[#E2E8F0] px-3 text-sm outline-none focus:border-[#155DFC] focus:ring-2 focus:ring-[#155DFC]/20">@error('lokasi')<span class="block text-xs text-[#DC2626]">{{ $message }}</span>@enderror</label>
-					<label class="space-y-1.5 sm:col-span-2"><span class="block text-xs font-semibold text-[#64748B]">Kader penanggung jawab <span class="text-[#DC2626]">*</span></span><select name="id_kader" required class="min-h-10 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-sm outline-none focus:border-[#155DFC] focus:ring-2 focus:ring-[#155DFC]/20"><option value="">Pilih kader</option>@foreach ($kader as $person)<option value="{{ $person->id_kader }}" @selected(old('id_kader', $editingSchedule?->id_kader) == $person->id_kader)>{{ $person->nama_kader }}</option>@endforeach</select>@error('id_kader')<span class="block text-xs text-[#DC2626]">{{ $message }}</span>@enderror</label>
-					<label class="space-y-1.5 sm:col-span-2"><span class="block text-xs font-semibold text-[#64748B]">Agenda / keterangan</span><textarea name="agenda" rows="3" maxlength="2000" placeholder="Tuliskan jenis pelayanan atau kegiatan..." class="w-full rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-sm outline-none focus:border-[#155DFC] focus:ring-2 focus:ring-[#155DFC]/20">{{ old('agenda', $editingSchedule?->agenda) }}</textarea>@error('agenda')<span class="block text-xs text-[#DC2626]">{{ $message }}</span>@enderror</label>
-					<div class="flex flex-wrap justify-end gap-2 sm:col-span-2"><button id="cancel-jadwal-modal" type="button" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-[#64748B] hover:bg-[#F8FAFC]">Batal</button><button type="submit" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#155DFC] px-4 py-2 text-sm font-bold text-white hover:opacity-90"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>{{ $editingSchedule ? 'Simpan Perubahan' : 'Simpan Jadwal' }}</button></div>
-				</form>
-			@endif
+			<form action="{{ route('posyandu.jadwal.store') }}" method="POST" class="grid gap-4 sm:grid-cols-2">
+				@csrf
+				@if ($editingSchedule)<input type="hidden" name="id_jadwal" value="{{ $editingSchedule->id_jadwal }}">@endif
+				<label class="space-y-1.5"><span class="block text-xs font-semibold text-[#64748B]">Tanggal kegiatan <span class="text-[#DC2626]">*</span></span><input type="date" name="tgl_kegiatan" min="{{ today()->format('Y-m-d') }}" value="{{ old('tgl_kegiatan', $editingSchedule?->tgl_kegiatan?->format('Y-m-d') ?? $selectedDate->format('Y-m-d')) }}" required class="min-h-10 w-full rounded-lg border border-[#E2E8F0] px-3 text-sm outline-none focus:border-[#155DFC] focus:ring-2 focus:ring-[#155DFC]/20">@error('tgl_kegiatan')<span class="block text-xs text-[#DC2626]">{{ $message }}</span>@enderror</label>
+				<label class="space-y-1.5"><span class="block text-xs font-semibold text-[#64748B]">Lokasi kegiatan <span class="text-[#DC2626]">*</span></span><input type="text" name="lokasi" maxlength="255" value="{{ old('lokasi', $editingSchedule?->lokasi ?? '') }}" placeholder="Contoh: Balai RW" required class="min-h-10 w-full rounded-lg border border-[#E2E8F0] px-3 text-sm outline-none focus:border-[#155DFC] focus:ring-2 focus:ring-[#155DFC]/20">@error('lokasi')<span class="block text-xs text-[#DC2626]">{{ $message }}</span>@enderror</label>
+				<label class="space-y-1.5 sm:col-span-2"><span class="block text-xs font-semibold text-[#64748B]">Agenda / keterangan</span><textarea name="agenda" rows="3" maxlength="2000" placeholder="Tuliskan jenis pelayanan atau kegiatan..." class="w-full rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-sm outline-none focus:border-[#155DFC] focus:ring-2 focus:ring-[#155DFC]/20">{{ old('agenda', $editingSchedule?->agenda) }}</textarea>@error('agenda')<span class="block text-xs text-[#DC2626]">{{ $message }}</span>@enderror</label>
+				<p class="text-xs text-[#64748B] sm:col-span-2">Penanggung jawab otomatis dicatat sesuai akun yang menyimpan jadwal.</p>
+				<div class="flex flex-wrap justify-end gap-2 sm:col-span-2"><button id="cancel-jadwal-modal" type="button" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-[#64748B] hover:bg-[#F8FAFC]">Batal</button><button type="submit" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#155DFC] px-4 py-2 text-sm font-bold text-white hover:opacity-90"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>{{ $editingSchedule ? 'Simpan Perubahan' : 'Simpan Jadwal' }}</button></div>
+			</form>
 		</div>
 	</div>
 	<script>

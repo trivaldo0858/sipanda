@@ -10,8 +10,8 @@ use App\Http\Controllers\Web\OrangTua\DashboardController as OrangTuaDashboardCo
 use App\Http\Controllers\Web\OrangTua\ProfilController as OrangTuaProfilController;
 use App\Http\Controllers\Web\Posyandu\AnakController as PosyanduAnakController;
 use App\Http\Controllers\Web\Posyandu\AuthController as PosyanduAuthController;
-use App\Http\Controllers\Web\Posyandu\DashboardController as PosyanduDashboardController;
 use App\Http\Controllers\Web\Posyandu\JadwalController as PosyanduJadwalController;
+use App\Http\Controllers\Web\Posyandu\LaporanController as PosyanduLaporanController;
 use App\Http\Controllers\Web\Posyandu\PemeriksaanController as PosyanduPemeriksaanController;
 use App\Http\Controllers\Web\SuperAdmin\AuthController;
 use App\Http\Controllers\Web\SuperAdmin\DashboardController;
@@ -21,7 +21,6 @@ use App\Http\Controllers\Web\SuperAdmin\PosyanduController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-
 
 // =====================================================
 // HALAMAN UTAMA DAN LOGIN BERSAMA
@@ -43,7 +42,6 @@ Route::post('/orang-tua/logout', [
     SharedAuthController::class,
     'logoutOrangTua',
 ])->name('orang-tua.logout');
-
 
 // =====================================================
 // WEB BIDAN
@@ -114,7 +112,6 @@ Route::prefix('bidan')
         })->name('logout');
     });
 
-
 // =====================================================
 // WEB SUPER ADMIN
 // =====================================================
@@ -162,7 +159,6 @@ Route::prefix('superadmin')
         });
     });
 
-
 // =====================================================
 // WEB POSYANDU / KADER
 // =====================================================
@@ -178,11 +174,6 @@ Route::prefix('posyandu')
             ->name('login.post');
 
         Route::middleware('posyandu')->group(function () {
-
-            Route::get('/dashboard', [
-                PosyanduDashboardController::class,
-                'index',
-            ])->name('dashboard');
 
             Route::post('/logout', [
                 PosyanduAuthController::class,
@@ -200,14 +191,26 @@ Route::prefix('posyandu')
                 'create',
             ])->name('anak.create');
 
+            Route::get('/anak/{nik}', [
+                PosyanduAnakController::class,
+                'show',
+            ])->name('anak.show');
+
             Route::post('/anak', [
                 PosyanduAnakController::class,
                 'store',
             ])->name('anak.store');
 
             // Laporan
-            Route::view('/laporan', 'posyandu.laporan.index')
-                ->name('laporan.index');
+            Route::get('/laporan/unduh-excel', [
+                PosyanduLaporanController::class,
+                'exportExcel',
+            ])->name('laporan.export-excel');
+
+            Route::get('/laporan', [
+                PosyanduLaporanController::class,
+                'index',
+            ])->name('laporan.index');
 
             // Pemeriksaan
             Route::get('/pemeriksaan', [
@@ -237,7 +240,6 @@ Route::prefix('posyandu')
             ])->name('jadwal.link-current-user');
         });
     });
-
 
 // =====================================================
 // WEB ORANG TUA

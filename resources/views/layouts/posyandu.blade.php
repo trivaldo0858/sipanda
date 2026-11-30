@@ -108,10 +108,6 @@
             display: none !important;
         }
 
-        #appShell.sidebar-collapsed #sidebar .brand-mark {
-            display: flex !important;
-        }
-
         #appShell.sidebar-collapsed #sidebar .brand-section {
             justify-content: center;
             margin-bottom: 2rem;
@@ -278,31 +274,7 @@
 
 
             <nav class="flex-1 space-y-3" aria-label="Navigasi utama">
-
-            <div class="relative group">
-    @if (request()->routeIs('posyandu.dashboard'))
-        <div class="sidebar-active-indicator absolute -left-8 top-1/2
-                    -translate-y-1/2 w-2 h-10
-                    bg-[#0A63D8] rounded-r-full"></div>
-    @endif
-
-    <a href="{{ route('posyandu.dashboard') }}"
-       title="Dashboard"
-       @if (request()->routeIs('posyandu.dashboard')) aria-current="page" @endif
-       class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300
-       {{ request()->routeIs('posyandu.dashboard')
-           ? 'bg-[#EBF3FF] text-[#0A63D8]'
-           : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
-
-        <i class="fa-solid fa-house w-5 shrink-0 text-center" aria-hidden="true"></i>
-
-        <span class="nav-label whitespace-nowrap text-sm font-bold">
-            Dashboard
-        </span>
-    </a>
-</div>
-            
-            {{-- Data Anak --}}
+                {{-- Data Anak --}}
                 <div class="relative group">
                     @if (request()->routeIs('posyandu.anak.*'))
                         <div
@@ -470,26 +442,6 @@
                 </div>
 
             </nav>
-
-            {{-- Informasi unit --}}
-            <div
-                class="unit-info mt-4 rounded-2xl border border-slate-100
-                       bg-slate-50 p-4">
-
-                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Unit Posyandu
-                </p>
-
-                <p class="mt-1 truncate text-sm font-bold text-slate-700">
-                    {{ auth()->user()->posyandu?->nama_posyandu ?? 'Unit belum tersedia' }}
-                </p>
-
-                @if (auth()->user()->posyandu?->desa_kelurahan)
-                    <p class="mt-1 truncate text-xs text-slate-500">
-                        {{ auth()->user()->posyandu->desa_kelurahan }}
-                    </p>
-                @endif
-            </div>
 
             {{-- Logout --}}
             <div class="pt-4 mt-4 border-t border-slate-100">

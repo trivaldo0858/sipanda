@@ -30,7 +30,7 @@ class AuthController extends Controller
             }
 
             if ($user->isPosyandu()) {
-                return redirect()->route('posyandu.dashboard');
+                return redirect()->route('posyandu.anak.index');
             }
 
             if ($user->isOrangTua()) {
