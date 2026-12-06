@@ -45,7 +45,7 @@ class PenggunaController extends Controller
         $request->validate([
             'username' => 'required|string|unique:pengguna,username',
             'password' => 'required|string|min:6',
-            'role' => 'required|in:Bidan,Posyandu,OrangTua',
+            'role' => 'required|in:Bidan,Posyandu',
 
             // Bidan
             'nip' => 'required_if:role,Bidan|string',
@@ -54,11 +54,6 @@ class PenggunaController extends Controller
 
             // Posyandu
             'id_posyandu' => 'required_if:role,Posyandu|exists:posyandu,id_posyandu',
-
-            // Orang Tua
-            'nik_orang_tua' => 'required_if:role,OrangTua|string',
-            'nama_ibu' => 'required_if:role,OrangTua|string',
-            'alamat' => 'nullable|string',
         ]);
 
         $pengguna = DB::transaction(function () use ($request) {
@@ -82,13 +77,6 @@ class PenggunaController extends Controller
                     'id_user' => $user->id_user,
                     'nama_bidan' => $request->nama_bidan,
                     'no_telp' => $request->no_telp,
-                ]),
-
-                'OrangTua' => OrangTua::create([
-                    'nik_orang_tua' => $request->nik_orang_tua,
-                    'id_user' => $user->id_user,
-                    'nama_ibu' => $request->nama_ibu,
-                    'alamat' => $request->alamat,
                 ]),
 
                 'Posyandu' => null,

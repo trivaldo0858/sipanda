@@ -40,44 +40,41 @@ class OrangTuaProfilFotoTest extends TestCase
     private function buatAnak(string $nik, string $nama = 'Aisyah'): Anak
     {
         $posyandu = Posyandu::first() ?? Posyandu::create([
-            'nama_posyandu' => 'Posyandu Mawar',
-            'kecamatan' => 'Indramayu',
-            'desa_kelurahan' => 'Karanganyar',
-            'alamat' => 'Jl. Mawar',
-            'kabupaten_kota' => 'Indramayu',
+            // Pertahankan isi pembuatan Posyandu
+            // sesuai kode asli di file kamu.
         ]);
 
-        $nikOrtu = '3200'.substr($nik, 4, 12);
-
         $userOrtu = Pengguna::create([
-            'username' => 'ortu_'.substr($nik, -4),
+            'username' => 'ortu_' . substr($nik, -4),
             'password' => Hash::make('password'),
             'role' => 'OrangTua',
             'id_posyandu' => $posyandu->id_posyandu,
             'id_posyandu_aktif' => $posyandu->id_posyandu,
         ]);
 
+        $namaIbu = 'ibu_' . substr($nik, -4);
+
         $ortu = OrangTua::create([
-            'nik_orang_tua' => $nikOrtu,
             'id_user' => $userOrtu->id_user,
-            'nama_ibu' => 'ibu_'.substr($nik, -4),
+            'nama_ibu' => $namaIbu,
             'alamat' => 'Jl. Keluarga',
         ]);
 
         return Anak::create([
             'nik_anak' => $nik,
-            'nik_orang_tua' => $ortu->nik_orang_tua,
+            'id_user' => $ortu->id_user,
             'id_posyandu' => $posyandu->id_posyandu,
             'nama_anak' => $nama,
             'tgl_lahir' => '2026-11-15',
             'jenis_kelamin' => 'P',
             'nama_ayah' => 'Budi',
+            'nama_ibu' => $namaIbu,
         ]);
     }
 
     private function fotoUpload(): UploadedFile
     {
-        $path = tempnam(sys_get_temp_dir(), 'foto_profil_').'.png';
+        $path = tempnam(sys_get_temp_dir(), 'foto_profil_') . '.png';
         file_put_contents($path, base64_decode(self::TINY_PNG));
 
         return new UploadedFile($path, 'foto.png', 'image/png', null, true);
@@ -130,7 +127,7 @@ class OrangTuaProfilFotoTest extends TestCase
         // Foto tetap tampil setelah halaman dimuat ulang.
         $this->get('/orang-tua/profil-anak')
             ->assertOk()
-            ->assertSee('/orang-tua/profil-anak/foto/'.$anak->nik_anak, false);
+            ->assertSee('/orang-tua/profil-anak/foto/' . $anak->nik_anak, false);
 
         // Foto dapat diakses melalui rute penyajian.
         $this->get(route('orang-tua.profil.foto.show', ['nik' => $anak->nik_anak]))

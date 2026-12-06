@@ -346,6 +346,157 @@ class PredictionService
     }
 
     /**
+     * Menghasilkan ringkasan prediksi untuk anak tertentu menggunakan
+     * alur yang sama dengan Dashboard Orang Tua versi web.
+     */
+    public function predictForAnak(Anak $anak): array
+    {
+        $duaPemeriksaan = Pemeriksaan::query()
+            ->where('nik_anak', $anak->nik_anak)
+            ->orderByDesc('tgl_periksa')
+            ->orderByDesc('id_periksa')
+            ->limit(2)
+            ->get();
+
+        $pemeriksaanTerakhir = $duaPemeriksaan->get(0);
+        $pemeriksaanSebelumnya = $duaPemeriksaan->get(1);
+
+        $hasilAnalisisPertumbuhan = null;
+
+        if ($pemeriksaanTerakhir) {
+            try {
+                $hasilAnalisisPertumbuhan = app(
+                    AnthropometricService::class
+                )->analyzeAll($anak, $pemeriksaanTerakhir);
+            } catch (InvalidArgumentException|RuntimeException $exception) {
+                report($exception);
+                $hasilAnalisisPertumbuhan = [
+                    'tersedia' => false,
+                    'alasan' => 'Data pemeriksaan belum dapat dianalisis.',
+                ];
+            }
+        }
+
+        $prediksi = [
+            'status' => 'disabled',
+            'reason' => 'simulation_disabled',
+            'mode' => 'simulation',
+            'message' => 'Prediksi risiko stunting belum tersedia saat ini.',
+        ];
+
+        if (! config('ml.simulation_mode')) {
+            return $prediksi + [
+                'tanggal_pemeriksaan_terakhir' => $pemeriksaanTerakhir?->tgl_periksa?->format('Y-m-d'),
+            ];
+        }
+
+        if (! $pemeriksaanTerakhir) {
+            return [
+                'status' => 'unavailable',
+                'reason' => 'no_exam',
+                'mode' => 'simulation',
+                'message' => 'Belum ada data pemeriksaan pertumbuhan anak. '
+                    .'Hasil prediksi akan tersedia setelah pemeriksaan di Posyandu.',
+            ];
+        }
+
+        if (($hasilAnalisisPertumbuhan['tersedia'] ?? false) !== true) {
+            return [
+                'status' => 'unavailable',
+                'reason' => 'anthropometry_unavailable',
+                'mode' => 'simulation',
+                'message' => 'Data pertumbuhan dari pemeriksaan terakhir belum lengkap '
+                    .'sehingga hasil prediksi belum dapat ditampilkan.',
+            ];
+        }
+
+        if (! $pemeriksaanSebelumnya) {
+            return [
+                'status' => 'unavailable',
+                'reason' => 'insufficient_exams',
+                'mode' => 'simulation',
+                'message' => 'Hasil prediksi memerlukan data dari dua pemeriksaan '
+                    .'pertumbuhan. Saat ini baru tersedia satu pemeriksaan untuk anak ini.',
+            ];
+        }
+
+        try {
+            $analisisSebelumnya = app(
+                AnthropometricService::class
+            )->analyzeAll($anak, $pemeriksaanSebelumnya);
+        } catch (InvalidArgumentException|RuntimeException $exception) {
+            report($exception);
+            $analisisSebelumnya = null;
+        }
+
+        if (
+            ! is_array($analisisSebelumnya)
+            || ($analisisSebelumnya['tersedia'] ?? false) !== true
+        ) {
+            return [
+                'status' => 'unavailable',
+                'reason' => 'anthropometry_unavailable',
+                'mode' => 'simulation',
+                'message' => 'Data pertumbuhan dari pemeriksaan sebelumnya belum lengkap '
+                    .'sehingga hasil prediksi belum dapat ditampilkan.',
+            ];
+        }
+
+        try {
+            $fitur = $this->buildFeatures(
+                $anak,
+                $pemeriksaanTerakhir,
+                $pemeriksaanSebelumnya,
+                $hasilAnalisisPertumbuhan,
+                $analisisSebelumnya
+            );
+
+            $prediksi = $this->predict($fitur);
+            $prediksi['mode'] = 'simulation';
+            $prediksi['is_demo'] = true;
+            $prediksi['message'] = 'Hasil prediksi diperbarui berdasarkan '
+                .'pemeriksaan pertumbuhan anak.';
+            $prediksi['tanggal_pemeriksaan_terakhir'] =
+                $pemeriksaanTerakhir->tgl_periksa->format('Y-m-d');
+
+            return $prediksi;
+        } catch (UnexpectedValueException $exception) {
+            report($exception);
+
+            return [
+                'status' => 'unavailable',
+                'reason' => 'invalid_probability',
+                'mode' => 'simulation',
+                'message' => 'Hasil prediksi belum dapat ditampilkan karena '
+                    .'data perhitungan belum lengkap.',
+            ];
+        } catch (InvalidArgumentException|RuntimeException $exception) {
+            report($exception);
+
+            return [
+                'status' => 'unavailable',
+                'reason' => 'invalid_data',
+                'mode' => 'simulation',
+                'message' => 'Data pertumbuhan anak belum lengkap untuk '
+                    .'menghitung hasil prediksi. Periksa kembali hasil '
+                    .'pengukuran di Posyandu.',
+                'tanggal_pemeriksaan_terakhir' =>
+                    $pemeriksaanTerakhir->tgl_periksa->format('Y-m-d'),
+            ];
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return [
+                'status' => 'unavailable',
+                'reason' => 'prediction_failed',
+                'mode' => 'simulation',
+                'message' => 'Hasil prediksi belum dapat ditampilkan saat ini. '
+                    .'Silakan coba kembali beberapa saat lagi.',
+            ];
+        }
+    }
+
+    /**
      * Menjalankan prediksi menggunakan data demonstrasi sintetis.
      * Tidak menggunakan data anak dari database.
      */

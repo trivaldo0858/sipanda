@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\API\AnakController;
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\ChatbotController;
 use App\Http\Controllers\API\DashboardController;
 use App\Http\Controllers\API\ImunisasiController;
 use App\Http\Controllers\API\JadwalController;
@@ -43,6 +44,38 @@ Route::prefix('v1')->group(function () {
 
         // ── Dashboard ─────────────────────────────────────────────────
         Route::get('dashboard', [DashboardController::class, 'index']);
+
+        // ── Chatbot Orang Tua — reuse service dan tabel website ─────────
+        Route::middleware('role:OrangTua')
+            ->prefix('chatbot')
+            ->middleware('throttle:60,1')
+            ->group(function () {
+                Route::get('bootstrap', [ChatbotController::class, 'bootstrap']);
+                Route::post('send', [ChatbotController::class, 'send'])
+                    ->middleware('throttle:20,1');
+                Route::get('messages', [ChatbotController::class, 'messages']);
+                Route::get('search', [ChatbotController::class, 'search']);
+                Route::post(
+                    'consultation/request',
+                    [ChatbotController::class, 'requestConsultation']
+                );
+                Route::post(
+                    'consultation/message',
+                    [ChatbotController::class, 'sendConsultationMessage']
+                );
+                Route::post(
+                    'consultation/cancel',
+                    [ChatbotController::class, 'cancelConsultation']
+                );
+                Route::post(
+                    'consultation/end',
+                    [ChatbotController::class, 'endConsultation']
+                );
+                Route::get(
+                    'attachment/{id}',
+                    [ChatbotController::class, 'attachment']
+                )->name('chat.api.attachment');
+            });
 
         // ── Notifikasi — semua role ───────────────────────────────────
         Route::prefix('notifikasi')->group(function () {
