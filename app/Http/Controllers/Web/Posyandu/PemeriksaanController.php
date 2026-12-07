@@ -34,9 +34,9 @@ class PemeriksaanController extends Controller
             ->whereDate('tgl_periksa', today())
             ->distinct()
             ->count('nik_anak');
-        $riwayatHariIni = Pemeriksaan::with('anak')
+        $riwayatTerbaru = Pemeriksaan::with('anak')
             ->where('id_posyandu', $idPosyandu)
-            ->whereDate('tgl_periksa', today())
+            ->orderByDesc('tgl_periksa')
             ->orderByDesc('id_periksa')
             ->limit(8)
             ->get();
@@ -45,7 +45,7 @@ class PemeriksaanController extends Controller
             'anak',
             'selectedAnak',
             'pemeriksaanHariIni',
-            'riwayatHariIni',
+            'riwayatTerbaru',
         ));
     }
 

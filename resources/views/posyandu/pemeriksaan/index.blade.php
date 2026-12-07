@@ -143,31 +143,31 @@
 		<section id="riwayat-hari-ini" class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
 			<div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-5 py-4">
 				<div>
-					<h2 class="font-bold text-[#0F172A]">Riwayat Penimbangan Hari Ini</h2>
-					<p class="mt-1 text-xs text-[#64748B]">Data penimbangan yang sudah tercatat hari ini.</p>
+					<h2 class="font-bold text-[#0F172A]">Riwayat Penimbangan Terbaru</h2>
+					<p class="mt-1 text-xs text-[#64748B]">Data penimbangan terbaru yang tercatat.</p>
 				</div>
 				<span
-					class="rounded-full bg-[#155DFC]/10 px-3 py-1.5 text-xs font-bold text-[#155DFC]">{{ $pemeriksaanHariIni }}
-					tercatat</span>
+					class="rounded-full bg-[#155DFC]/10 px-3 py-1.5 text-xs font-bold text-[#155DFC]">{{ $riwayatTerbaru->count() }}
+					ditampilkan</span>
 			</div>
-			@if ($riwayatHariIni->isNotEmpty())
+			@if ($riwayatTerbaru->isNotEmpty())
 				<div class="overflow-x-auto">
 					<table class="w-full min-w-[600px] text-left text-sm">
 						<thead class="bg-[#F8FAFC] text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
 							<tr>
 								<th class="px-5 py-3">Balita</th>
-								<th class="px-5 py-3">Waktu</th>
+								<th class="px-5 py-3">Tanggal</th>
 								<th class="px-5 py-3">Berat</th>
 								<th class="px-5 py-3">Tinggi</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-[#E2E8F0]">
-							@foreach ($riwayatHariIni as $record)
+							@foreach ($riwayatTerbaru as $record)
 								<tr>
 									<td class="px-5 py-3.5 font-semibold text-[#0F172A]">
 										{{ $record->anak?->nama_anak ?? 'Data anak tidak tersedia' }}
 									</td>
-									<td class="px-5 py-3.5 text-[#64748B]">{{ $record->created_at?->format('H:i') ?? '—' }}</td>
+									<td class="px-5 py-3.5 text-[#64748B]">{{ $record->tgl_periksa?->format('d M Y') ?? '—' }}</td>
 									<td class="px-5 py-3.5 text-[#64748B]">
 										{{ $record->berat_badan !== null ? number_format($record->berat_badan, 1) . ' kg' : '—' }}
 									</td>
@@ -182,7 +182,7 @@
 			@else
 				<div class="px-5 py-10 text-center">
 					<i class="fa-regular fa-clipboard text-2xl text-[#64748B]" aria-hidden="true"></i>
-					<p class="mt-3 text-sm font-semibold text-[#0F172A]">Belum ada pemeriksaan hari ini</p>
+					<p class="mt-3 text-sm font-semibold text-[#0F172A]">Belum ada data penimbangan</p>
 					<p class="mt-1 text-xs text-[#64748B]">Pemeriksaan yang disimpan akan muncul di sini.</p>
 				</div>
 			@endif

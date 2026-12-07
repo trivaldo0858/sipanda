@@ -138,8 +138,17 @@ class PosyanduLaporanExportTest extends TestCase
         ]);
     }
 
+    private function requireZipArchive(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped('The PHP zip extension is required to inspect XLSX output.');
+        }
+    }
+
     public function test_excel_download_contains_scoped_monthly_report_sheets_and_preserves_nik(): void
     {
+        $this->requireZipArchive();
+
         $contents = Excel::raw(
             new LaporanBulananExport(
                 7,
@@ -169,6 +178,10 @@ class PosyanduLaporanExportTest extends TestCase
             $this->assertEquals(1, $workbook->getSheet(0)->getCell('B8')->getValue());
             $this->assertSame('3212085001060003', $workbook->getSheet(1)->getCell('B2')->getValue());
             $this->assertSame(DataType::TYPE_STRING, $workbook->getSheet(1)->getCell('B2')->getDataType());
+            $this->assertSame('Alya', $workbook->getSheet(2)->getCell('B2')->getValue());
+            $this->assertSame('3212085001060003', $workbook->getSheet(2)->getCell('C2')->getValue());
+            $this->assertSame('Dosis ke-1', $workbook->getSheet(2)->getCell('E2')->getValue());
+            $this->assertSame(DataType::TYPE_STRING, $workbook->getSheet(2)->getCell('C2')->getDataType());
             $this->assertSame(2, $workbook->getSheet(1)->getHighestRow());
             $this->assertSame(2, $workbook->getSheet(2)->getHighestRow());
             $this->assertSame(2, $workbook->getSheet(3)->getHighestRow());
@@ -181,6 +194,8 @@ class PosyanduLaporanExportTest extends TestCase
 
     public function test_empty_monthly_sheets_include_their_empty_state(): void
     {
+        $this->requireZipArchive();
+
         DB::table('pemeriksaan')->delete();
         DB::table('imunisasi')->delete();
         DB::table('jadwal_posyandu')->delete();
@@ -201,17 +216,49 @@ class PosyanduLaporanExportTest extends TestCase
             $workbook = IOFactory::load($path);
 
             $this->assertSame(
-                'Belum ada pemeriksaan tercatat pada bulan ini.',
+                'Belum ada pemeriksaan tercatat pada periode ini.',
                 $workbook->getSheet(1)->getCell('A2')->getValue()
             );
             $this->assertSame(
-                'Belum ada imunisasi tercatat pada bulan ini.',
+                'Belum ada imunisasi tercatat pada periode ini.',
                 $workbook->getSheet(2)->getCell('A2')->getValue()
             );
             $this->assertSame(
-                'Belum ada jadwal tercatat pada bulan ini.',
+                'Belum ada jadwal tercatat pada periode ini.',
                 $workbook->getSheet(3)->getCell('A2')->getValue()
             );
+        } finally {
+            if (file_exists($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    public function test_excel_download_respects_a_custom_date_range(): void
+    {
+        $this->requireZipArchive();
+
+        $contents = Excel::raw(
+            new LaporanBulananExport(
+                7,
+                Carbon::parse('2026-05-12'),
+                Carbon::parse('2026-05-12'),
+                'Posyandu Melon'
+            ),
+            \Maatwebsite\Excel\Excel::XLSX
+        );
+        $path = tempnam(sys_get_temp_dir(), 'posyandu-range-report-');
+
+        try {
+            file_put_contents($path, $contents);
+            $workbook = IOFactory::load($path);
+
+            $this->assertSame('12/05/2026 - 12/05/2026', $workbook->getSheet(0)->getCell('B3')->getValue());
+            $this->assertEquals(1, $workbook->getSheet(0)->getCell('B5')->getValue());
+            $this->assertEquals(0, $workbook->getSheet(0)->getCell('B7')->getValue());
+            $this->assertSame(2, $workbook->getSheet(1)->getHighestRow());
+            $this->assertSame('Belum ada imunisasi tercatat pada periode ini.', $workbook->getSheet(2)->getCell('A2')->getValue());
+            $this->assertSame('Belum ada jadwal tercatat pada periode ini.', $workbook->getSheet(3)->getCell('A2')->getValue());
         } finally {
             if (file_exists($path)) {
                 unlink($path);

@@ -234,9 +234,9 @@
             {{-- Brand --}}
             <div class="brand-section flex items-center justify-between gap-2 mb-8">
 
-                <h1 class="brand-name text-xl font-extrabold text-[#155DFC] tracking-tight">
+                <a href="{{ route('posyandu.dashboard') }}" class="brand-name text-xl font-extrabold text-[#155DFC] tracking-tight">
                     Posyandu-In
-                </h1>
+                </a>
 
                 <span
                     class="brand-mark items-center justify-center
@@ -274,6 +274,50 @@
 
 
             <nav class="flex-1 space-y-3" aria-label="Navigasi utama">
+                {{-- Dashboard --}}
+                <div class="relative group">
+                    @if (request()->routeIs('posyandu.dashboard'))
+                        <div
+                            class="sidebar-active-indicator absolute -left-8 top-1/2
+                                   -translate-y-1/2 w-2 h-10
+                                   bg-[#0A63D8] rounded-r-full">
+                        </div>
+                    @endif
+
+                    <a
+                        href="{{ route('posyandu.dashboard') }}"
+                        @if (request()->routeIs('posyandu.dashboard'))
+                            aria-current="page"
+                        @endif
+                        title="Dashboard"
+                        class="flex items-center gap-4 px-6 py-4 rounded-2xl
+                               transition-all duration-300
+                               {{ request()->routeIs('posyandu.dashboard')
+                                   ? 'bg-[#EBF3FF] text-[#0A63D8]'
+                                   : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
+
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="w-5 h-5 shrink-0"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true">
+                            <rect x="3" y="3" width="8" height="8" rx="1.5"/>
+                            <rect x="13" y="3" width="8" height="5" rx="1.5"/>
+                            <rect x="13" y="10" width="8" height="11" rx="1.5"/>
+                            <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+                        </svg>
+
+                        <span class="nav-label font-bold text-sm whitespace-nowrap">
+                            Dashboard
+                        </span>
+                    </a>
+                </div>
+
                 {{-- Data Anak --}}
                 <div class="relative group">
                     @if (request()->routeIs('posyandu.anak.*'))

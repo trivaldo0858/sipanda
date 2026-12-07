@@ -143,19 +143,28 @@ class RingkasanLaporanSheet extends TextValueBinder implements FromCollection, W
     public function collection()
     {
         $pemeriksaan = Pemeriksaan::where('id_posyandu', $this->idPosyandu)
-            ->whereBetween('tgl_periksa', [$this->periodeAwal, $this->periodeAkhir]);
+            ->whereBetween('tgl_periksa', [
+                $this->periodeAwal->toDateString(),
+                $this->periodeAkhir->toDateString(),
+            ]);
 
         return collect([
             ['Nama Posyandu', $this->namaPosyandu],
-            ['Periode', $this->periodeAwal->copy()->locale('id')->translatedFormat('F Y')],
+            ['Periode', $this->periodeAwal->format('d/m/Y').' - '.$this->periodeAkhir->format('d/m/Y')],
             ['Balita terdaftar', Anak::where('id_posyandu', $this->idPosyandu)->count()],
             ['Pemeriksaan tercatat', (clone $pemeriksaan)->count()],
             ['Balita diperiksa', (clone $pemeriksaan)->distinct()->count('nik_anak')],
-            ['Imunisasi tercatat', Imunisasi::whereBetween('tgl_pemberian', [$this->periodeAwal, $this->periodeAkhir])
+            ['Imunisasi tercatat', Imunisasi::whereBetween('tgl_pemberian', [
+                $this->periodeAwal->toDateString(),
+                $this->periodeAkhir->toDateString(),
+            ])
                 ->whereHas('anak', fn ($query) => $query->where('id_posyandu', $this->idPosyandu))
                 ->count()],
             ['Jadwal Posyandu', JadwalPosyandu::where('id_posyandu', $this->idPosyandu)
-                ->whereBetween('tgl_kegiatan', [$this->periodeAwal, $this->periodeAkhir])
+                ->whereBetween('tgl_kegiatan', [
+                    $this->periodeAwal->toDateString(),
+                    $this->periodeAkhir->toDateString(),
+                ])
                 ->count()],
         ]);
     }
@@ -181,7 +190,7 @@ class PemeriksaanLaporanSheet extends TextValueBinder implements FromQuery, With
 
     protected function emptyMessage(): ?string
     {
-        return 'Belum ada pemeriksaan tercatat pada bulan ini.';
+        return 'Belum ada pemeriksaan tercatat pada periode ini.';
     }
 
     public function query(): Builder
@@ -189,7 +198,10 @@ class PemeriksaanLaporanSheet extends TextValueBinder implements FromQuery, With
         return Pemeriksaan::query()
             ->with('anak')
             ->where('id_posyandu', $this->idPosyandu)
-            ->whereBetween('tgl_periksa', [$this->periodeAwal, $this->periodeAkhir])
+            ->whereBetween('tgl_periksa', [
+                $this->periodeAwal->toDateString(),
+                $this->periodeAkhir->toDateString(),
+            ])
             ->orderBy('tgl_periksa')
             ->orderBy('id_periksa');
     }
@@ -222,19 +234,22 @@ class ImunisasiLaporanSheet extends TextValueBinder implements FromQuery, WithHe
 
     public function headings(): array
     {
-        return ['Tanggal', 'NIK Anak', 'Nama Balita', 'Vaksin', 'Dosis'];
+        return ['Tanggal Pemberian', 'Nama Anak', 'NIK Anak', 'Jenis Vaksin', 'Keterangan Dosis'];
     }
 
     protected function emptyMessage(): ?string
     {
-        return 'Belum ada imunisasi tercatat pada bulan ini.';
+        return 'Belum ada imunisasi tercatat pada periode ini.';
     }
 
     public function query(): Builder
     {
         return Imunisasi::query()
             ->with(['anak', 'jenisVaksin'])
-            ->whereBetween('tgl_pemberian', [$this->periodeAwal, $this->periodeAkhir])
+            ->whereBetween('tgl_pemberian', [
+                $this->periodeAwal->toDateString(),
+                $this->periodeAkhir->toDateString(),
+            ])
             ->whereHas('anak', fn ($query) => $query->where('id_posyandu', $this->idPosyandu))
             ->orderBy('tgl_pemberian')
             ->orderBy('id_imunisasi');
@@ -244,10 +259,12 @@ class ImunisasiLaporanSheet extends TextValueBinder implements FromQuery, WithHe
     {
         return [
             $imunisasi->tgl_pemberian?->format('d/m/Y') ?? '—',
-            $imunisasi->nik_anak,
             $imunisasi->anak?->nama_anak ?? '—',
+            $imunisasi->nik_anak,
             $imunisasi->jenisVaksin?->nama_vaksin ?? '—',
-            $imunisasi->urutan_dosis,
+            $imunisasi->urutan_dosis !== null
+                ? 'Dosis ke-'.$imunisasi->urutan_dosis
+                : '—',
         ];
     }
 }
@@ -272,14 +289,17 @@ class JadwalLaporanSheet extends TextValueBinder implements FromQuery, WithHeadi
 
     protected function emptyMessage(): ?string
     {
-        return 'Belum ada jadwal tercatat pada bulan ini.';
+        return 'Belum ada jadwal tercatat pada periode ini.';
     }
 
     public function query(): Builder
     {
         return JadwalPosyandu::query()
             ->where('id_posyandu', $this->idPosyandu)
-            ->whereBetween('tgl_kegiatan', [$this->periodeAwal, $this->periodeAkhir])
+            ->whereBetween('tgl_kegiatan', [
+                $this->periodeAwal->toDateString(),
+                $this->periodeAkhir->toDateString(),
+            ])
             ->orderBy('tgl_kegiatan')
             ->orderBy('id_jadwal');
     }

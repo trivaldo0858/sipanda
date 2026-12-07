@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Web\Posyandu;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bidan;
+use App\Models\Imunisasi;
 use App\Models\JadwalPosyandu;
 use App\Models\Kader;
 use App\Models\Notifikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class JadwalController extends Controller
@@ -40,6 +42,14 @@ class JadwalController extends Controller
             ->orderBy('id_jadwal')
             ->get();
         $schedulesByDate = $schedules->groupBy(fn($schedule) => $schedule->tgl_kegiatan->toDateString());
+        $imunisasiByDate = DB::table('imunisasi')
+            ->join('anak', 'anak.nik_anak', '=', 'imunisasi.nik_anak')
+            ->where('anak.id_posyandu', $idPosyandu)
+            ->whereBetween('imunisasi.tgl_pemberian', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->select('imunisasi.tgl_pemberian')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('imunisasi.tgl_pemberian')
+            ->pluck('total', 'imunisasi.tgl_pemberian');
 
         $selectedDateInput = $request->input('date', now()->toDateString());
         try {
@@ -51,6 +61,11 @@ class JadwalController extends Controller
             ? $selectedDate
             : $monthStart->copy();
         $selectedSchedules = $schedulesByDate->get($selectedDate->toDateString(), collect());
+        $selectedImunisasi = Imunisasi::with(['anak', 'jenisVaksin'])
+            ->whereDate('tgl_pemberian', $selectedDate->toDateString())
+            ->whereHas('anak', fn ($query) => $query->where('id_posyandu', $idPosyandu))
+            ->orderBy('id_imunisasi')
+            ->get();
         $editingSchedule = null;
         if ($request->filled('edit')) {
             $editingSchedule = JadwalPosyandu::where('id_posyandu', $idPosyandu)
@@ -70,6 +85,7 @@ class JadwalController extends Controller
                 'is_today' => $date === today()->toDateString(),
                 'is_selected' => $date === $selectedDate->toDateString(),
                 'events' => $schedulesByDate->get($date, collect()),
+                'imunisasi_count' => (int) $imunisasiByDate->get($date, 0),
             ]);
         }
 
@@ -95,6 +111,7 @@ class JadwalController extends Controller
             'schedules',
             'selectedDate',
             'selectedSchedules',
+            'selectedImunisasi',
             'editingSchedule',
             'upcomingSchedules',
             'unreadNotifications',

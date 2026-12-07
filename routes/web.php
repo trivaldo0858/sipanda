@@ -180,6 +180,11 @@ Route::prefix('posyandu')
                 'logout',
             ])->name('logout');
 
+            Route::get('/dashboard', [
+                PosyanduAnakController::class,
+                'dashboard',
+            ])->name('dashboard');
+
             // Data Anak
             Route::get('/anak', [
                 PosyanduAnakController::class,
@@ -191,15 +196,40 @@ Route::prefix('posyandu')
                 'create',
             ])->name('anak.create');
 
+            Route::get('/anak/template', [
+                PosyanduAnakController::class,
+                'downloadTemplate',
+            ])->name('anak.template');
+
+            Route::post('/anak/import', [
+                PosyanduAnakController::class,
+                'import',
+            ])->name('anak.import');
+
             Route::get('/anak/{nik}', [
                 PosyanduAnakController::class,
                 'show',
             ])->name('anak.show');
 
+            Route::get('/anak/{nik}/edit', [
+                PosyanduAnakController::class,
+                'edit',
+            ])->name('anak.edit');
+
             Route::post('/anak', [
                 PosyanduAnakController::class,
                 'store',
             ])->name('anak.store');
+
+            Route::put('/anak/{nik}', [
+                PosyanduAnakController::class,
+                'update',
+            ])->name('anak.update');
+
+            Route::delete('/anak/{nik}', [
+                PosyanduAnakController::class,
+                'destroy',
+            ])->name('anak.destroy');
 
             // Laporan
             Route::get('/laporan/unduh-excel', [

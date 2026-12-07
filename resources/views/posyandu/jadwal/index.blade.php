@@ -56,21 +56,20 @@
 					</div>
 					<div class="grid grid-cols-7">
 						@foreach ($calendarDays as $day)
-							<a href="{{ route('posyandu.jadwal.index', ['month' => $month->format('Y-m'), 'date' => $day['date']->toDateString()]) }}" class="group min-h-14 border-b border-r border-[#E2E8F0] p-1 transition hover:bg-[#F8FAFC] sm:min-h-16 sm:p-1.5 {{ !$day['in_month'] ? 'bg-[#F8FAFC]/70 text-[#64748B]' : '' }} {{ $day['is_selected'] ? 'bg-[#155DFC]/10 ring-2 ring-inset ring-[#155DFC]' : '' }}">
+							<a href="{{ route('posyandu.jadwal.index', ['month' => $month->format('Y-m'), 'date' => $day['date']->toDateString()]) }}" aria-label="{{ $day['date']->locale('id')->translatedFormat('d F Y') }}{{ $day['imunisasi_count'] > 0 ? ', '.$day['imunisasi_count'].' catatan imunisasi' : '' }}" class="group min-h-14 border-b border-r border-[#E2E8F0] p-1 transition hover:bg-[#F8FAFC] sm:min-h-16 sm:p-1.5 {{ !$day['in_month'] ? 'bg-[#F8FAFC]/70 text-[#64748B]' : '' }} {{ $day['is_selected'] ? 'bg-[#155DFC]/10 ring-2 ring-inset ring-[#155DFC]' : '' }}">
 								<span class="mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold {{ $day['is_selected'] ? 'bg-[#155DFC] text-white' : ($day['is_today'] ? 'bg-[#155DFC]/10 text-[#155DFC]' : 'text-[#64748B]') }}">{{ $day['date']->day }}</span>
 								<div class="mt-1 space-y-0.5">
 									@foreach ($day['events']->take(1) as $event)
 										<span class="block truncate rounded bg-[#155DFC]/10 px-1 text-left text-[8px] font-semibold text-[#155DFC] sm:text-[9px]">{{ $event->agenda ?: $event->lokasi }}</span>
 									@endforeach
 									@if ($day['events']->count() > 1)<span class="block text-[8px] text-[#64748B]">+{{ $day['events']->count() - 1 }} agenda</span>@endif
+									@if ($day['imunisasi_count'] > 0)<span class="block truncate rounded bg-[#155DFC]/10 px-1 text-left text-[8px] font-semibold text-[#155DFC] sm:text-[9px]">{{ $day['imunisasi_count'] }} imunisasi</span>@endif
 								</div>
 							</a>
 						@endforeach
 					</div>
 					<div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-[#64748B]">
-						<span class="inline-flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-[#155DFC]"></i>Penimbangan &amp; Imunisasi</span>
-						<span class="inline-flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-[#16A34A]"></i>Penyuluhan / Edukasi MP-ASI</span>
-						<span class="inline-flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-[#F59E0B]"></i>Evaluasi Desa</span>
+						<span class="inline-flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-[#155DFC]" aria-hidden="true"></i>Penimbangan</span>
 					</div>
 				</div>
 			</section>
@@ -129,6 +128,39 @@
 							</div>
 						@endif
 					</div>
+				</section>
+
+				<section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm" aria-labelledby="immunization-heading">
+					<div class="border-b border-[#E2E8F0] px-5 py-4">
+						<h2 id="immunization-heading" class="font-bold text-[#0F172A]">Layanan Imunisasi Tercatat</h2>
+						<p class="mt-1 text-xs text-[#64748B]">Data pemberian dari Bidan pada {{ $selectedDate->locale('id')->translatedFormat('d F Y') }}.</p>
+					</div>
+					@if ($selectedImunisasi->isNotEmpty())
+						<div class="overflow-x-auto">
+							<table class="w-full min-w-[560px] text-left text-xs">
+								<thead class="bg-[#F8FAFC] uppercase tracking-wide text-[#64748B]">
+									<tr>
+										<th scope="col" class="px-5 py-3 font-bold">Nama Anak</th>
+										<th scope="col" class="px-5 py-3 font-bold">NIK Anak</th>
+										<th scope="col" class="px-5 py-3 font-bold">Jenis Vaksin</th>
+										<th scope="col" class="px-5 py-3 font-bold">Keterangan Dosis</th>
+									</tr>
+								</thead>
+								<tbody class="divide-y divide-[#E2E8F0]">
+									@foreach ($selectedImunisasi as $imunisasi)
+										<tr>
+											<td class="px-5 py-3 font-semibold text-[#0F172A]">{{ $imunisasi->anak?->nama_anak ?? 'Data anak tidak ditemukan' }}</td>
+											<td class="whitespace-nowrap px-5 py-3">{{ $imunisasi->nik_anak }}</td>
+											<td class="px-5 py-3">{{ $imunisasi->jenisVaksin?->nama_vaksin ?? '—' }}</td>
+											<td class="px-5 py-3">{{ $imunisasi->urutan_dosis !== null ? 'Dosis ke-'.$imunisasi->urutan_dosis : '—' }}</td>
+										</tr>
+									@endforeach
+								</tbody>
+							</table>
+						</div>
+					@else
+						<p class="px-5 py-6 text-center text-xs text-[#64748B]">Belum ada data pemberian imunisasi dari Bidan pada tanggal ini.</p>
+					@endif
 				</section>
 
 				<section id="agenda-mendatang" class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm" aria-labelledby="upcoming-heading">

@@ -14,7 +14,7 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check() && Auth::user()->isPosyandu()) {
-            return redirect()->route('posyandu.anak.index');
+            return redirect()->route('posyandu.dashboard');
         }
 
         $posyandu = Posyandu::orderBy('nama_posyandu')->get();
@@ -47,7 +47,7 @@ class AuthController extends Controller
         Auth::login($pengguna);
         $request->session()->regenerate();
 
-        return redirect()->route('posyandu.anak.index')
+        return redirect()->route('posyandu.dashboard')
             ->with('success', 'Login berhasil.');
     }
 
