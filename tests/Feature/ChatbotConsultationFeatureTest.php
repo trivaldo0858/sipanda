@@ -58,19 +58,20 @@ class ChatbotConsultationFeatureTest extends TestCase
             'id_posyandu_aktif' => $posyandu->id_posyandu,
         ]);
         $ortu = OrangTua::create([
-            'nik_orang_tua' => '1111111111111111',
             'id_user' => $userOrtu->id_user,
             'nama_ibu' => 'Ibu',
             'alamat' => 'Alamat',
         ]);
+
         $anak = Anak::create([
             'nik_anak' => '1234567890123456',
-            'nik_orang_tua' => $ortu->nik_orang_tua,
+            'id_user' => $ortu->id_user,
             'id_posyandu' => $posyandu->id_posyandu,
             'nama_anak' => 'Budi',
             'tgl_lahir' => '2024-01-01',
             'jenis_kelamin' => 'L',
             'nama_ayah' => 'Ayah',
+            'nama_ibu' => 'Ibu',
         ]);
         $userBidan = Pengguna::create([
             'username' => 'bidan1',
@@ -140,19 +141,21 @@ class ChatbotConsultationFeatureTest extends TestCase
             'id_posyandu_aktif' => $b['posyandu']->id_posyandu,
         ]);
         $ortu2 = OrangTua::create([
-            'nik_orang_tua' => '2222222222222222',
             'id_user' => $userOrtu2->id_user,
             'nama_ibu' => 'Ibu 2',
         ]);
+
         $anak2 = Anak::create([
             'nik_anak' => '9999999999999999',
-            'nik_orang_tua' => $ortu2->nik_orang_tua,
+            'id_user' => $ortu2->id_user,
             'id_posyandu' => $b['posyandu']->id_posyandu,
             'nama_anak' => 'Anak Lain',
             'tgl_lahir' => '2023-01-01',
             'jenis_kelamin' => 'P',
             'nama_ayah' => 'A',
+            'nama_ibu' => 'Ibu 2',
         ]);
+
         $this->mockAi();
         $res = $this->orangTuaSession($b['anak'])->postJson(route('chat.send'), ['message' => 'Apa itu imunisasi?']);
         $res->assertOk();
@@ -225,6 +228,7 @@ class ChatbotConsultationFeatureTest extends TestCase
     public function test_data_anak_question_sends_child_context_to_ollama(): void
     {
         $b = $this->seedBase();
+        config(['chatbot.ai.ollama.model' => 'qwen3:4b']);
         Pemeriksaan::create([
             'nik_anak' => $b['anak']->nik_anak,
             'id_posyandu' => $b['posyandu']->id_posyandu,

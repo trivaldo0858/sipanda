@@ -122,7 +122,7 @@ class AuthController extends Controller
             ]);
         }
 
-        $orangTua = OrangTua::where('nik_orang_tua', $anak->nik_orang_tua)->first();
+        $orangTua = $anak->orangTua;
 
         if (!$orangTua || !$orangTua->id_user) {
             throw ValidationException::withMessages([
@@ -151,7 +151,6 @@ class AuthController extends Controller
                 'role' => 'OrangTua',
                 'id_user' => $pengguna->id_user,
                 'profil' => [
-                    'nik_orang_tua' => $orangTua->nik_orang_tua,
                     'nama_ibu' => $orangTua->nama_ibu,
                     'alamat' => $orangTua->alamat,
                 ],
@@ -160,6 +159,8 @@ class AuthController extends Controller
                     'nama_anak' => $anak->nama_anak,
                     'tgl_lahir' => $anak->tgl_lahir->format('Y-m-d'),
                     'jenis_kelamin' => $anak->jenis_kelamin,
+                    'nama_ayah' => $anak->nama_ayah,
+                    'nama_ibu' => $anak->nama_ibu,
                     'umur_bulan' => $anak->umur_bulan,
                     'umur_format' => $anak->umur_format,
                 ],
@@ -233,16 +234,25 @@ class AuthController extends Controller
 
         if ($user->isOrangTua() && $user->orangTua) {
             $data['profil'] = [
-                'nik_orang_tua' => $user->orangTua->nik_orang_tua,
                 'nama_ibu' => $user->orangTua->nama_ibu,
+                'alamat' => $user->orangTua->alamat,
             ];
-            $data['anak_list'] = $user->orangTua->anak()
-                ->select('nik_anak', 'nama_anak', 'tgl_lahir', 'jenis_kelamin')
-                ->get()
-                ->map(fn($a) => array_merge($a->toArray(), [
-                    'umur_bulan' => $a->umur_bulan,
-                    'umur_format' => $a->umur_format,
-                ]));
+
+            $anak = $user->orangTua->anak;
+
+            $data['anak_list'] = $anak ? [
+                array_merge($anak->only([
+                    'nik_anak',
+                    'nama_anak',
+                    'tgl_lahir',
+                    'jenis_kelamin',
+                    'nama_ayah',
+                    'nama_ibu',
+                ]), [
+                    'umur_bulan' => $anak->umur_bulan,
+                    'umur_format' => $anak->umur_format,
+                ]),
+            ] : [];
         }
 
         return response()->json(['success' => true, 'data' => $data]);

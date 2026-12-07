@@ -16,7 +16,7 @@ class Anak extends Model
 
     protected $fillable = [
         'nik_anak',
-        'nik_orang_tua',
+        'id_user',
         'id_posyandu',
         'nama_anak',
         'tgl_lahir',
@@ -42,8 +42,8 @@ class Anak extends Model
     {
         return $this->belongsTo(
             OrangTua::class,
-            'nik_orang_tua',
-            'nik_orang_tua'
+            'id_user',
+            'id_user'
         );
     }
 

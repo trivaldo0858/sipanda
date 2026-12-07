@@ -257,7 +257,11 @@ class ChatbotService
 
 
 
-    public function handleUserMessage(Percakapan $percakapan, string $message): array
+    public function handleUserMessage(
+        Percakapan $percakapan,
+        string $message,
+        ?string $attachmentRoute = null
+    ): array
     {
         $this->kb->ensureSeeded();
         $previousTopic = $this->getPreviousTopic($percakapan);
@@ -269,7 +273,14 @@ class ChatbotService
                 && $this->previousQuestionNeedsChild($percakapan)
             );
 
-        return DB::transaction(function () use ($percakapan, $message, $topic, $needsMedical, $needsChild) {
+        return DB::transaction(function () use (
+            $percakapan,
+            $message,
+            $topic,
+            $needsMedical,
+            $needsChild,
+            $attachmentRoute
+        ) {
             $percakapan->refresh();
             if (!$percakapan->judul && $topic) {
                 $percakapan->judul = $topic['label'];
@@ -301,7 +312,15 @@ class ChatbotService
                     'dibaca_orang_tua_at' => now(),
                 ]);
 
-                return $this->formatResponse($percakapan, $aiMsg, false, null, $aktif);
+                return $this->formatResponse(
+                    $percakapan,
+                    $aiMsg,
+                    false,
+                    null,
+                    $aktif,
+                    false,
+                    $attachmentRoute
+                );
             }
 
             if (!$topic) {
@@ -315,7 +334,15 @@ class ChatbotService
                 ]);
                 $this->updateSummary($percakapan, $message, $reply);
 
-                return $this->formatResponse($percakapan, $aiMsg, false, null, $aktif);
+                return $this->formatResponse(
+                    $percakapan,
+                    $aiMsg,
+                    false,
+                    null,
+                    $aktif,
+                    false,
+                    $attachmentRoute
+                );
             }
 
             $docs = $this->kb->search($message, $topic['key'], 3);
@@ -358,7 +385,15 @@ class ChatbotService
             $canContact = $bidan ? $this->scheduleService->isDalamJamPelayanan($bidan) : false;
             $nextSchedule = $bidan ? $this->scheduleService->formatJadwalBerikutnya($this->scheduleService->jadwalBerikutnya($bidan)) : null;
 
-            return $this->formatResponse($percakapan, $aiMsg, $canContact, $nextSchedule, $aktif, $needsMedical);
+            return $this->formatResponse(
+                $percakapan,
+                $aiMsg,
+                $canContact,
+                $nextSchedule,
+                $aktif,
+                $needsMedical,
+                $attachmentRoute
+            );
         });
     }
 
@@ -480,7 +515,15 @@ class ChatbotService
         $row->save();
     }
 
-    public function formatResponse(Percakapan $percakapan, PesanPercakapan $aiMsg, bool $canContact, ?string $nextSchedule, $konsultasiAktif = null, bool $offerContact = false): array
+    public function formatResponse(
+        Percakapan $percakapan,
+        PesanPercakapan $aiMsg,
+        bool $canContact,
+        ?string $nextSchedule,
+        $konsultasiAktif = null,
+        bool $offerContact = false,
+        ?string $attachmentRoute = null
+    ): array
     {
         $showContact = $offerContact || $canContact; // tombol aktif hanya saat jam pelayanan
         $buttonActive = $canContact && (!$konsultasiAktif || !in_array($konsultasiAktif->status, ['menunggu', 'sedang_dilayani'], true));
@@ -490,17 +533,21 @@ class ChatbotService
                 'id' => $percakapan->id,
                 'judul' => $percakapan->judul,
             ],
-            'message' => $this->serializeMessage($aiMsg),
+            'message' => $this->serializeMessage($aiMsg, $attachmentRoute),
             'contact_bidan' => [
                 'visible' => true,
                 'active' => $buttonActive,
                 'next_schedule' => $nextSchedule,
                 'has_active_consultation' => $konsultasiAktif && in_array($konsultasiAktif->status, ['menunggu', 'sedang_dilayani'], true),
+                'active_status' => $konsultasiAktif?->status,
             ],
         ];
     }
 
-    public function serializeMessage(PesanPercakapan $msg): array
+    public function serializeMessage(
+        PesanPercakapan $msg,
+        ?string $attachmentRoute = null
+    ): array
     {
         return [
             'id' => $msg->id,
@@ -513,7 +560,11 @@ class ChatbotService
                 'id' => $l->id,
                 'nama_asli' => $l->nama_asli,
                 'mime_type' => $l->mime_type,
-                'url' => route('chat.attachment', ['id' => $l->id], false),
+                'url' => route(
+                    $attachmentRoute ?: 'chat.attachment',
+                    ['id' => $l->id],
+                    false
+                ),
             ])->all() : [],
         ];
     }

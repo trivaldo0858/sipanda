@@ -25,10 +25,8 @@ class AnakController extends Controller
         $query = Anak::with(['orangTua', 'posyandu']);
 
         if ($user->isOrangTua()) {
-            // OrangTua hanya lihat anaknya sendiri
-            $query->where('nik_orang_tua', $user->orangTua->nik_orang_tua);
+            $query->where('id_user', $user->id_user);
         } elseif ($user->isPosyandu() || $user->isBidan()) {
-            // Filter by posyandu aktif
             if ($idPosyandu) {
                 $query->where('id_posyandu', $idPosyandu);
             }
@@ -45,11 +43,9 @@ class AnakController extends Controller
             $query->where('jenis_kelamin', $request->jenis_kelamin);
         }
 
-        $anak = $query->paginate(15);
-
         return response()->json([
             'success' => true,
-            'data' => $anak,
+            'data' => $query->paginate(15),
         ]);
     }
 
@@ -65,10 +61,7 @@ class AnakController extends Controller
             'tgl_lahir' => 'required|date',
             'jenis_kelamin' => 'required|in:L,P',
             'nama_ayah' => 'nullable|string|max:100',
-            // Data Orang Tua
-            'nik_orang_tua' => 'nullable|string|size:16',
             'nama_ibu' => 'required|string|max:100',
-            'no_telp_ibu' => 'nullable|string|max:20',
             'alamat' => 'nullable|string',
         ]);
 
@@ -76,67 +69,44 @@ class AnakController extends Controller
         $idPosyandu = $user->getPosyanduAktifId();
 
         $anak = DB::transaction(function () use ($request, $idPosyandu) {
+            $penggunaOrtu = Pengguna::create([
+                'username' => null,
+                'password' => null,
+                'role' => 'OrangTua',
+            ]);
 
-            // ── 1. Buat atau ambil data OrangTua ──────────────────────
-            $orangTua = OrangTua::firstOrNew(
-                ['nik_orang_tua' => $request->nik_orang_tua ?? ('NIK-' . time())]
-            );
+            $orangTua = OrangTua::create([
+                'id_user' => $penggunaOrtu->id_user,
+                'nama_ibu' => $request->nama_ibu,
+                'alamat' => $request->alamat,
+            ]);
 
-            // Jika OrangTua belum punya akun → buat akun otomatis
-            if (!$orangTua->exists || !$orangTua->id_user) {
-                // Buat akun Pengguna untuk OrangTua
-                // Kredensial: NIK Balita + Tanggal Lahir (dihandle di loginOrangTua)
-                // Akun ini tidak butuh username/password karena login pakai NIK+TglLahir
-                $penggunaOrtu = Pengguna::create([
-                    'username' => null,
-                    'password' => null,
-                    'role' => 'OrangTua',
-                ]);
-
-                $orangTua->fill([
-                    'id_user' => $penggunaOrtu->id_user,
-                    'nama_ibu' => $request->nama_ibu,
-                    'alamat' => $request->alamat,
-                ]);
-                $orangTua->save();
-            } else {
-                // Update data orang tua jika sudah ada
-                $orangTua->update([
-                    'nama_ibu' => $request->nama_ibu,
-                    'alamat' => $request->alamat ?? $orangTua->alamat,
-                ]);
-            }
-
-            // ── 2. Buat data Anak ─────────────────────────────────────
             $anak = Anak::create([
                 'nik_anak' => $request->nik_anak,
-                'nik_orang_tua' => $orangTua->nik_orang_tua,
+                'id_user' => $orangTua->id_user,
                 'id_posyandu' => $idPosyandu,
                 'nama_anak' => $request->nama_anak,
                 'tgl_lahir' => $request->tgl_lahir,
                 'jenis_kelamin' => $request->jenis_kelamin,
                 'nama_ayah' => $request->nama_ayah,
+                'nama_ibu' => $request->nama_ibu,
             ]);
 
-            // ── 3. Kirim notifikasi sambutan ke OrangTua ──────────────
-            if ($orangTua->id_user) {
-                Notifikasi::create([
-                    'id_user' => $orangTua->id_user,
-                    'nik_anak' => $anak->nik_anak,
-                    'pesan' => "Selamat! Data {$anak->nama_anak} telah terdaftar di Posyandu. "
-                        . "Anda dapat login menggunakan NIK Balita dan Tanggal Lahir.",
-                    'tgl_kirim' => now(),
-                    'status' => 'Belum Dibaca',
-                    'jenis_notif' => 'Umum',
-                ]);
-            }
+            Notifikasi::create([
+                'id_user' => $orangTua->id_user,
+                'nik_anak' => $anak->nik_anak,
+                'pesan' => "Selamat! Data {$anak->nama_anak} telah terdaftar di Posyandu. Anda dapat login menggunakan NIK anak dan tanggal lahir.",
+                'tgl_kirim' => now(),
+                'status' => 'Belum Dibaca',
+                'jenis_notif' => 'Umum',
+            ]);
 
             return $anak;
         });
 
         return response()->json([
             'success' => true,
-            'message' => 'Data balita berhasil didaftarkan. Akun Orang Tua otomatis aktif.',
+            'message' => 'Data anak berhasil didaftarkan. Akun Orang Tua otomatis aktif.',
             'data' => $anak->load(['orangTua', 'posyandu']),
         ], 201);
     }
@@ -147,6 +117,7 @@ class AnakController extends Controller
     public function show(Request $request, $nik)
     {
         $user = $request->user();
+
         $anak = Anak::with([
             'orangTua',
             'posyandu',
@@ -154,10 +125,9 @@ class AnakController extends Controller
             'imunisasi.jenisVaksin',
         ])->findOrFail($nik);
 
-        // OrangTua hanya bisa lihat anaknya sendiri
         if ($user->isOrangTua()) {
             abort_unless(
-                $anak->nik_orang_tua === $user->orangTua->nik_orang_tua,
+                (int) $anak->id_user === (int) $user->id_user,
                 403,
                 'Akses ditolak.'
             );
@@ -185,7 +155,6 @@ class AnakController extends Controller
             'jenis_kelamin' => 'sometimes|in:L,P',
             'nama_ayah' => 'nullable|string|max:100',
             'nama_ibu' => 'sometimes|string|max:100',
-            'no_telp_ibu' => 'nullable|string|max:20',
             'alamat' => 'nullable|string',
         ]);
 
@@ -195,15 +164,13 @@ class AnakController extends Controller
                 'tgl_lahir',
                 'jenis_kelamin',
                 'nama_ayah',
+                'nama_ibu',
             ]));
 
-            // Update data orang tua jika ada
-            if ($anak->orangTua && $request->hasAny(['nama_ibu', 'no_telp_ibu', 'alamat'])) {
-                $anak->orangTua->update(array_filter([
-                    'nama_ibu' => $request->nama_ibu,
-                    'no_telp' => $request->no_telp_ibu,
-                    'alamat' => $request->alamat,
-                ]));
+            if ($anak->orangTua && $request->hasAny(['nama_ibu', 'alamat'])) {
+                $anak->orangTua->update(
+                    $request->only(['nama_ibu', 'alamat'])
+                );
             }
         });
 
@@ -238,7 +205,7 @@ class AnakController extends Controller
 
         if ($user->isOrangTua()) {
             abort_unless(
-                $anak->nik_orang_tua === $user->orangTua->nik_orang_tua,
+                (int) $anak->id_user === (int) $user->id_user,
                 403,
                 'Akses ditolak.'
             );

@@ -5,8 +5,11 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Anak;
 use App\Models\Imunisasi;
+use App\Models\JadwalImunisasi;
 use App\Models\JadwalPosyandu;
 use App\Models\Pemeriksaan;
+use App\Services\PredictionService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -151,13 +154,15 @@ class DashboardController extends Controller
             ], 404);
         }
 
-        $anakList = $orangTua->anak()
+        $anakModels = $orangTua->anak()
             ->with([
                 'pemeriksaan' => fn($q) => $q
                     ->latest('tgl_periksa')
                     ->take(1),
             ])
-            ->get()
+            ->get();
+
+        $anakList = $anakModels
             ->map(fn($a) => [
                 'nik_anak' => $a->nik_anak,
                 'nama_anak' => $a->nama_anak,
@@ -170,26 +175,51 @@ class DashboardController extends Controller
                 'lingkar_terakhir' => $a->pemeriksaan->first()?->lingkar_kepala,
             ]);
 
-        // Jadwal via pemeriksaan anak — ambil id_posyandu dari pemeriksaan terakhir
-        $idPosyandu = null;
-        if ($orangTua->anak->isNotEmpty()) {
-            $pemeriksaanTerakhir = Pemeriksaan::whereIn(
-                'nik_anak',
-                $orangTua->anak->pluck('nik_anak')
-            )->latest('tgl_periksa')->first();
-            $idPosyandu = $pemeriksaanTerakhir?->id_posyandu;
-        }
+        $idPosyandu = $anakModels->first()?->id_posyandu;
+        $hariIni = Carbon::today();
+        $waktuSekarang = Carbon::now()->format('H:i:s');
 
         $jadwalTerdekat = $idPosyandu
             ? JadwalPosyandu::where('id_posyandu', $idPosyandu)
-                ->where('tgl_kegiatan', '>=', today())
+                ->where(function ($query) use ($hariIni, $waktuSekarang) {
+                    $query->whereDate(
+                        'tgl_kegiatan',
+                        '>',
+                        $hariIni->toDateString()
+                    )->orWhere(function ($query) use (
+                        $hariIni,
+                        $waktuSekarang
+                    ) {
+                        $query->whereDate(
+                            'tgl_kegiatan',
+                            $hariIni->toDateString()
+                        )->where(function ($query) use ($waktuSekarang) {
+                            $query->whereNull('waktu')
+                                ->orWhereTime('waktu', '>=', $waktuSekarang);
+                        });
+                    });
+                })
                 ->orderBy('tgl_kegiatan')
+                ->orderBy('waktu')
+                ->orderBy('id_jadwal')
                 ->first()
             : null;
 
         $notifBelumBaca = $user->notifikasi()
             ->where('status', 'Belum Dibaca')
             ->count();
+
+        $anakPrediksi = $anakModels->first();
+        $prediksiStunting = $anakPrediksi
+            ? app(PredictionService::class)->predictForAnak($anakPrediksi)
+            : [
+                'status' => 'unavailable',
+                'reason' => 'no_child',
+                'mode' => 'simulation',
+                'message' => 'Data anak belum tersedia.',
+            ];
+
+        $kalenderKegiatan = $this->kalenderKegiatanOrangTua($anakModels);
 
         return response()->json([
             'success' => true,
@@ -204,7 +234,131 @@ class DashboardController extends Controller
                     'agenda' => $jadwalTerdekat->agenda,
                 ] : null,
                 'notifikasi_unread' => $notifBelumBaca,
+                'prediksi_stunting' => $prediksiStunting,
+                'kalender_kegiatan' => $kalenderKegiatan,
             ],
         ]);
+    }
+
+    /**
+     * Jadwal kalender mengikuti Posyandu tempat anak Orang Tua terdaftar.
+     */
+    private function kalenderKegiatanOrangTua($anakModels): array
+    {
+        $idPosyandu = $anakModels
+            ->pluck('id_posyandu')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $kegiatanPosyandu = [];
+
+        if ($idPosyandu->isNotEmpty()) {
+            $kegiatanPosyandu = JadwalPosyandu::query()
+                ->whereIn('id_posyandu', $idPosyandu)
+                ->orderBy('tgl_kegiatan')
+                ->orderBy('waktu')
+                ->orderBy('id_jadwal')
+                ->get()
+                ->map(fn($jadwal) => [
+                    'tanggal' => $jadwal->tgl_kegiatan->format('Y-m-d'),
+                    'jenis' => 'Posyandu',
+                    'nama' => $jadwal->agenda ?: 'Kegiatan Posyandu',
+                    'waktu' => $jadwal->waktu
+                        ? substr((string) $jadwal->waktu, 0, 5)
+                        : null,
+                    'lokasi' => $jadwal->lokasi,
+                    'keterangan' => null,
+                ])
+                ->values()
+                ->all();
+        }
+
+        $anak = $anakModels->first();
+
+        if (! $anak) {
+            return $kegiatanPosyandu;
+        }
+
+        return array_merge(
+            $kegiatanPosyandu,
+            $this->kalenderImunisasiAnak($anak)
+        );
+    }
+
+    /**
+     * Target imunisasi memakai jadwal dan riwayat yang sama dengan website.
+     */
+    private function kalenderImunisasiAnak(Anak $anak): array
+    {
+        $hariIni = Carbon::today();
+        $jadwalAcuan = JadwalImunisasi::with('jenisVaksin')
+            ->orderByRaw(
+                'COALESCE(usia_hari, 0) + COALESCE(usia_bulan, 0) * 30'
+            )
+            ->get();
+        $riwayat = Imunisasi::where('nik_anak', $anak->nik_anak)->get();
+        $riwayatDenganDosis = $riwayat->filter(
+            fn($item) => $item->urutan_dosis !== null
+        );
+        $riwayatTanpaDosis = $riwayat->filter(
+            fn($item) => $item->urutan_dosis === null
+        );
+        $tanggalLahir = Carbon::parse($anak->tgl_lahir);
+
+        return $jadwalAcuan
+            ->map(function ($jadwal) use (
+                $anak,
+                $hariIni,
+                $tanggalLahir,
+                $riwayatDenganDosis,
+                $riwayatTanpaDosis
+            ) {
+                if ($jadwal->usia_hari !== null) {
+                    $tanggalJadwal = $tanggalLahir
+                        ->copy()
+                        ->addDays((int) $jadwal->usia_hari);
+                } elseif ($jadwal->usia_bulan !== null) {
+                    $tanggalJadwal = $tanggalLahir
+                        ->copy()
+                        ->addMonthsNoOverflow((int) $jadwal->usia_bulan);
+                } else {
+                    return null;
+                }
+
+                $dosis = (int) $jadwal->urutan_dosis;
+                $idVaksin = (int) $jadwal->id_vaksin;
+                $sudahDiberikan = $riwayatDenganDosis->contains(
+                    fn($riwayat) => (int) $riwayat->id_vaksin === $idVaksin
+                        && (int) $riwayat->urutan_dosis === $dosis
+                );
+                $perluVerifikasi = $riwayatTanpaDosis->contains(
+                    fn($riwayat) => (int) $riwayat->id_vaksin === $idVaksin
+                );
+
+                if ($sudahDiberikan) {
+                    $status = 'Sudah tercatat diberikan';
+                } elseif ($perluVerifikasi) {
+                    $status = 'Perlu verifikasi riwayat';
+                } elseif ($tanggalJadwal->lt($hariIni)) {
+                    $status = 'Perlu tindak lanjut';
+                } elseif ($tanggalJadwal->isSameDay($hariIni)) {
+                    $status = 'Target hari ini';
+                } else {
+                    $status = 'Belum jatuh tempo';
+                }
+
+                return [
+                    'tanggal' => $tanggalJadwal->toDateString(),
+                    'jenis' => 'Imunisasi',
+                    'nama' => 'Imunisasi '.($jadwal->jenisVaksin?->nama_vaksin ?? ''),
+                    'waktu' => null,
+                    'lokasi' => null,
+                    'keterangan' => 'Dosis '.$dosis.' · '.$status,
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 }

@@ -89,14 +89,19 @@ class AIProviderService
 
     public function isOutOfScope(string $message, ?string $topicKey): bool
     {
-        // Jika tidak cocok enam topik utama, dianggap di luar cakupan.
-        return $topicKey === null;
+        // Pemanggil utama mengirim topic_key dari ChatbotService. Untuk
+        // pemanggilan langsung (mis. job/integrasi), tetap kenali pertanyaan
+        // yang jelas berada dalam cakupan sebelum menolaknya.
+        return $topicKey === null && $this->inferTopicKey($message) === null;
     }
 
 
     public function routeAndChat(string $message, array $chatHistory, array $context = []): array
     {
-        $topicKey = $context['topic_key'] ?? null;
+        $topicKey = $context['topic_key'] ?? $this->inferTopicKey($message);
+        if ($topicKey !== null) {
+            $context['topic_key'] = $topicKey;
+        }
 
         if ($this->isOutOfScope($message, $topicKey)) {
             return $this->local->chat(
@@ -160,6 +165,39 @@ class AIProviderService
         $context['fallback_note'] = 'Jawaban ini diberikan dari basis pengetahuan lokal.';
 
         return $this->local->chat($messages, $context);
+    }
+
+    private function inferTopicKey(string $message): ?string
+    {
+        $m = mb_strtolower(trim($message));
+        $topics = [
+            'informasi_posyandu' => [
+                'posyandu', 'jadwal pelayanan', 'jam pelayanan',
+            ],
+            'pertumbuhan_perkembangan' => [
+                'pertumbuhan', 'perkembangan', 'berat badan',
+                'tinggi badan', 'lingkar kepala', 'pemeriksaan',
+            ],
+            'stunting' => ['stunting', 'gagal tumbuh'],
+            'imunisasi' => ['imunisasi', 'vaksin', 'vaksinasi'],
+            'gizi_mpasi' => [
+                'gizi', 'mpasi', 'nutrisi', 'asi', 'pola makan',
+            ],
+            'panduan_aplikasi' => [
+                'aplikasi', 'posyandu-in', 'dashboard', 'kata sandi',
+                'password', 'cara login',
+            ],
+        ];
+
+        foreach ($topics as $key => $keywords) {
+            foreach ($keywords as $keyword) {
+                if (str_contains($m, $keyword)) {
+                    return $key;
+                }
+            }
+        }
+
+        return null;
     }
 
 

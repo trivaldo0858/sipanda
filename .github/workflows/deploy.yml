@@ -1,3 +1,4 @@
+
 name: CI/CD Laravel Docker
 
 on:
@@ -10,7 +11,7 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  # ─── JOB 1: TESTING ───────────────────────────────────────
+  # JOB 1: TESTING
   test:
     name: Run Tests
     runs-on: ubuntu-latest
@@ -38,7 +39,7 @@ jobs:
         run: php artisan test
         continue-on-error: true
 
-  # ─── JOB 2: BUILD & PUSH IMAGE ────────────────────────────
+  # JOB 2: BUILD & PUSH IMAGE
   build-and-push:
     name: Build & Push Docker Image
     runs-on: ubuntu-latest
@@ -47,9 +48,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-
-    outputs:
-      image: ${{ steps.meta.outputs.tags }}
 
     steps:
       - name: Checkout code
@@ -63,7 +61,7 @@ jobs:
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ github.token }}
 
       - name: Extract metadata Docker
         id: meta
@@ -84,46 +82,54 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # ─── JOB 3: DEPLOY KE VPS ────────────────────────────────
+  # JOB 3: DEPLOY KE VPS
   deploy:
     name: Deploy ke VPS
     runs-on: ubuntu-latest
     needs: build-and-push
 
+    permissions:
+      contents: read
+      packages: read
+
     steps:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          GHCR_TOKEN: ${{ github.token }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
+          envs: GHCR_TOKEN
           script: |
             set -e
 
-            echo "🚀 Mulai deployment..."
+            echo "Mulai deployment Posyandu-In..."
 
-            # Login ke GHCR
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            cd ~/RPL2C-kelompok-2
 
-            # Masuk ke folder project yang benar
-            cd ~/RPL2C-kelompok-2 || exit 1
+            echo "Login ke GHCR..."
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-            # Pull image terbaru menggunakan compose agar semua service sinkron
-            docker compose pull
+            echo "Mengambil image aplikasi terbaru..."
+            docker compose -f docker-compose.prod.yml pull app
 
-            # Update container
-            docker compose up -d --remove-orphans
+            echo "Memperbarui container aplikasi..."
+            docker compose -f docker-compose.prod.yml up -d --no-deps app
 
-            echo "Menunggu container ready..."
-            # Tunggu 10 detik agar DB benar-benar siap
+            echo "Menunggu aplikasi siap..."
             sleep 10
 
-            # Jalankan migrasi database
-            docker compose exec -T app php artisan migrate --force --no-interaction
+            echo "Menjalankan migrasi database..."
+            docker compose -f docker-compose.prod.yml exec -T app php artisan migrate --force --no-interaction
 
-            # Bersihkan cache agar perubahan muncul di web
-            docker compose exec -T app php artisan config:clear
-            docker compose exec -T app php artisan view:clear
+            echo "Membersihkan cache..."
+            docker compose -f docker-compose.prod.yml exec -T app php artisan config:clear
+            docker compose -f docker-compose.prod.yml exec -T app php artisan view:clear
 
-            echo "Finaly Deployment selesai!"
+            echo "Status container:"
+            docker compose -f docker-compose.prod.yml ps
+
+            echo "Deployment Posyandu-In selesai!"
