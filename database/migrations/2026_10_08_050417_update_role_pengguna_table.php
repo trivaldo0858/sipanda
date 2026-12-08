@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -6,37 +7,47 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         $driver = Schema::getConnection()->getDriverName();
+
         if ($driver === 'sqlite') {
             return;
         }
 
+        // Tahap 1: Izinkan kedua role sementara.
         DB::statement("
             ALTER TABLE pengguna
-            MODIFY role ENUM('SuperAdmin', 'Bidan', 'Posyandu', 'OrangTua')
-            NOT NULL
+            MODIFY role ENUM(
+                'SuperAdmin',
+                'Bidan',
+                'Kader',
+                'Posyandu',
+                'OrangTua'
+            ) NOT NULL DEFAULT 'OrangTua'
+        ");
+
+        // Tahap 2: Konversi akun Kader menjadi Posyandu.
+        DB::table('pengguna')
+            ->where('role', 'Kader')
+            ->update(['role' => 'Posyandu']);
+
+        // Tahap 3: Hapus Kader dari enum.
+        DB::statement("
+            ALTER TABLE pengguna
+            MODIFY role ENUM(
+                'SuperAdmin',
+                'Bidan',
+                'Posyandu',
+                'OrangTua'
+            ) NOT NULL DEFAULT 'OrangTua'
         ");
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        $driver = Schema::getConnection()->getDriverName();
-        if ($driver === 'sqlite') {
-            return;
-        }
-
-        DB::statement("
-            ALTER TABLE pengguna
-            MODIFY role ENUM('SuperAdmin', 'Bidan', 'Kader', 'OrangTua')
-            NOT NULL
-        ");
+        throw new RuntimeException(
+            'Migration perubahan role tidak dapat di-rollback otomatis karena dapat mengubah role akun Posyandu.'
+        );
     }
 };
