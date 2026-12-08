@@ -86,11 +86,7 @@ document.addEventListener('DOMContentLoaded', function(){
     const sendUrl = @json(route('bidan.konsultasi.send', $konsultasi->id));
     const pollUrl = @json(route('bidan.konsultasi.messages', $konsultasi->id));
     let lastId = 0;
-    let messages = @json($messages->map(fn($m)=>[
-        'id'=>$m->id,'pengirim'=>$m->pengirim,'isi'=>$m->isi,'sumber'=>$m->sumber??[],'tipe_pesan'=>$m->tipe_pesan,
-        'created_at'=>optional($m->created_at)->toIso8601String(),
-        'lampiran'=>$m->lampiran->map(fn($l)=>['id'=>$l->id,'nama_asli'=>$l->nama_asli,'mime_type'=>$l->mime_type,'url'=>route('chat.attachment',['id'=>$l->id],false)])->values(),
-    ])->values());
+    let messages = @json($chatMessages);
     if(messages.length) lastId = messages[messages.length-1].id;
 
     function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}

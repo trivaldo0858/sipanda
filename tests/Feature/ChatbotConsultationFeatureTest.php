@@ -200,6 +200,37 @@ class ChatbotConsultationFeatureTest extends TestCase
         $this->assertFalse($geminiCalled, 'Gemini tidak boleh dipakai untuk pertanyaan data anak');
     }
 
+    public function test_general_follow_up_uses_relevant_conversation_history(): void
+    {
+        $b = $this->seedBase();
+        $geminiMessages = [];
+        $this->mockAi(function ($gemini) use (&$geminiMessages) {
+            $gemini->shouldReceive('chat')->twice()->andReturnUsing(function ($messages) use (&$geminiMessages) {
+                $geminiMessages[] = $messages;
+
+                return [
+                    'content' => count($geminiMessages) === 1
+                        ? 'Imunisasi membantu melindungi anak dari penyakit.'
+                        : 'Jumlah dosis mengikuti jenis vaksin dan jadwal imunisasi.',
+                    'provider' => 'gemini',
+                    'model' => 'g',
+                ];
+            });
+        });
+
+        $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.send'), ['message' => 'Apa manfaat imunisasi?'])
+            ->assertOk();
+        $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.send'), ['message' => 'Berapa dosisnya?'])
+            ->assertOk();
+
+        $followUpMessages = $geminiMessages[1];
+        $this->assertSame('Apa manfaat imunisasi?', $followUpMessages[0]['content']);
+        $this->assertSame('Imunisasi membantu melindungi anak dari penyakit.', $followUpMessages[1]['content']);
+        $this->assertSame('Berapa dosisnya?', $followUpMessages[2]['content']);
+    }
+
     public function test_fallback_lokal_ketika_ollama_tidak_tersedia_untuk_data_anak(): void
     {
         $b = $this->seedBase();
@@ -317,8 +348,17 @@ class ChatbotConsultationFeatureTest extends TestCase
         $this->assertEquals('menunggu', $k->status);
 
         $this->actingAs($b['userBidan']);
-        $this->post(route('bidan.konsultasi.accept', $k->id))->assertRedirect();
+        $this->get(route('bidan.konsultasi.index'))
+            ->assertOk()
+            ->assertSee('Budi')
+            ->assertSee('Terima Konsultasi');
+        $this->post(route('bidan.konsultasi.accept', $k->id))
+            ->assertRedirect(route('bidan.konsultasi.show', $k->id));
         $this->assertEquals('sedang_dilayani', $k->fresh()->status);
+        $this->get(route('bidan.konsultasi.show', $k->id))
+            ->assertOk()
+            ->assertSee('Konsultasi Live Chat')
+            ->assertSee('Bidan telah menerima konsultasi.');
     }
 
     public function test_tombol_hubungi_bidan_tidak_aktif_di_luar_jam_pelayanan(): void

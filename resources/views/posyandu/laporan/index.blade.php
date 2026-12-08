@@ -10,12 +10,8 @@
                     <i class="fa-solid fa-child-reaching" aria-hidden="true"></i>Data Anak Posyandu
                 </p>
                 <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">Laporan Posyandu</h1>
-                <p class="mt-1 max-w-2xl text-sm leading-6 text-[#64748B]">Ringkasan pemeriksaan, imunisasi, dan jadwal {{ $unitName }} untuk periode {{ $periodeAwal->format('d M Y') }}–{{ $periodeAkhir->format('d M Y') }}.</p>
             </div>
             <div class="report-actions flex flex-col gap-2 sm:flex-row sm:flex-wrap xl:justify-end">
-                <a href="{{ route('posyandu.laporan.export-excel', ['tanggal_mulai' => $periodeAwal->format('Y-m-d'), 'tanggal_akhir' => $periodeAkhir->format('Y-m-d')]) }}" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#155DFC] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#155DFC]/90 focus:outline-none focus:ring-2 focus:ring-[#155DFC] focus:ring-offset-2 sm:text-sm">
-                    <i class="fa-solid fa-file-excel" aria-hidden="true"></i>Unduh Excel
-                </a>
                 <button type="button" onclick="window.print()" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-bold text-[#64748B] transition hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#155DFC] focus:ring-offset-2 sm:text-sm">
                     <i class="fa-solid fa-print" aria-hidden="true"></i>Cetak Laporan
                 </button>

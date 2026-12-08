@@ -43,6 +43,20 @@ class KonsultasiController extends Controller
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $konsultasi->percakapan_id)
             ->orderBy('id')->get();
+        $chatMessages = $messages->map(fn ($message) => [
+            'id' => $message->id,
+            'pengirim' => $message->pengirim,
+            'isi' => $message->isi,
+            'sumber' => $message->sumber ?? [],
+            'tipe_pesan' => $message->tipe_pesan,
+            'created_at' => optional($message->created_at)->toIso8601String(),
+            'lampiran' => $message->lampiran->map(fn ($attachment) => [
+                'id' => $attachment->id,
+                'nama_asli' => $attachment->nama_asli,
+                'mime_type' => $attachment->mime_type,
+                'url' => route('chat.attachment', ['id' => $attachment->id], false),
+            ])->values()->all(),
+        ])->values()->all();
 
         // tandai dibaca bidan
         PesanPercakapan::where('percakapan_id', $konsultasi->percakapan_id)
@@ -56,7 +70,7 @@ class KonsultasiController extends Controller
         $riwayat = Pemeriksaan::where('nik_anak', $anak->nik_anak)
             ->orderByDesc('tgl_periksa')->orderByDesc('id_periksa')->get();
 
-        return view('bidan.konsultasi.show', compact('konsultasi', 'messages', 'anak', 'pemeriksaanTerakhir', 'prediksi', 'riwayat'));
+        return view('bidan.konsultasi.show', compact('konsultasi', 'chatMessages', 'anak', 'pemeriksaanTerakhir', 'prediksi', 'riwayat'));
     }
 
     public function accept(Request $request, int $id, ConsultationService $consultations)

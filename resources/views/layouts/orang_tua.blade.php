@@ -483,9 +483,11 @@
 
                 {{-- Perkembangan Anak --}}
                 <div class="relative group">
-                    <a href="{{ route('orang-tua.dashboard') }}#perkembangan-anak" class="flex items-center gap-4 rounded-2xl px-6 py-4
-                  text-slate-400 transition-all duration-300
-                  hover:bg-slate-50 hover:text-slate-600">
+                    @if (request()->routeIs('orang-tua.perkembangan'))
+                        <div class="sidebar-active-indicator"></div>
+                    @endif
+                    <a href="{{ route('orang-tua.perkembangan') }}"
+                        class="flex items-center gap-4 rounded-2xl px-6 py-4 transition-all duration-300 {{ request()->routeIs('orang-tua.perkembangan') ? 'active-link' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 14l4-4 4 4 6-7" />

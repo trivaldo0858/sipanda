@@ -25,7 +25,7 @@ class ImunisasiController extends Controller
         }
 
         if ($user->isOrangTua()) {
-            $nikList = $user->orangTua->anak->pluck('nik_anak');
+            $nikList = $user->orangTua?->anak()->pluck('nik_anak') ?? collect();
             $query->whereIn('nik_anak', $nikList);
         }
 

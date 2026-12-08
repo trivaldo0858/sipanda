@@ -10,9 +10,6 @@
                 <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">Dashboard</h1>
                 <p class="mt-1 text-sm text-[#64748B]">Pantau data anak dan tindak lanjut pemeriksaan di unit Anda.</p>
             </div>
-            <a href="{{ route('posyandu.anak.index') }}" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#155DFC] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#155DFC]/90 focus:outline-none focus:ring-2 focus:ring-[#155DFC] focus:ring-offset-2">
-                <i class="fa-solid fa-children" aria-hidden="true"></i>Kelola Data Anak
-            </a>
         </section>
 
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan anak terdaftar">

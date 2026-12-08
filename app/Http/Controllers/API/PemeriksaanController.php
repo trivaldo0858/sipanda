@@ -26,7 +26,7 @@ class PemeriksaanController extends Controller
 
         // Orang Tua hanya dapat melihat pemeriksaan anaknya.
         if ($user->isOrangTua()) {
-            $nikList = $user->orangTua->anak->pluck('nik_anak');
+            $nikList = $user->orangTua?->anak()->pluck('nik_anak') ?? collect();
             $query->whereIn('nik_anak', $nikList);
         }
 

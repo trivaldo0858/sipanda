@@ -147,29 +147,12 @@ class ChatbotService
             ];
         }
 
-        // Pertanyaan lanjutan mengikuti topik pertanyaan sebelumnya.
-        $followUpPatterns = [
-            'apa manfaatnya',
-            'apa akibatnya',
-            'bagaimana caranya',
-            'jelaskan lagi',
-            'jelaskan lebih lanjut',
-            'contohnya',
-            'lalu bagaimana',
-            'terus bagaimana',
-            'kalau begitu',
-            'hal tersebut',
-            'yang tadi',
-            'itu bagaimana',
-        ];
-
-        foreach ($followUpPatterns as $pattern) {
-            if (str_contains($m, $pattern) && $previousTopic) {
-                return [
-                    'key' => $previousTopic,
-                    'label' => KnowledgeBaseService::TOPICS[$previousTopic] ?? $previousTopic,
-                ];
-            }
+        // Pertanyaan lanjutan mengikuti topik sebelumnya jika tidak menyebut topik baru.
+        if ($previousTopic && $this->isFollowUpMessage($m)) {
+            return [
+                'key' => $previousTopic,
+                'label' => KnowledgeBaseService::TOPICS[$previousTopic] ?? $previousTopic,
+            ];
         }
 
         return null;

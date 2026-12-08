@@ -148,12 +148,10 @@ class AIProviderService
         // Pertanyaan edukasi umum menggunakan Gemini.
         if ($this->gemini->isAvailable()) {
             try {
-                return $this->gemini->chat(
-                    [
-                        ['role' => 'user', 'content' => $message],
-                    ],
-                    ['system' => $system]
-                );
+                $generalHistory = $this->safeGeneralHistory($chatHistory);
+                $generalHistory[] = ['role' => 'user', 'content' => $message];
+
+                return $this->gemini->chat($generalHistory, ['system' => $system]);
             } catch (\Throwable $e) {
                 Log::warning(
                     'Chatbot: Gemini gagal. Langsung menggunakan fallback lokal.',
@@ -165,6 +163,47 @@ class AIProviderService
         $context['fallback_note'] = 'Jawaban ini diberikan dari basis pengetahuan lokal.';
 
         return $this->local->chat($messages, $context);
+    }
+
+    private function safeGeneralHistory(array $history): array
+    {
+        $safeHistory = [];
+        $pendingUserMessage = null;
+
+        foreach ($history as $turn) {
+            $role = $turn['role'] ?? null;
+            $content = trim((string) ($turn['content'] ?? ''));
+
+            if ($content === '') {
+                continue;
+            }
+
+            if (
+                $role === 'assistant'
+                && str_starts_with($content, 'Ringkasan percakapan sebelumnya:')
+            ) {
+                continue;
+            }
+
+            if ($role === 'user') {
+                $pendingUserMessage = $content;
+
+                continue;
+            }
+
+            if ($role !== 'assistant' || $pendingUserMessage === null) {
+                continue;
+            }
+
+            if (! $this->needsChildData($pendingUserMessage)) {
+                $safeHistory[] = ['role' => 'user', 'content' => $pendingUserMessage];
+                $safeHistory[] = ['role' => 'assistant', 'content' => $content];
+            }
+
+            $pendingUserMessage = null;
+        }
+
+        return $safeHistory;
     }
 
     private function inferTopicKey(string $message): ?string
@@ -209,6 +248,7 @@ class AIProviderService
             'Tolak dengan sopan jika pertanyaan di luar topik tersebut. ' .
             'Jangan memberikan diagnosis medis atau resep pengobatan. ' .
             'Jika pertanyaan membutuhkan penilaian tenaga medis, sarankan untuk menghubungi Bidan. ' .
+            'Gunakan riwayat percakapan yang tersedia untuk memahami pertanyaan lanjutan dan rujukan seperti "itu". Jawab pertanyaan terbaru secara langsung, tetap pada konteks yang relevan, dan minta klarifikasi jika maksudnya belum jelas. ' .
             'Jangan mengarang sumber atau referensi.';
         if (!empty($context['child_summary'])) {
             $base .= "\n\nKonteks anak (gunakan hanya jika relevan, jangan sebut NIK):\n" . $context['child_summary'];

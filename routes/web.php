@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\Bidan\ImunisasiController as BidanImunisasiControll
 use App\Http\Controllers\Web\Bidan\KonsultasiController;
 use App\Http\Controllers\Web\Chat\OrangTuaChatController;
 use App\Http\Controllers\Web\OrangTua\DashboardController as OrangTuaDashboardController;
+use App\Http\Controllers\Web\OrangTua\PerkembanganController as OrangTuaPerkembanganController;
 use App\Http\Controllers\Web\OrangTua\ProfilController as OrangTuaProfilController;
 use App\Http\Controllers\Web\Posyandu\AnakController as PosyanduAnakController;
 use App\Http\Controllers\Web\Posyandu\AuthController as PosyanduAuthController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Web\Posyandu\PemeriksaanController as PosyanduPemeriksa
 use App\Http\Controllers\Web\SuperAdmin\AuthController;
 use App\Http\Controllers\Web\SuperAdmin\DashboardController;
 use App\Http\Controllers\Web\SuperAdmin\JadwalPelayananBidanController;
+use App\Http\Controllers\Web\SuperAdmin\LaporanController as SuperAdminLaporanController;
 use App\Http\Controllers\Web\SuperAdmin\PenggunaController;
 use App\Http\Controllers\Web\SuperAdmin\PosyanduController;
 use Illuminate\Http\Request;
@@ -140,6 +142,12 @@ Route::prefix('superadmin')
             Route::resource('/posyandu', PosyanduController::class);
 
             Route::resource('/pengguna', PenggunaController::class);
+
+            Route::get('/laporan', [SuperAdminLaporanController::class, 'index'])
+                ->name('laporan.index');
+
+            Route::get('/laporan/export-excel', [SuperAdminLaporanController::class, 'exportExcel'])
+                ->name('laporan.export-excel');
 
             // Jadwal Pelayanan Bidan
             Route::get('/jadwal-pelayanan', [
@@ -280,6 +288,11 @@ Route::get('/orang-tua/dashboard', [
     OrangTuaDashboardController::class,
     'index',
 ])->name('orang-tua.dashboard');
+
+Route::get('/orang-tua/perkembangan-anak', [
+    OrangTuaPerkembanganController::class,
+    'index',
+])->name('orang-tua.perkembangan');
 
 // Profil Anak
 Route::get('/orang-tua/profil-anak', [

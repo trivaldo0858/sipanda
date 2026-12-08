@@ -238,10 +238,9 @@ class AuthController extends Controller
                 'alamat' => $user->orangTua->alamat,
             ];
 
-            $anak = $user->orangTua->anak;
-
-            $data['anak_list'] = $anak ? [
-                array_merge($anak->only([
+            $data['anak_list'] = $user->orangTua->anak()
+                ->get()
+                ->map(fn (Anak $anak) => array_merge($anak->only([
                     'nik_anak',
                     'nama_anak',
                     'tgl_lahir',
@@ -251,8 +250,9 @@ class AuthController extends Controller
                 ]), [
                     'umur_bulan' => $anak->umur_bulan,
                     'umur_format' => $anak->umur_format,
-                ]),
-            ] : [];
+                ]))
+                ->values()
+                ->all();
         }
 
         return response()->json(['success' => true, 'data' => $data]);

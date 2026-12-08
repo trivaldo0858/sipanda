@@ -300,6 +300,23 @@
                     </a>
                 </div>
 
+                <!-- Laporan Global -->
+                <div class="relative group">
+                    @if(request()->routeIs('superadmin.laporan.*'))
+                        <div class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full"></div>
+                    @endif
+                    <a href="{{ route('superadmin.laporan.index') }}"
+                        class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 {{ request()->routeIs('superadmin.laporan.*') ? 'bg-[#EBF3FF] text-[#0A63D8]' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3" />
+                            <path d="M17 3h4v4" />
+                            <path d="m21 3-9 9" />
+                            <path d="M7 15v2M11 12v5M15 10v7" />
+                        </svg>
+                        <span class="nav-label font-bold text-sm">Laporan Global</span>
+                    </a>
+                </div>
+
             </nav>
 
             {{-- Logout Section --}}
