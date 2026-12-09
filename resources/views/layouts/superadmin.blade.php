@@ -12,33 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
 
-    {{-- Tailwind CSS CDN --}}
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    {{-- 2. Konfigurasi Tailwind untuk Font Global --}}
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        // Menetapkan Plus Jakarta Sans sebagai font default (sans)
-                        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        primary: '#155DFC',
-                        softbg: '#F4F6FB',
-                        line: '#E5E7EB',
-                    },
-                    boxShadow: {
-                        card: '0 10px 30px rgba(0,0,0,.04)',
-                    },
-                    borderRadius: {
-                        xl3: '24px',
-                    }
-                }
-            }
-        }
-    </script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     {{-- 3. CSS Global untuk Halus & Scrollbar --}}
     <style>
@@ -218,7 +192,7 @@
                     @if(request()->routeIs('superadmin.dashboard'))
                         <div
                             class="sidebar-active-indicator absolute -left-8 top-1/2
-                                                                        -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                                                                            -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
 
@@ -236,8 +210,9 @@
                 <!-- Posyandu -->
                 <div class="relative group">
                     @if(request()->routeIs('superadmin.posyandu.*'))
-                        <div class="sidebar-active-indicator absolute -left-8 top-1/2
-                                                                    -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                        <div
+                            class="sidebar-active-indicator absolute -left-8 top-1/2
+                                                                        -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
                     <a href="{{ route('superadmin.posyandu.index') }}"
@@ -267,7 +242,7 @@
                 <div class="relative group">
                     @if(request()->routeIs('superadmin.pengguna.*'))
                         <div class="sidebar-active-indicator absolute -left-8 top-1/2
-                                                                -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                                                                    -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
 
@@ -287,11 +262,14 @@
                 <!-- Jadwal Pelayanan Bidan -->
                 <div class="relative group">
                     @if(request()->routeIs('superadmin.jadwal-pelayanan.*'))
-                        <div class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full"></div>
+                        <div
+                            class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                        </div>
                     @endif
                     <a href="{{ route('superadmin.jadwal-pelayanan.index') }}"
                         class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 {{ request()->routeIs('superadmin.jadwal-pelayanan.*') ? 'bg-[#EBF3FF] text-[#0A63D8]' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="3" y="4" width="18" height="18" rx="2" />
                             <path d="M16 2v4M8 2v4M3 10h18" />
                             <path d="M12 14h4" />
@@ -303,11 +281,15 @@
                 <!-- Laporan Global -->
                 <div class="relative group">
                     @if(request()->routeIs('superadmin.laporan.*'))
-                        <div class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full"></div>
+                        <div
+                            class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                        </div>
                     @endif
                     <a href="{{ route('superadmin.laporan.index') }}"
                         class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 {{ request()->routeIs('superadmin.laporan.*') ? 'bg-[#EBF3FF] text-[#0A63D8]' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
                             <path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3" />
                             <path d="M17 3h4v4" />
                             <path d="m21 3-9 9" />
