@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Schema;
 
 class OrangTua extends Model
 {
@@ -18,6 +17,7 @@ class OrangTua extends Model
     protected $fillable = [
         'id_user',
         'nama_ibu',
+        'nama_ayah',
         'alamat',
     ];
 
@@ -32,18 +32,10 @@ class OrangTua extends Model
 
     public function anak()
     {
-        if (Schema::hasColumn('anak', 'id_user')) {
-            return $this->hasMany(
-                Anak::class,
-                'id_user',
-                'id_user'
-            );
-        }
-
-        return $this->hasMany(
+        return $this->hasOne(
             Anak::class,
-            'nik_orang_tua',
-            'nik_orang_tua'
+            'id_user',
+            'id_user'
         );
     }
 }

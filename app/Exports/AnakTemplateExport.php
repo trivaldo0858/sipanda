@@ -18,6 +18,7 @@ class AnakTemplateExport implements FromArray, ShouldAutoSize, WithColumnFormatt
             'jenis_kelamin',
             'nama_ayah',
             'nama_ibu',
+            'alamat',
             'tgl_periksa',
             'berat_badan',
             'tinggi_badan',
@@ -28,19 +29,22 @@ class AnakTemplateExport implements FromArray, ShouldAutoSize, WithColumnFormatt
 
     public function array(): array
     {
-        return [[
-            '3201010101010001',
-            'Contoh Nama Anak',
-            '2024-01-15',
-            'L',
-            'Contoh Nama Ayah',
-            'Contoh Nama Ibu',
-            today()->format('Y-m-d'),
-            8.5,
-            70.0,
-            45.0,
-            'Contoh catatan pemeriksaan',
-        ]];
+        return [
+            [
+                '3201010101010001',
+                'Contoh Nama Anak',
+                '2024-01-15',
+                'L',
+                'Contoh Nama Ayah',
+                'Contoh Nama Ibu',
+                'Contoh Alamat Lengkap',
+                today()->format('Y-m-d'),
+                8.5,
+                70.0,
+                45.0,
+                'Contoh catatan pemeriksaan',
+            ]
+        ];
     }
 
     public function columnFormats(): array
@@ -49,7 +53,7 @@ class AnakTemplateExport implements FromArray, ShouldAutoSize, WithColumnFormatt
             'A' => '@',
             'C' => '@',
             'D' => '@',
-            'G' => '@',
+            'H' => '@',
         ];
     }
 }

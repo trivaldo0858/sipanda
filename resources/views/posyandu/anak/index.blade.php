@@ -89,7 +89,7 @@
                                     <span class="mt-0.5 block text-xs text-[#64748B]">{{ $item->umur_format }}</span>
                                 </td>
                                 <td class="px-4 py-4 text-[#0F172A]">{{ $item->jenis_kelamin_label }}</td>
-                                <td class="px-4 py-4 text-[#0F172A]">{{ $item->nama_ibu ?: 'Belum tersedia' }}</td>
+                                <td class="px-4 py-4 text-[#0F172A]">{{ $item->orangTua?->nama_ibu ?: 'Belum tersedia' }}</td>
                                 <td class="px-4 py-4 text-center">
                                     <div class="flex items-center justify-center gap-2">
                                         <a href="{{ route('posyandu.anak.show', $item->nik_anak) }}" title="Detail" aria-label="Detail {{ $item->nama_anak }}" class="flex w-9 h-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition hover:bg-blue-100">

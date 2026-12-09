@@ -272,10 +272,6 @@ Route::prefix('posyandu')
                 'store',
             ])->name('jadwal.store');
 
-            Route::post('/jadwal/hubungkan-akun', [
-                PosyanduJadwalController::class,
-                'linkCurrentUser',
-            ])->name('jadwal.link-current-user');
         });
     });
 

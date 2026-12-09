@@ -15,8 +15,8 @@
 @push('styles')
     <style>
         /* =========================================
-           PROFIL ANAK
-        ========================================= */
+                   PROFIL ANAK
+                ========================================= */
 
         .profil-page {
             display: flex;
@@ -51,8 +51,8 @@
         }
 
         /* =========================================
-           SECTION HEADING DI LUAR KARTU
-        ========================================= */
+                   SECTION HEADING DI LUAR KARTU
+                ========================================= */
 
         .profil-section {
             display: flex;
@@ -91,8 +91,8 @@
         }
 
         /* =========================================
-           KARTU
-        ========================================= */
+                   KARTU
+                ========================================= */
 
         .profil-card {
             width: 100%;
@@ -109,8 +109,8 @@
         }
 
         /* =========================================
-           IDENTITAS ANAK DAN FOTO
-        ========================================= */
+                   IDENTITAS ANAK DAN FOTO
+                ========================================= */
 
         .identity-grid {
             display: flex;
@@ -231,8 +231,8 @@
         }
 
         /* =========================================
-           INFORMASI ANAK DAN ORANG TUA
-        ========================================= */
+                   INFORMASI ANAK DAN ORANG TUA
+                ========================================= */
 
         .info-grid {
             display: grid;
@@ -265,8 +265,8 @@
         }
 
         /* =========================================
-           INFORMASI POSYANDU
-        ========================================= */
+                   INFORMASI POSYANDU
+                ========================================= */
 
         .posyandu-details {
             display: flex;
@@ -298,8 +298,8 @@
         }
 
         /* =========================================
-           PESAN FOTO (Berhasil/Gagal)
-        ========================================= */
+                   PESAN FOTO (Berhasil/Gagal)
+                ========================================= */
 
         .photo-message {
             margin: 0.5rem 0 0;
@@ -335,8 +335,8 @@
         }
 
         /* =========================================
-           RESPONSIVE
-        ========================================= */
+                   RESPONSIVE
+                ========================================= */
 
         @media (max-width: 767px) {
             .profil-page {
@@ -436,11 +436,9 @@
 
         {{-- Notifikasi server (flash dari penyimpanan/penghapusan foto) --}}
         @if (session('success'))
-            <div class="photo-message photo-message--flash is-success"
-                role="alert">{{ session('success') }}</div>
+            <div class="photo-message photo-message--flash is-success" role="alert">{{ session('success') }}</div>
         @elseif (session('error'))
-            <div class="photo-message photo-message--flash is-error"
-                role="alert">{{ session('error') }}</div>
+            <div class="photo-message photo-message--flash is-error" role="alert">{{ session('error') }}</div>
         @endif
 
         {{-- Header Halaman --}}
@@ -473,11 +471,9 @@
                 <div class="identity-grid">
 
                     <div class="avatar-frame">
-                        <div id="profileAvatar"
-                            class="avatar-circle {{ $fotoUrl ? 'has-preview' : '' }}">
+                        <div id="profileAvatar" class="avatar-circle {{ $fotoUrl ? 'has-preview' : '' }}">
                             @if ($fotoUrl)
-                                <img id="profileAvatarImg" src="{{ $fotoUrl }}"
-                                    alt="Foto profil anak">
+                                <img id="profileAvatarImg" src="{{ $fotoUrl }}" alt="Foto profil anak">
                             @else
                                 <span id="avatarInitial">{{ $inisialAnak }}</span>
                             @endif
@@ -514,8 +510,7 @@
                         </button>
                     </div>
 
-                    <div id="profilPhotoMessage" class="photo-message" hidden
-                        aria-live="polite"></div>
+                    <div id="profilPhotoMessage" class="photo-message" hidden aria-live="polite"></div>
 
                     <p class="profile-note">
                         Format JPG atau PNG. Ukuran maksimal 2 MB.
@@ -606,12 +601,12 @@
 
                     <div class="info-item">
                         <span class="label">Nama Ayah</span>
-                        <span class="value">{{ $anak->nama_ayah ?: '–' }}</span>
+                        <span class="value">{{ $anak->orangTua?->nama_ayah ?: '–' }}</span>
                     </div>
 
                     <div class="info-item">
                         <span class="label">Nama Ibu</span>
-                        <span class="value">{{ $anak->nama_ibu ?: '–' }}</span>
+                        <span class="value">{{ $anak->orangTua?->nama_ibu ?: '–' }}</span>
                     </div>
 
                 </div>
@@ -892,7 +887,7 @@
 
                             showMessage(
                                 firstError || data.message ||
-                                    'Gagal menyimpan foto. Silakan coba lagi.',
+                                'Gagal menyimpan foto. Silakan coba lagi.',
                                 'error'
                             );
                             return;

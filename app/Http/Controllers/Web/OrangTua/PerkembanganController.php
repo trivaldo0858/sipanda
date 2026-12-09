@@ -20,7 +20,7 @@ class PerkembanganController extends Controller
     {
         $nikSession = $request->session()->get('orang_tua_nik_anak');
 
-        if (! $nikSession) {
+        if (!$nikSession) {
             return redirect()->route('login')->withErrors([
                 'login' => 'Silakan login terlebih dahulu.',
             ]);
@@ -30,7 +30,7 @@ class PerkembanganController extends Controller
             ->where('nik_anak', $nikSession)
             ->first();
 
-        if (! $anakLogin) {
+        if (!$anakLogin) {
             $request->session()->forget('orang_tua_nik_anak');
 
             return redirect()->route('login')->withErrors([
@@ -39,24 +39,8 @@ class PerkembanganController extends Controller
         }
 
         $anakLogin->load('posyandu');
-        $idUserOrangTua = $anakLogin->getAttribute('id_user');
-        $nikOrangTua = $anakLogin->getAttribute('nik_orang_tua');
 
-        if ($idUserOrangTua !== null) {
-            $anakList = Anak::query()
-                ->with('posyandu')
-                ->where('id_user', $idUserOrangTua)
-                ->orderBy('nama_anak')
-                ->get();
-        } elseif ($nikOrangTua !== null) {
-            $anakList = Anak::query()
-                ->with('posyandu')
-                ->where('nik_orang_tua', $nikOrangTua)
-                ->orderBy('nama_anak')
-                ->get();
-        } else {
-            $anakList = collect([$anakLogin]);
-        }
+        $anakList = collect([$anakLogin]);
 
         $selectedNik = $request->validate([
             'nik_anak' => ['sometimes', 'string', 'max:32'],
@@ -118,7 +102,7 @@ class PerkembanganController extends Controller
             'lingkarKepala' => $chartRows->pluck('lingkarKepala')->all(),
         ];
         $usiaPemeriksaan = $riwayatAsc->mapWithKeys(function (Pemeriksaan $pemeriksaan) use ($anak) {
-            if (! $anak->tgl_lahir || ! $pemeriksaan->tgl_periksa) {
+            if (!$anak->tgl_lahir || !$pemeriksaan->tgl_periksa) {
                 return [$pemeriksaan->id_periksa => null];
             }
 
@@ -137,7 +121,7 @@ class PerkembanganController extends Controller
             ->get();
         $imunisasiTerjadwal = $this->jadwalImunisasi($anak, $imunisasiTercatat);
         $riwayatImunisasi = $imunisasiTercatat
-            ->map(fn (Imunisasi $imunisasi) => [
+            ->map(fn(Imunisasi $imunisasi) => [
                 'nama_vaksin' => $imunisasi->jenisVaksin?->nama_vaksin ?? 'Jenis vaksin tidak tersedia',
                 'tanggal' => $imunisasi->tgl_pemberian,
                 'dosis' => $imunisasi->urutan_dosis,
@@ -147,7 +131,7 @@ class PerkembanganController extends Controller
                     ?: ($anak->posyandu?->nama_posyandu ?? 'Keterangan petugas tidak tersedia'),
             ])
             ->concat($imunisasiTerjadwal)
-            ->sortBy(fn (array $item) => $item['tanggal']?->timestamp ?? PHP_INT_MAX)
+            ->sortBy(fn(array $item) => $item['tanggal']?->timestamp ?? PHP_INT_MAX)
             ->values();
 
         return view('orang_tua.perkembangan.index', compact(
@@ -184,14 +168,14 @@ class PerkembanganController extends Controller
                         ($indicators[$key]['tersedia'] ?? false) === true
                         && is_string($indicators[$key]['kategori'] ?? null)
                     ) {
-                        $status[] = $label.': '.$indicators[$key]['kategori'];
+                        $status[] = $label . ': ' . $indicators[$key]['kategori'];
                     }
                 }
 
                 $statuses[$item->id_periksa] = $status
                     ? implode(' · ', $status)
                     : 'Belum tersedia';
-            } catch (InvalidArgumentException|RuntimeException $exception) {
+            } catch (InvalidArgumentException | RuntimeException $exception) {
                 report($exception);
                 $statuses[$item->id_periksa] = 'Belum tersedia';
             }
@@ -206,13 +190,13 @@ class PerkembanganController extends Controller
             ? Carbon::parse($anak->tgl_lahir)
             : null;
 
-        if (! $tanggalLahir) {
+        if (!$tanggalLahir) {
             return collect();
         }
 
         $dosisTercatat = $imunisasiTercatat
-            ->filter(fn (Imunisasi $item) => $item->urutan_dosis !== null)
-            ->map(fn (Imunisasi $item) => $item->id_vaksin.':'.$item->urutan_dosis)
+            ->filter(fn(Imunisasi $item) => $item->urutan_dosis !== null)
+            ->map(fn(Imunisasi $item) => $item->id_vaksin . ':' . $item->urutan_dosis)
             ->flip();
         $hariIni = Carbon::today();
 
@@ -229,7 +213,7 @@ class PerkembanganController extends Controller
                     return null;
                 }
 
-                $doseKey = $jadwal->id_vaksin.':'.$jadwal->urutan_dosis;
+                $doseKey = $jadwal->id_vaksin . ':' . $jadwal->urutan_dosis;
                 if ($dosisTercatat->has($doseKey)) {
                     return null;
                 }

@@ -70,7 +70,8 @@
                     <div>
                         <p class="text-sm text-slate-500">Total Anak</p>
                         <p class="mt-1 text-2xl font-bold text-slate-800">
-                            {{ $posyandu->anak_count ?? $posyandu->total_balita ?? 0 }}</p>
+                            {{ $posyandu->anak_count ?? $posyandu->total_balita ?? 0 }}
+                        </p>
                         <p class="text-xs text-slate-400">Anak terdaftar</p>
                     </div>
                 </div>
@@ -150,8 +151,9 @@
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
                 <h2 class="text-base font-bold text-slate-800 sm:text-lg">Akun Akses Posyandu</h2>
-                <p class="mt-1 text-sm text-slate-500">Informasi akun yang digunakan untuk mengakses sistem sebagai Kader
-                    Posyandu.</p>
+                <p class="mt-1 text-sm text-slate-500">
+                    Informasi akun yang digunakan untuk mengakses sistem sebagai petugas Posyandu.
+                </p>
             </div>
 
             <div class="p-5 sm:p-6">
@@ -212,12 +214,14 @@
                     <div class="rounded-xl bg-slate-50 p-4">
                         <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Latitude</p>
                         <p class="mt-1.5 break-all font-mono text-sm font-semibold text-slate-700">
-                            {{ $posyandu->latitude ?? '-' }}</p>
+                            {{ $posyandu->latitude ?? '-' }}
+                        </p>
                     </div>
                     <div class="rounded-xl bg-slate-50 p-4">
                         <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Longitude</p>
                         <p class="mt-1.5 break-all font-mono text-sm font-semibold text-slate-700">
-                            {{ $posyandu->longitude ?? '-' }}</p>
+                            {{ $posyandu->longitude ?? '-' }}
+                        </p>
                     </div>
                 </div>
 
@@ -263,10 +267,10 @@
 
             if (latitude === null || longitude === null || latitude === '' || longitude === '') {
                 mapElement.innerHTML = `
-                    <div class="flex h-full items-center justify-center bg-slate-50 px-4 text-center">
-                        <p class="text-sm text-slate-400">Koordinat lokasi belum tersedia.</p>
-                    </div>
-                `;
+                        <div class="flex h-full items-center justify-center bg-slate-50 px-4 text-center">
+                            <p class="text-sm text-slate-400">Koordinat lokasi belum tersedia.</p>
+                        </div>
+                    `;
                 return;
             }
 
@@ -275,10 +279,10 @@
 
             if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
                 mapElement.innerHTML = `
-                    <div class="flex h-full items-center justify-center bg-slate-50 px-4 text-center">
-                        <p class="text-sm text-slate-400">Koordinat lokasi tidak valid.</p>
-                    </div>
-                `;
+                        <div class="flex h-full items-center justify-center bg-slate-50 px-4 text-center">
+                            <p class="text-sm text-slate-400">Koordinat lokasi tidak valid.</p>
+                        </div>
+                    `;
                 return;
             }
 
@@ -291,24 +295,24 @@
             const markerIcon = L.divIcon({
                 className: 'detail-marker',
                 html: `
-                    <div style="
-                        width: 38px;
-                        height: 38px;
-                        background: #155DFC;
-                        border: 3px solid white;
-                        border-radius: 50%;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        box-shadow: 0 0 0 8px rgba(21, 93, 252, 0.15);
-                    ">
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
-                            stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path>
-                            <circle cx="12" cy="10" r="2.5"></circle>
-                        </svg>
-                    </div>
-                `,
+                        <div style="
+                            width: 38px;
+                            height: 38px;
+                            background: #155DFC;
+                            border: 3px solid white;
+                            border-radius: 50%;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            box-shadow: 0 0 0 8px rgba(21, 93, 252, 0.15);
+                        ">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
+                                stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+                                <circle cx="12" cy="10" r="2.5"></circle>
+                            </svg>
+                        </div>
+                    `,
                 iconSize: [38, 38],
                 iconAnchor: [19, 19]
             });

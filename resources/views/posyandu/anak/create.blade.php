@@ -93,7 +93,7 @@
             <div class="border-t border-slate-100 pt-5">
                 <h2 class="font-bold text-slate-800">Data Orang Tua</h2>
                 <p class="mt-1 text-sm text-slate-500">
-                    Data ibu ditautkan ke data orang tua anak.
+                    Data orang tua digunakan untuk membuat akun Orang Tua secara otomatis.
                 </p>
             </div>
 
@@ -108,13 +108,19 @@
 
             <div class="space-y-2">
                 <label for="nama_ayah" class="block font-semibold text-slate-700">
-                    Nama Ayah <span class="font-normal text-slate-400">(Opsional)</span>
+                    Nama Ayah
                 </label>
                 <input id="nama_ayah" name="nama_ayah" type="text" maxlength="100" value="{{ old('nama_ayah') }}"
                     placeholder="Nama lengkap ayah"
                     class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100">
             </div>
-
+            <div class="space-y-2">
+                <label for="alamat" class="block font-semibold text-slate-700">
+                    Alamat
+                </label>
+                <textarea id="alamat" name="alamat" rows="3" placeholder="Masukkan alamat lengkap"
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100">{{ old('alamat') }}</textarea>
+            </div>
             <div class="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
                 <a href="{{ route('posyandu.anak.index') }}"
                     class="rounded-xl border border-slate-300 px-5 py-2.5 font-semibold text-slate-600 transition hover:bg-slate-50">

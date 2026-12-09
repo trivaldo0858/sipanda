@@ -60,9 +60,9 @@ class AnakController extends Controller
             'nama_anak' => 'required|string|max:100',
             'tgl_lahir' => 'required|date',
             'jenis_kelamin' => 'required|in:L,P',
-            'nama_ayah' => 'nullable|string|max:100',
+            'nama_ayah' => 'required|string|max:100',
             'nama_ibu' => 'required|string|max:100',
-            'alamat' => 'nullable|string',
+            'alamat' => 'required|string|max:255',
         ]);
 
         $user = $request->user();
@@ -78,6 +78,7 @@ class AnakController extends Controller
             $orangTua = OrangTua::create([
                 'id_user' => $penggunaOrtu->id_user,
                 'nama_ibu' => $request->nama_ibu,
+                'nama_ayah' => $request->nama_ayah,
                 'alamat' => $request->alamat,
             ]);
 
@@ -88,8 +89,6 @@ class AnakController extends Controller
                 'nama_anak' => $request->nama_anak,
                 'tgl_lahir' => $request->tgl_lahir,
                 'jenis_kelamin' => $request->jenis_kelamin,
-                'nama_ayah' => $request->nama_ayah,
-                'nama_ibu' => $request->nama_ibu,
             ]);
 
             Notifikasi::create([
@@ -153,9 +152,9 @@ class AnakController extends Controller
             'nama_anak' => 'sometimes|string|max:100',
             'tgl_lahir' => 'sometimes|date',
             'jenis_kelamin' => 'sometimes|in:L,P',
-            'nama_ayah' => 'nullable|string|max:100',
-            'nama_ibu' => 'sometimes|string|max:100',
-            'alamat' => 'nullable|string',
+            'nama_ayah' => 'sometimes|required|string|max:100',
+            'nama_ibu' => 'sometimes|required|string|max:100',
+            'alamat' => 'sometimes|required|string|max:255',
         ]);
 
         DB::transaction(function () use ($request, $anak) {
@@ -163,14 +162,20 @@ class AnakController extends Controller
                 'nama_anak',
                 'tgl_lahir',
                 'jenis_kelamin',
-                'nama_ayah',
-                'nama_ibu',
             ]));
 
-            if ($anak->orangTua && $request->hasAny(['nama_ibu', 'alamat'])) {
-                $anak->orangTua->update(
-                    $request->only(['nama_ibu', 'alamat'])
-                );
+            if (
+                $anak->orangTua && $request->hasAny([
+                    'nama_ibu',
+                    'nama_ayah',
+                    'alamat',
+                ])
+            ) {
+                $anak->orangTua->update($request->only([
+                    'nama_ibu',
+                    'nama_ayah',
+                    'alamat',
+                ]));
             }
         });
 

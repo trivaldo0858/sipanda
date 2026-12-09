@@ -159,8 +159,8 @@ class AuthController extends Controller
                     'nama_anak' => $anak->nama_anak,
                     'tgl_lahir' => $anak->tgl_lahir->format('Y-m-d'),
                     'jenis_kelamin' => $anak->jenis_kelamin,
-                    'nama_ayah' => $anak->nama_ayah,
-                    'nama_ibu' => $anak->nama_ibu,
+                    'nama_ayah' => $orangTua->nama_ayah,
+                    'nama_ibu' => $orangTua->nama_ibu,
                     'umur_bulan' => $anak->umur_bulan,
                     'umur_format' => $anak->umur_format,
                 ],
@@ -235,18 +235,17 @@ class AuthController extends Controller
         if ($user->isOrangTua() && $user->orangTua) {
             $data['profil'] = [
                 'nama_ibu' => $user->orangTua->nama_ibu,
+                'nama_ayah' => $user->orangTua->nama_ayah,
                 'alamat' => $user->orangTua->alamat,
             ];
 
             $data['anak_list'] = $user->orangTua->anak()
                 ->get()
-                ->map(fn (Anak $anak) => array_merge($anak->only([
+                ->map(fn(Anak $anak) => array_merge($anak->only([
                     'nik_anak',
                     'nama_anak',
                     'tgl_lahir',
                     'jenis_kelamin',
-                    'nama_ayah',
-                    'nama_ibu',
                 ]), [
                     'umur_bulan' => $anak->umur_bulan,
                     'umur_format' => $anak->umur_format,

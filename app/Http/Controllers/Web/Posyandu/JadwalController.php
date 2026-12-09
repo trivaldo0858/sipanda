@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Bidan;
 use App\Models\Imunisasi;
 use App\Models\JadwalPosyandu;
-use App\Models\Kader;
 use App\Models\Notifikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -63,7 +62,7 @@ class JadwalController extends Controller
         $selectedSchedules = $schedulesByDate->get($selectedDate->toDateString(), collect());
         $selectedImunisasi = Imunisasi::with(['anak', 'jenisVaksin'])
             ->whereDate('tgl_pemberian', $selectedDate->toDateString())
-            ->whereHas('anak', fn ($query) => $query->where('id_posyandu', $idPosyandu))
+            ->whereHas('anak', fn($query) => $query->where('id_posyandu', $idPosyandu))
             ->orderBy('id_imunisasi')
             ->get();
         $editingSchedule = null;
@@ -98,10 +97,6 @@ class JadwalController extends Controller
             ->where('status', 'Belum Dibaca')
             ->count();
 
-        $staffQuery = Kader::query()
-            ->join('pengguna', 'pengguna.id_user', '=', 'kader.id_user')
-            ->where('pengguna.id_posyandu', $idPosyandu);
-        $kader = (clone $staffQuery)->orderBy('kader.nama_kader')->get(['kader.id_kader', 'kader.nama_kader']);
         $bidan = Bidan::where('id_posyandu', $idPosyandu)->orderBy('nama_bidan')->get(['nip', 'nama_bidan']);
         $unit = $user->posyandu;
 
@@ -115,7 +110,6 @@ class JadwalController extends Controller
             'editingSchedule',
             'upcomingSchedules',
             'unreadNotifications',
-            'kader',
             'bidan',
             'unit'
         ));
@@ -137,13 +131,8 @@ class JadwalController extends Controller
             ],
         ]);
 
-        $kader = Kader::firstOrCreate(
-            ['id_user' => $user->id_user],
-            ['nama_kader' => $user->username]
-        );
 
         $scheduleData = [
-            'id_kader' => $kader->id_kader,
             'tgl_kegiatan' => $validated['tgl_kegiatan'],
             'lokasi' => $validated['lokasi'],
             'agenda' => $validated['agenda'] ?? null,
@@ -166,22 +155,5 @@ class JadwalController extends Controller
             ->with('success', !empty($validated['id_jadwal'])
                 ? 'Jadwal Posyandu berhasil diperbarui.'
                 : 'Jadwal Posyandu berhasil ditambahkan.');
-    }
-
-    public function linkCurrentUser()
-    {
-        $user = Auth::user();
-        abort_unless($user->id_posyandu, 403, 'Akun belum terhubung dengan Posyandu.');
-
-        $kader = Kader::firstOrCreate(
-            ['id_user' => $user->id_user],
-            ['nama_kader' => $user->username]
-        );
-
-        return redirect()
-            ->route('posyandu.jadwal.index')
-            ->with('success', $kader->wasRecentlyCreated
-                ? 'Akun Anda berhasil dihubungkan sebagai kader penanggung jawab.'
-                : 'Profil kader untuk akun Anda sudah terhubung.');
     }
 }

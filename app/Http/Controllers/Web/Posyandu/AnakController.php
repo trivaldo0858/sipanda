@@ -16,6 +16,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use App\Models\OrangTua;
+use App\Models\Pengguna;
 
 class AnakController extends Controller
 {
@@ -36,7 +38,7 @@ class AnakController extends Controller
             ->first();
 
         $belumDiperiksaQuery = Anak::where('id_posyandu', $idPosyandu)
-            ->whereDoesntHave('pemeriksaan', fn ($query) => $query
+            ->whereDoesntHave('pemeriksaan', fn($query) => $query
                 ->whereBetween('tgl_periksa', [$monthStart, $today]));
 
         $anakBelumDiperiksa = (clone $belumDiperiksaQuery)
@@ -71,20 +73,25 @@ class AnakController extends Controller
     {
         $user = Auth::user();
 
-        // Akun Posyandu harus terhubung ke suatu Posyandu.
-        if (! $user->id_posyandu) {
+        if (!$user->id_posyandu) {
             abort(403, 'Akun belum terhubung dengan Posyandu.');
         }
 
         $idPosyandu = $user->id_posyandu;
-        $query = Anak::with('posyandu')->where('id_posyandu', $idPosyandu);
+
+        $query = Anak::with(['posyandu', 'orangTua'])
+            ->where('id_posyandu', $idPosyandu);
 
         $search = trim((string) $request->input('q', ''));
+
         if ($search !== '') {
             $query->where(function ($query) use ($search) {
-                $query->where('nama_anak', 'like', '%'.$search.'%')
-                    ->orWhere('nik_anak', 'like', '%'.$search.'%')
-                    ->orWhere('nama_ibu', 'like', '%'.$search.'%');
+                $query->where('nama_anak', 'like', '%' . $search . '%')
+                    ->orWhere('nik_anak', 'like', '%' . $search . '%')
+                    ->orWhereHas('orangTua', function ($parentQuery) use ($search) {
+                        $parentQuery->where('nama_ibu', 'like', '%' . $search . '%')
+                            ->orWhere('nama_ayah', 'like', '%' . $search . '%');
+                    });
             });
         }
 
@@ -106,12 +113,12 @@ class AnakController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user->id_posyandu) {
+        if (!$user->id_posyandu) {
             abort(403, 'Akun belum terhubung dengan Posyandu.');
         }
 
         $idPosyandu = $user->id_posyandu;
-        $anak = Anak::with('posyandu')
+        $anak = Anak::with(['posyandu', 'orangTua'])
             ->where('id_posyandu', $idPosyandu)
             ->where('nik_anak', $nik)
             ->firstOrFail();
@@ -180,7 +187,7 @@ class AnakController extends Controller
 
         foreach ($rows as $index => $row) {
             $values = $row->toArray();
-            if (! collect($values)->contains(fn ($value) => $this->hasImportValue($value))) {
+            if (!collect($values)->contains(fn($value) => $this->hasImportValue($value))) {
                 continue;
             }
 
@@ -190,8 +197,9 @@ class AnakController extends Controller
                 'nama_anak' => $this->importText($values['nama_anak'] ?? null),
                 'tgl_lahir' => $this->importDate($values['tgl_lahir'] ?? null, $allowExcelDateSerial),
                 'jenis_kelamin' => strtoupper($this->importText($values['jenis_kelamin'] ?? null)),
-                'nama_ayah' => $this->importNullableText($values['nama_ayah'] ?? null),
+                'nama_ayah' => $this->importText($values['nama_ayah'] ?? null),
                 'nama_ibu' => $this->importText($values['nama_ibu'] ?? null),
+                'alamat' => $this->importText($values['alamat'] ?? null),
             ];
             $pemeriksaan = [
                 'tgl_periksa' => $this->importDate($values['tgl_periksa'] ?? null, $allowExcelDateSerial),
@@ -201,15 +209,20 @@ class AnakController extends Controller
                 'keluhan' => $this->importNullableText($values['keluhan'] ?? null),
             ];
             $hasPemeriksaan = collect($pemeriksaan)
-                ->contains(fn ($value) => $this->hasImportValue($value));
+                ->contains(fn($value) => $this->hasImportValue($value));
 
             $rules = [
                 'nik_anak' => ['required', 'digits:16'],
                 'nama_anak' => ['required', 'string', 'max:100'],
                 'tgl_lahir' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
                 'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
-                'nama_ayah' => ['nullable', 'string', 'max:100'],
+                'nama_ayah' => ['required', 'string', 'max:100'],
                 'nama_ibu' => ['required', 'string', 'max:100'],
+                'alamat' => [
+                    'required',
+                    'string',
+                    'max:255',
+                ],
             ];
             $attributes = [
                 'nik_anak' => 'NIK anak',
@@ -227,7 +240,9 @@ class AnakController extends Controller
                 'tgl_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
                 'jenis_kelamin.required' => 'Jenis kelamin wajib diisi dengan L atau P.',
                 'jenis_kelamin.in' => 'Jenis kelamin hanya boleh L atau P.',
+                'nama_ayah.required' => 'Nama ayah wajib diisi.',
                 'nama_ibu.required' => 'Nama ibu wajib diisi.',
+                'alamat.required' => 'Alamat wajib diisi.',
             ];
 
             if ($hasPemeriksaan) {
@@ -302,51 +317,104 @@ class AnakController extends Controller
         abort_unless($idPosyandu, 403, 'Akun belum terhubung dengan Posyandu.');
         try {
             $counts = DB::transaction(function () use ($validatedRows, $idPosyandu) {
-                $existingChildren = Anak::whereIn('nik_anak', array_column(array_column($validatedRows, 'data'), 'nik_anak'))
-                    ->get(['nik_anak', 'id_posyandu'])
+
+                $nikList = array_column(
+                    array_column($validatedRows, 'data'),
+                    'nik_anak'
+                );
+
+                $existingChildren = Anak::with('orangTua')
+                    ->whereIn('nik_anak', $nikList)
+                    ->get()
                     ->keyBy('nik_anak');
+
                 $ownershipErrors = [];
 
                 foreach ($validatedRows as $row) {
                     $data = $row['data'];
                     $existing = $existingChildren->get($data['nik_anak']);
-                    if ($existing && (string) $existing->id_posyandu !== (string) $idPosyandu) {
-                        $ownershipErrors[] = 'Baris '.$row['row'].': NIK sudah terdaftar pada Posyandu lain.';
+
+                    if (
+                        $existing &&
+                        (string) $existing->id_posyandu !== (string) $idPosyandu
+                    ) {
+                        $ownershipErrors[] = 'Baris ' . $row['row']
+                            . ': NIK sudah terdaftar pada Posyandu lain.';
                     }
                 }
 
                 if ($ownershipErrors !== []) {
-                    throw ValidationException::withMessages(['import' => $ownershipErrors]);
+                    throw ValidationException::withMessages([
+                        'import' => $ownershipErrors,
+                    ]);
                 }
 
                 $created = 0;
                 $updated = 0;
                 $pemeriksaanCreated = 0;
-                $existingNik = $existingChildren->pluck('nik_anak')
-                    ->map(fn ($nik) => (string) $nik)
-                    ->all();
+
                 $countedCreated = [];
                 $countedUpdated = [];
 
                 foreach ($validatedRows as $row) {
                     $data = $row['data'];
                     $existing = $existingChildren->get($data['nik_anak']);
+
                     if ($existing) {
-                        $anak = Anak::where('nik_anak', $data['nik_anak'])
-                            ->where('id_posyandu', $idPosyandu)
-                            ->firstOrFail();
-                        $anak->update(collect($data)->except('nik_anak')->all());
-                        if (in_array($data['nik_anak'], $existingNik, true) && ! isset($countedUpdated[$data['nik_anak']])) {
+                        $anak = $existing;
+
+                        if (!$anak->orangTua) {
+                            throw ValidationException::withMessages([
+                                'import' => [
+                                    'Data orang tua untuk NIK '
+                                    . $data['nik_anak']
+                                    . ' belum terhubung. Periksa data tersebut terlebih dahulu.',
+                                ],
+                            ]);
+                        }
+
+                        $anak->update([
+                            'nama_anak' => $data['nama_anak'],
+                            'tgl_lahir' => $data['tgl_lahir'],
+                            'jenis_kelamin' => $data['jenis_kelamin'],
+                        ]);
+
+                        $anak->orangTua->update([
+                            'nama_ayah' => $data['nama_ayah'],
+                            'nama_ibu' => $data['nama_ibu'],
+                            'alamat' => $data['alamat'],
+                        ]);
+
+                        if (!isset($countedUpdated[$data['nik_anak']])) {
                             $updated++;
                             $countedUpdated[$data['nik_anak']] = true;
                         }
                     } else {
-                        $anak = Anak::create([
-                            ...$data,
-                            'id_posyandu' => $idPosyandu,
+                        $penggunaOrtu = Pengguna::create([
+                            'username' => null,
+                            'password' => null,
+                            'role' => 'OrangTua',
                         ]);
+
+                        $orangTua = OrangTua::create([
+                            'id_user' => $penggunaOrtu->id_user,
+                            'nama_ayah' => $data['nama_ayah'],
+                            'nama_ibu' => $data['nama_ibu'],
+                            'alamat' => $data['alamat'],
+                        ]);
+
+                        $anak = Anak::create([
+                            'nik_anak' => $data['nik_anak'],
+                            'id_user' => $orangTua->id_user,
+                            'id_posyandu' => $idPosyandu,
+                            'nama_anak' => $data['nama_anak'],
+                            'tgl_lahir' => $data['tgl_lahir'],
+                            'jenis_kelamin' => $data['jenis_kelamin'],
+                        ]);
+                        $anak->setRelation('orangTua', $orangTua);
                         $existingChildren->put($data['nik_anak'], $anak);
-                        if (! isset($countedCreated[$data['nik_anak']])) {
+
+                        if (!isset($countedCreated[$data['nik_anak']])) {
                             $created++;
                             $countedCreated[$data['nik_anak']] = true;
                         }
@@ -358,11 +426,16 @@ class AnakController extends Controller
                             'id_posyandu' => $idPosyandu,
                             'nip_bidan' => null,
                         ]);
+
                         $pemeriksaanCreated++;
                     }
                 }
 
-                return compact('created', 'updated', 'pemeriksaanCreated');
+                return compact(
+                    'created',
+                    'updated',
+                    'pemeriksaanCreated'
+                );
             });
         } catch (ValidationException $exception) {
             return redirect()
@@ -382,7 +455,7 @@ class AnakController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user->id_posyandu) {
+        if (!$user->id_posyandu) {
             abort(403, 'Akun belum terhubung dengan Posyandu.');
         }
 
@@ -392,30 +465,12 @@ class AnakController extends Controller
                 'digits:16',
                 Rule::unique('anak', 'nik_anak'),
             ],
-            'nama_anak' => [
-                'required',
-                'string',
-                'max:100',
-            ],
-            'tgl_lahir' => [
-                'required',
-                'date',
-                'before_or_equal:today',
-            ],
-            'jenis_kelamin' => [
-                'required',
-                Rule::in(['L', 'P']),
-            ],
-            'nama_ayah' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-            'nama_ibu' => [
-                'required',
-                'string',
-                'max:100',
-            ],
+            'nama_anak' => ['required', 'string', 'max:100'],
+            'tgl_lahir' => ['required', 'date', 'before_or_equal:today'],
+            'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
+            'nama_ayah' => ['required', 'string', 'max:100'],
+            'nama_ibu' => ['required', 'string', 'max:100'],
+            'alamat' => ['required', 'string', 'max:255'],
         ], [
             'nik_anak.required' => 'NIK anak wajib diisi.',
             'nik_anak.digits' => 'NIK anak harus terdiri dari 16 digit.',
@@ -424,18 +479,33 @@ class AnakController extends Controller
             'tgl_lahir.required' => 'Tanggal lahir wajib diisi.',
             'tgl_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
             'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
+            'nama_ayah.required' => 'Nama ayah wajib diisi.',
             'nama_ibu.required' => 'Nama ibu wajib diisi.',
+            'alamat.required' => 'Alamat wajib diisi.',
         ]);
 
         DB::transaction(function () use ($validated, $user) {
+
+            $penggunaOrtu = Pengguna::create([
+                'username' => null,
+                'password' => null,
+                'role' => 'OrangTua',
+            ]);
+
+            $orangTua = OrangTua::create([
+                'id_user' => $penggunaOrtu->id_user,
+                'nama_ibu' => $validated['nama_ibu'],
+                'nama_ayah' => $validated['nama_ayah'],
+                'alamat' => $validated['alamat'],
+            ]);
+
             Anak::create([
                 'nik_anak' => $validated['nik_anak'],
+                'id_user' => $orangTua->id_user,
                 'id_posyandu' => $user->id_posyandu,
                 'nama_anak' => $validated['nama_anak'],
                 'tgl_lahir' => $validated['tgl_lahir'],
                 'jenis_kelamin' => $validated['jenis_kelamin'],
-                'nama_ayah' => $validated['nama_ayah'] ?? null,
-                'nama_ibu' => $validated['nama_ibu'],
             ]);
         });
 
@@ -450,21 +520,38 @@ class AnakController extends Controller
     public function update(Request $request, string $nik)
     {
         $anak = $this->anakMilikPosyandu($nik);
+
         $validated = $request->validate([
             'nama_anak' => ['required', 'string', 'max:100'],
             'tgl_lahir' => ['required', 'date', 'before_or_equal:today'],
             'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
-            'nama_ayah' => ['nullable', 'string', 'max:100'],
+            'nama_ayah' => ['required', 'string', 'max:100'],
             'nama_ibu' => ['required', 'string', 'max:100'],
+            'alamat' => ['required', 'string', 'max:255'],
         ], [
             'nama_anak.required' => 'Nama anak wajib diisi.',
             'tgl_lahir.required' => 'Tanggal lahir wajib diisi.',
             'tgl_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
             'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
+            'nama_ayah.required' => 'Nama ayah wajib diisi.',
             'nama_ibu.required' => 'Nama ibu wajib diisi.',
+            'alamat.required' => 'Alamat wajib diisi.',
         ]);
 
-        $anak->update($validated);
+        DB::transaction(function () use ($anak, $validated) {
+
+            $anak->update([
+                'nama_anak' => $validated['nama_anak'],
+                'tgl_lahir' => $validated['tgl_lahir'],
+                'jenis_kelamin' => $validated['jenis_kelamin'],
+            ]);
+
+            $anak->orangTua->update([
+                'nama_ibu' => $validated['nama_ibu'],
+                'nama_ayah' => $validated['nama_ayah'],
+                'alamat' => $validated['alamat'],
+            ]);
+        });
 
         return redirect()
             ->route('posyandu.anak.show', $anak->nik_anak)

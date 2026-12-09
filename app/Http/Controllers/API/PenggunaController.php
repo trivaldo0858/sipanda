@@ -105,7 +105,6 @@ class PenggunaController extends Controller
             'bidan',
             'orangTua',
             'posyandu',
-            'akunGoogle'
         ])->findOrFail($id);
 
         return response()->json([
@@ -133,8 +132,9 @@ class PenggunaController extends Controller
             'id_posyandu' => 'sometimes|exists:posyandu,id_posyandu',
 
             // Orang Tua
-            'nama_ibu' => 'sometimes|string',
-            'alamat' => 'nullable|string',
+            'nama_ibu' => 'sometimes|required|string|max:100',
+            'nama_ayah' => 'sometimes|required|string|max:100',
+            'alamat' => 'sometimes|required|string|max:255',
         ]);
 
         DB::transaction(function () use ($request, $pengguna) {
@@ -169,7 +169,8 @@ class PenggunaController extends Controller
                 $pengguna->orangTua->update(
                     $request->only([
                         'nama_ibu',
-                        'alamat'
+                        'nama_ayah',
+                        'alamat',
                     ])
                 );
             }
