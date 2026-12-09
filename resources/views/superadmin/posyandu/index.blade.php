@@ -62,9 +62,8 @@
 
                     {{-- ICON FILTER --}}
                     <svg xmlns="http://www.w3.org/2000/svg" class="pointer-events-none absolute left-4 top-1/2
-                                    h-4 w-4 -translate-y-1/2 text-slate-500" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h9m4 0h3M4 17h3m4 0h9M13 4v6M7 14v6" />
+                            h-4 w-4 -translate-y-1/2 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                        stroke-width="2" aria-hidden="true">
                     </svg>
 
                     {{-- ICON DROPDOWN --}}
@@ -82,6 +81,17 @@
                 </button>
             </form>
         </div>
+        @if (session('success'))
+            <div class="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+                {{ session('error') }}
+            </div>
+        @endif
 
         {{-- TABLE --}}
         <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
