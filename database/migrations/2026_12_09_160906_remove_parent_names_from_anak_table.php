@@ -42,20 +42,12 @@ return new class extends Migration {
             ->orWhere('nama_ibu', '')
             ->exists();
 
-        $namaAyahKosong = DB::table('orang_tua')
-            ->whereNull('nama_ayah')
-            ->orWhere('nama_ayah', '')
-            ->exists();
 
-        if ($namaIbuKosong || $namaAyahKosong) {
+        if ($namaIbuKosong) {
             throw new RuntimeException(
-                'Migration dibatalkan: nama ibu atau ayah masih kosong.'
+                'Migration dibatalkan: nama ibu masih kosong.'
             );
         }
-
-        Schema::table('orang_tua', function (Blueprint $table) {
-            $table->string('nama_ayah')->nullable(false)->change();
-        });
 
         $kolomAnak = [];
 
