@@ -15,7 +15,7 @@ class PemeriksaanController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user->id_posyandu) {
+        if (!$user->id_posyandu) {
             abort(403, 'Akun belum terhubung dengan Posyandu.');
         }
 
@@ -53,7 +53,7 @@ class PemeriksaanController extends Controller
     {
         $user = Auth::user();
 
-        if (! $user->id_posyandu) {
+        if (!$user->id_posyandu) {
             abort(403, 'Akun belum terhubung dengan Posyandu.');
         }
 
@@ -73,7 +73,7 @@ class PemeriksaanController extends Controller
         Pemeriksaan::create([
             ...$validated,
             'id_posyandu' => $user->id_posyandu,
-            'nip_bidan' => null,
+            'nip_bidan' => $user->bidan?->nip,
         ]);
 
         return redirect()

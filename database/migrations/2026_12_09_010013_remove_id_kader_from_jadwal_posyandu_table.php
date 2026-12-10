@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration {
     public function up(): void
@@ -11,8 +12,23 @@ return new class extends Migration {
             return;
         }
 
+        $foreignKeys = DB::select("
+            SELECT CONSTRAINT_NAME
+            FROM information_schema.KEY_COLUMN_USAGE
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'jadwal_posyandu'
+              AND COLUMN_NAME = 'id_kader'
+              AND REFERENCED_TABLE_NAME IS NOT NULL
+        ");
+
+        foreach ($foreignKeys as $foreignKey) {
+            DB::statement(
+                'ALTER TABLE jadwal_posyandu DROP FOREIGN KEY `' .
+                $foreignKey->CONSTRAINT_NAME . '`'
+            );
+        }
+
         Schema::table('jadwal_posyandu', function (Blueprint $table) {
-            $table->dropForeign(['id_kader']);
             $table->dropColumn('id_kader');
         });
     }
@@ -25,11 +41,6 @@ return new class extends Migration {
 
         Schema::table('jadwal_posyandu', function (Blueprint $table) {
             $table->unsignedBigInteger('id_kader')->nullable();
-
-            $table->foreign('id_kader')
-                ->references('id_kader')
-                ->on('kader')
-                ->onDelete('cascade');
         });
     }
 };

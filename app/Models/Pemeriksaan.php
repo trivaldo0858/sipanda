@@ -12,12 +12,13 @@ class Pemeriksaan extends Model
         'nik_anak',
         'id_posyandu',
         'nip_bidan',
-        'id_jadwal',
         'tgl_periksa',
         'berat_badan',
         'tinggi_badan',
         'lingkar_kepala',
         'keluhan',
+        'status_validasi',
+        'catatan_validasi',
     ];
 
     protected $casts = [
@@ -42,8 +43,4 @@ class Pemeriksaan extends Model
         return $this->belongsTo(Bidan::class, 'nip_bidan', 'nip');
     }
 
-    public function jadwal()
-    {
-        return $this->belongsTo(JadwalPosyandu::class, 'id_jadwal', 'id_jadwal');
-    }
 }

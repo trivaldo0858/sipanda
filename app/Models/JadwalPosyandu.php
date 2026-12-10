@@ -23,11 +23,6 @@ class JadwalPosyandu extends Model
         return $this->belongsTo(Posyandu::class, 'id_posyandu', 'id_posyandu');
     }
 
-    public function pemeriksaan()
-    {
-        return $this->hasMany(Pemeriksaan::class, 'id_jadwal', 'id_jadwal');
-    }
-
     public function isUpcoming(): bool
     {
         return $this->tgl_kegiatan->isFuture();

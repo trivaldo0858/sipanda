@@ -35,8 +35,9 @@ class BidanMiddleware
         );
 
         // Memastikan wilayah tugas Bidan valid.
+        // Gunakan relasi padaPengguna model karena id_posyandu dan posyandu() defini di sini.
         abort_unless(
-            $bidan->id_posyandu && $bidan->posyandu()->exists(),
+            $pengguna->id_posyandu && $pengguna->posyandu()->exists(),
             403,
             'Wilayah tugas Bidan belum ditentukan atau tidak valid.'
         );

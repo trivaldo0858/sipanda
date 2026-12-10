@@ -17,7 +17,7 @@ class PemeriksaanController extends Controller
         $user = $request->user();
         $idPosyandu = $user->getPosyanduAktifId();
 
-        $query = Pemeriksaan::with(['anak', 'bidan', 'jadwal']);
+        $query = Pemeriksaan::with(['anak', 'bidan', 'posyandu']);
 
         // Batasi data berdasarkan Posyandu aktif.
         if ($idPosyandu && !$user->isOrangTua()) {
@@ -67,7 +67,7 @@ class PemeriksaanController extends Controller
         $pemeriksaan = Pemeriksaan::create([
             'nik_anak' => $request->nik_anak,
             'id_posyandu' => $idPosyandu,
-            'nip_bidan' => null,
+            'nip_bidan' => $user->bidan?->nip,
             'tgl_periksa' => $request->tgl_periksa,
             'berat_badan' => $request->berat_badan,
             'tinggi_badan' => $request->tinggi_badan,
@@ -108,7 +108,6 @@ class PemeriksaanController extends Controller
         $pemeriksaan = Pemeriksaan::with([
             'anak.orangTua',
             'bidan',
-            'jadwal',
             'posyandu',
         ])->findOrFail($id);
 
