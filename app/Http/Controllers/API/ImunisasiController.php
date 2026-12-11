@@ -16,12 +16,16 @@ class ImunisasiController extends Controller
     public function index(Request $request)
     {
         $user       = $request->user();
-        $idPosyandu = $user->getPosyanduAktifId();
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
 
         $query = Imunisasi::with(['anak', 'bidan', 'jenisVaksin']);
 
         if (! $user->isOrangTua() && $idPosyandu) {
-            $query->where('id_posyandu', $idPosyandu);
+            $query->whereHas('anak', fn ($anakQuery) =>
+                $anakQuery->where('id_posyandu', $idPosyandu)
+            );
         }
 
         if ($user->isOrangTua()) {
@@ -57,7 +61,6 @@ class ImunisasiController extends Controller
 
         $user       = $request->user();
         $bidan      = $user->bidan;
-        $idPosyandu = $user->getPosyanduAktifId();
 
         $imunisasi = Imunisasi::create([
             'nik_anak'      => $request->nik_anak,

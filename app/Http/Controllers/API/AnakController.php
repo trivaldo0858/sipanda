@@ -20,7 +20,9 @@ class AnakController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $idPosyandu = $user->getPosyanduAktifId();
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
 
         $query = Anak::with(['orangTua', 'posyandu']);
 
@@ -63,10 +65,20 @@ class AnakController extends Controller
             'nama_ayah' => 'required|string|max:100',
             'nama_ibu' => 'required|string|max:100',
             'alamat' => 'required|string|max:255',
+            'id_posyandu' => 'sometimes|required|integer|exists:posyandu,id_posyandu',
         ]);
 
         $user = $request->user();
-        $idPosyandu = $user->getPosyanduAktifId();
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
+
+        if (! $idPosyandu) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ID Posyandu tidak ditemukan pada akun atau permintaan.',
+            ], 422);
+        }
 
         $anak = DB::transaction(function () use ($request, $idPosyandu) {
             $penggunaOrtu = Pengguna::create([

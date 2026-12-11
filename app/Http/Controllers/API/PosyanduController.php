@@ -26,7 +26,10 @@ class PosyanduController extends Controller
 
     public function profil(Request $request)
     {
-        $idPosyandu = $request->user()->getPosyanduAktifId();
+        $user = $request->user();
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
 
         $posyandu = Posyandu::withCount(['anak', 'bidan'])
             ->findOrFail($idPosyandu);
@@ -54,7 +57,10 @@ class PosyanduController extends Controller
             'kecamatan' => 'nullable|string|max:100',
         ]);
 
-        $idPosyandu = $request->user()->getPosyanduAktifId();
+        $user = $request->user();
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
         $posyandu = Posyandu::findOrFail($idPosyandu);
 
         $posyandu->update($request->only([

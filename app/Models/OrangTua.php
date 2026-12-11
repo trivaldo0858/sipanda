@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 class OrangTua extends Model
 {
@@ -32,10 +33,11 @@ class OrangTua extends Model
 
     public function anak()
     {
-        return $this->hasOne(
-            Anak::class,
-            'id_user',
-            'id_user'
-        );
+        $foreignKey = Schema::hasColumn('anak', 'nik_orang_tua')
+            && Schema::hasColumn('orang_tua', 'nik_orang_tua')
+                ? 'nik_orang_tua'
+                : 'id_user';
+
+        return $this->hasMany(Anak::class, $foreignKey, $foreignKey);
     }
 }

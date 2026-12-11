@@ -9,6 +9,7 @@ class JadwalPosyandu extends Model
     protected $primaryKey = 'id_jadwal';
 
     protected $fillable = [
+        'id_kader',
         'id_posyandu',
         'tgl_kegiatan',
         'waktu',

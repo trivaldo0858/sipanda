@@ -18,6 +18,13 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
+
         return match ($user->role) {
             'Posyandu' => $this->dashboardPosyandu($user),
             'Bidan' => $this->dashboardBidan($user),
@@ -29,7 +36,7 @@ class DashboardController extends Controller
     // ── Dashboard Posyandu ───────────────────────────────────────────────
     private function dashboardPosyandu($user)
     {
-        $idPosyandu = $user->getPosyanduAktifId();
+        $idPosyandu = $user?->getPosyanduAktifId() ?? $user?->id_posyandu;
 
         // Hitung balita unik berdasarkan pemeriksaan di posyandu ini
         $totalAnak = Pemeriksaan::where('id_posyandu', $idPosyandu)
@@ -80,7 +87,7 @@ class DashboardController extends Controller
     // ── Dashboard Bidan ───────────────────────────────────────────────
     private function dashboardBidan($user)
     {
-        $idPosyandu = $user->getPosyanduAktifId();
+        $idPosyandu = $user?->getPosyanduAktifId() ?? $user?->id_posyandu;
         $nip = $user->bidan?->nip;
 
         // Hitung balita unik berdasarkan pemeriksaan di posyandu ini
