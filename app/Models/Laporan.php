@@ -10,7 +10,7 @@ class Laporan extends Model
     protected $primaryKey = 'id_laporan';
 
     protected $fillable = [
-        'id_posyandu', 'nip_bidan',
+        'nip_bidan',
         'jenis_laporan', 'periode_awal',
         'periode_akhir', 'tgl_cetak',
     ];
@@ -23,7 +23,14 @@ class Laporan extends Model
 
     public function posyandu()
     {
-        return $this->belongsTo(Posyandu::class, 'id_posyandu', 'id_posyandu');
+        return $this->hasOneThrough(
+            Posyandu::class,
+            Bidan::class,
+            'nip',
+            'id_posyandu',
+            'nip_bidan',
+            'id_posyandu'
+        );
     }
 
     public function bidan()

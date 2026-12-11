@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class JadwalController extends Controller
@@ -144,9 +145,40 @@ class JadwalController extends Controller
                 ->firstOrFail()
                 ->update($scheduleData);
         } else {
+            $idKader = null;
+
+            if (Schema::hasTable('kader')) {
+                if (Schema::hasColumn('kader', 'id_user')) {
+                    $idKader = DB::table('kader')
+                        ->where('id_user', $user->id_user)
+                        ->value('id_kader');
+                }
+
+                if (!$idKader && Schema::hasColumn('kader', 'id_posyandu')) {
+                    $idPosyandu = $user->getPosyanduAktifId() ?? $user->id_posyandu;
+                    $idKader = DB::table('kader')
+                        ->where('id_posyandu', $idPosyandu)
+                        ->value('id_kader');
+                }
+
+                if (!$idKader) {
+                    $idKader = DB::table('kader')->value('id_kader');
+                }
+            }
+
+            if (!$idKader) {
+                return redirect()
+                    ->back()
+                    ->withInput()
+                    ->withErrors([
+                        'id_kader' => 'Tidak ada Kader terdaftar untuk membuat jadwal.',
+                    ]);
+            }
+
             JadwalPosyandu::create([
                 ...$scheduleData,
                 'id_posyandu' => $user->id_posyandu,
+                'id_kader' => $idKader,
             ]);
         }
 

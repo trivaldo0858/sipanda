@@ -8,6 +8,7 @@ use Laravel\Sanctum\HasApiTokens;
 class Anak extends Authenticatable
 {
     use HasApiTokens;
+
     protected $table = 'anak';
 
     protected $primaryKey = 'nik_anak';
@@ -18,11 +19,13 @@ class Anak extends Authenticatable
 
     protected $fillable = [
         'nik_anak',
-        'id_user',
         'id_posyandu',
         'nama_anak',
         'tgl_lahir',
         'jenis_kelamin',
+        'nama_ayah',
+        'nama_ibu',
+        'alamat',
     ];
 
     protected $casts = [
@@ -37,16 +40,6 @@ class Anak extends Authenticatable
             'id_posyandu'
         );
     }
-
-    public function orangTua()
-    {
-        return $this->belongsTo(
-            OrangTua::class,
-            'id_user',
-            'id_user'
-        );
-    }
-
 
     public function pemeriksaan()
     {
@@ -75,13 +68,11 @@ class Anak extends Authenticatable
         );
     }
 
-    // Helper: hitung umur dalam bulan
     public function getUmurBulanAttribute(): int
     {
         return (int) $this->tgl_lahir->diffInMonths(now());
     }
 
-    // Helper: format umur
     public function getUmurFormatAttribute(): string
     {
         $bulanTotal = $this->umur_bulan;

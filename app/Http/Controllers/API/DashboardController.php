@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 class DashboardController extends Controller
 {
 
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -26,13 +27,13 @@ class DashboardController extends Controller
             ], 401);
         }
 
-        // Akun anak dikenali sebagai OrangTua.
+        // Akun Anak dikenali sebagai OrangTua.
         if ($user instanceof Anak) {
             return $this->dashboardOrangTua($user);
         }
 
-        // Akun staf menggunakan role dari database.
         return match ($user->role) {
+            'SuperAdmin' => $this->dashboardSuperAdmin(),
             'Posyandu' => $this->dashboardPosyandu($user),
             'Bidan' => $this->dashboardBidan($user),
             default => response()->json([
@@ -42,11 +43,28 @@ class DashboardController extends Controller
         };
     }
 
+    // ── Dashboard SuperAdmin ────────────────────────────────────────
+    private function dashboardSuperAdmin()
+    {
+        $totalAnak = Anak::count();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'role' => 'SuperAdmin',
+                'total_anak' => $totalAnak,
+            ],
+        ]);
+    }
 
     // ── Dashboard Posyandu ───────────────────────────────────────────────
     private function dashboardPosyandu($user)
     {
         $idPosyandu = $user->getPosyanduAktifId();
+
+        if (!$idPosyandu) {
+            abort(403, 'Akun Posyandu belum memiliki Posyandu aktif.');
+        }
 
         // Hitung balita unik berdasarkan pemeriksaan di posyandu ini
         $totalAnak = Pemeriksaan::where('id_posyandu', $idPosyandu)
@@ -98,6 +116,11 @@ class DashboardController extends Controller
     private function dashboardBidan($user)
     {
         $idPosyandu = $user->getPosyanduAktifId();
+
+        if (!$idPosyandu) {
+            abort(403, 'Akun Bidan belum memiliki Posyandu aktif.');
+        }
+
         $nip = $user->bidan?->nip;
 
         // Hitung balita unik berdasarkan pemeriksaan di posyandu ini
@@ -116,7 +139,7 @@ class DashboardController extends Controller
                 ->whereYear('tgl_pemberian', now()->year)
                 ->count()
             : 0;
-
+        $balitaPerluImunisasi = $this->hitungAnakPerluImunisasi($idPosyandu);
         $jadwalTerdekat = JadwalPosyandu::where('id_posyandu', $idPosyandu)
             ->where('tgl_kegiatan', '>=', today())
             ->orderBy('tgl_kegiatan')
@@ -147,7 +170,7 @@ class DashboardController extends Controller
                 ] : null,
                 'total_anak' => $totalAnak,
                 'total_pemeriksaan_bulan' => $totalPemeriksaan,
-                'balita_perlu_imunisasi' => $totalImunisasi,
+                'balita_perlu_imunisasi' => $balitaPerluImunisasi,
                 'imunisasi_bulan_ini' => $totalImunisasi,
                 'jadwal_terdekat' => $jadwalTerdekat ? [
                     'id_jadwal' => $jadwalTerdekat->id_jadwal,
@@ -157,6 +180,81 @@ class DashboardController extends Controller
                 'aktivitas_imunisasi' => $aktivitasImunisasi,
             ],
         ]);
+    }
+
+
+
+    /**
+     * Menghitung anak yang memiliki imunisasi jatuh tempo
+     * atau terlewat berdasarkan jadwal dan riwayat imunisasi.
+     */
+    private function hitungAnakPerluImunisasi(int $idPosyandu): int
+    {
+        $anakList = Anak::where('id_posyandu', $idPosyandu)->get();
+
+        if ($anakList->isEmpty()) {
+            return 0;
+        }
+
+        $jadwalAcuan = JadwalImunisasi::all();
+
+        $riwayatPerAnak = Imunisasi::whereIn(
+            'nik_anak',
+            $anakList->pluck('nik_anak')
+        )->get()->groupBy('nik_anak');
+
+        $hariIni = Carbon::today();
+        $totalAnakPerluImunisasi = 0;
+
+        foreach ($anakList as $anak) {
+            $tanggalLahir = Carbon::parse($anak->tgl_lahir);
+            $riwayatAnak = $riwayatPerAnak->get(
+                $anak->nik_anak,
+                collect()
+            );
+
+            foreach ($jadwalAcuan as $jadwal) {
+                if ($jadwal->usia_hari !== null) {
+                    $tanggalJadwal = $tanggalLahir
+                        ->copy()
+                        ->addDays((int) $jadwal->usia_hari);
+                } elseif ($jadwal->usia_bulan !== null) {
+                    $tanggalJadwal = $tanggalLahir
+                        ->copy()
+                        ->addMonthsNoOverflow((int) $jadwal->usia_bulan);
+                } else {
+                    continue;
+                }
+
+                // Abaikan jadwal yang belum jatuh tempo.
+                if ($tanggalJadwal->gt($hariIni)) {
+                    continue;
+                }
+
+                $idVaksin = (int) $jadwal->id_vaksin;
+                $dosis = (int) $jadwal->urutan_dosis;
+
+                $sudahDiberikan = $riwayatAnak->contains(
+                    fn($riwayat) =>
+                        $riwayat->urutan_dosis !== null
+                        && (int) $riwayat->id_vaksin === $idVaksin
+                        && (int) $riwayat->urutan_dosis === $dosis
+                );
+
+                $perluVerifikasi = $riwayatAnak->contains(
+                    fn($riwayat) =>
+                        $riwayat->urutan_dosis === null
+                        && (int) $riwayat->id_vaksin === $idVaksin
+                );
+
+                if (!$sudahDiberikan && !$perluVerifikasi) {
+                    $totalAnakPerluImunisasi++;
+                    break;
+                }
+            }
+        }
+
+        return $totalAnakPerluImunisasi;
     }
 
     // ── Dashboard Orang Tua ───────────────────────────────────────────

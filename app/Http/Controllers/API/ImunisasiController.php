@@ -15,6 +15,7 @@ class ImunisasiController extends Controller
      * List imunisasi — filter by posyandu aktif
      */
 
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -22,11 +23,12 @@ class ImunisasiController extends Controller
         $query = Imunisasi::with(['anak', 'bidan', 'jenisVaksin']);
 
         if ($user instanceof Anak) {
-            // Akun Anak hanya dapat melihat riwayat imunisasinya sendiri.
+            // Akun Anak hanya dapat melihat imunisasinya sendiri.
             $query->where('nik_anak', $user->nik_anak);
         } else {
-            // Akun staf menggunakan filter Posyandu aktif.
-            $idPosyandu = $user->getPosyanduAktifId();
+            // Akun staf menggunakan Posyandu aktif.
+            $idPosyandu = $user->getPosyanduAktifId()
+                ?? $user->id_posyandu;
 
             if ($idPosyandu) {
                 $query->where('id_posyandu', $idPosyandu);
@@ -50,6 +52,7 @@ class ImunisasiController extends Controller
     }
 
 
+
     /**
      * KF-006: Catat imunisasi baru (Bidan only)
      */
@@ -64,7 +67,6 @@ class ImunisasiController extends Controller
 
         $user = $request->user();
         $bidan = $user->bidan;
-        $idPosyandu = $user->getPosyanduAktifId();
 
         $imunisasi = Imunisasi::create([
             'nik_anak' => $request->nik_anak,
@@ -164,8 +166,18 @@ class ImunisasiController extends Controller
     /**
      * Riwayat imunisasi anak (timeline)
      */
-    public function riwayat($nik)
+
+    public function riwayat(Request $request, $nik)
     {
+        $user = $request->user();
+
+        if ($user instanceof Anak && $user->nik_anak !== $nik) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses ke riwayat imunisasi anak ini.',
+            ], 403);
+        }
+
         $imunisasi = Imunisasi::where('nik_anak', $nik)
             ->with(['jenisVaksin', 'bidan'])
             ->orderBy('tgl_pemberian', 'asc')
@@ -183,4 +195,5 @@ class ImunisasiController extends Controller
             'data' => $imunisasi,
         ]);
     }
+
 }

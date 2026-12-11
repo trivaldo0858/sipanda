@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\JadwalPosyandu;
 use App\Models\Notifikasi;
 use App\Models\OrangTua;
+use App\Models\Pengguna;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class JadwalController extends Controller
 {
@@ -16,7 +19,9 @@ class JadwalController extends Controller
     public function index(Request $request)
     {
         $user       = $request->user();
-        $idPosyandu = $user->getPosyanduAktifId();
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
 
         $query = JadwalPosyandu::with('posyandu');
 
@@ -47,17 +52,42 @@ class JadwalController extends Controller
             'tgl_kegiatan' => 'required|date|after_or_equal:today',
             'lokasi'       => 'required|string|max:255',
             'agenda'       => 'nullable|string',
+            'id_posyandu'  => 'sometimes|required|integer|exists:posyandu,id_posyandu',
         ]);
 
         $user       = $request->user();
-        $idPosyandu = $user->getPosyanduAktifId();
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
 
-        $jadwal = JadwalPosyandu::create([
+        if (! $idPosyandu) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ID Posyandu tidak ditemukan pada akun atau permintaan.',
+            ], 422);
+        }
+
+        $jadwalAttributes = [
             'id_posyandu'  => $idPosyandu,
             'tgl_kegiatan' => $request->tgl_kegiatan,
             'lokasi'       => $request->lokasi,
             'agenda'       => $request->agenda,
-        ]);
+        ];
+
+        if (Schema::hasColumn('jadwal_posyandu', 'id_kader')) {
+            $idKader = $this->resolveKaderId($user, $idPosyandu);
+
+            if (! $idKader) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ID Kader tidak ditemukan untuk jadwal ini.',
+                ], 422);
+            }
+
+            $jadwalAttributes['id_kader'] = $idKader;
+        }
+
+        $jadwal = JadwalPosyandu::create($jadwalAttributes);
 
         // KF-009: Broadcast notifikasi ke semua OrangTua di posyandu ini
         $this->kirimNotifikasiJadwal($jadwal, $idPosyandu);
@@ -145,5 +175,42 @@ class JadwalController extends Controller
         if (! empty($notifs)) {
             Notifikasi::insert($notifs);
         }
+    }
+
+    private function resolveKaderId(?Pengguna $user, int|string $idPosyandu): int|string|null
+    {
+        if ($user?->id_kader) {
+            return $user->id_kader;
+        }
+
+        if (Schema::hasTable('kader')) {
+            if ($user?->id_user && Schema::hasColumn('kader', 'id_user')) {
+                $idKader = DB::table('kader')
+                    ->where('id_user', $user->id_user)
+                    ->value('id_kader');
+
+                if ($idKader) {
+                    return $idKader;
+                }
+            }
+
+            if (Schema::hasColumn('kader', 'id_posyandu')) {
+                $idKader = DB::table('kader')
+                    ->where('id_posyandu', $idPosyandu)
+                    ->value('id_kader');
+
+                if ($idKader) {
+                    return $idKader;
+                }
+            }
+
+            $idKader = DB::table('kader')->value('id_kader');
+
+            if ($idKader) {
+                return $idKader;
+            }
+        }
+
+        return $user?->id ?? $user?->id_user;
     }
 }

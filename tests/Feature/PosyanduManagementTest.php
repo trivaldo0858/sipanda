@@ -67,6 +67,7 @@ class PosyanduManagementTest extends TestCase
 
         Schema::create('jadwal_posyandu', function (Blueprint $table) {
             $table->id('id_jadwal');
+            $table->unsignedBigInteger('id_kader');
             $table->unsignedBigInteger('id_posyandu');
             $table->date('tgl_kegiatan');
             $table->string('lokasi');
@@ -150,6 +151,35 @@ class PosyanduManagementTest extends TestCase
                 'perempuan' => 1,
                 'belum_diperiksa' => 1,
             ]);
+    }
+
+    public function test_jadwal_store_uses_logged_in_users_kader(): void
+    {
+        DB::table('kader')->insert([
+            'id_kader' => 19,
+            'id_user' => $this->kader->id_user,
+            'nama_kader' => 'Kader Melati',
+        ]);
+
+        $tanggal = Carbon::tomorrow()->toDateString();
+
+        $this->actingAs($this->kader)
+            ->post(route('posyandu.jadwal.store'), [
+                'tgl_kegiatan' => $tanggal,
+                'lokasi' => 'Balai RW',
+                'agenda' => 'Penimbangan balita',
+            ])
+            ->assertRedirect(route('posyandu.jadwal.index', [
+                'month' => Carbon::parse($tanggal)->format('Y-m'),
+                'date' => $tanggal,
+            ]))
+            ->assertSessionHas('success', 'Jadwal Posyandu berhasil ditambahkan.');
+
+        $this->assertDatabaseHas('jadwal_posyandu', [
+            'id_kader' => 19,
+            'id_posyandu' => 7,
+            'lokasi' => 'Balai RW',
+        ]);
     }
 
     public function test_child_can_be_created_updated_and_deleted_by_its_posyandu(): void

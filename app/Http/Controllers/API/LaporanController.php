@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Models\Bidan;
 use App\Models\Imunisasi;
 use App\Models\Laporan;
 use App\Models\Pemeriksaan;
@@ -19,13 +20,20 @@ class LaporanController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $idPosyandu = $user->getPosyanduAktifId();
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
 
         $query = Laporan::with(['posyandu', 'bidan'])
-            ->where('id_posyandu', $idPosyandu);
+            ->whereHas('bidan', fn ($bidanQuery) =>
+                $bidanQuery->where('id_posyandu', $idPosyandu)
+            );
 
         if ($request->filled('jenis_laporan')) {
-            $query->where('jenis_laporan', $request->jenis_laporan);
+            $query->where(
+                'jenis_laporan',
+                $this->mapJenisLaporan($request->jenis_laporan)
+            );
         }
 
         return response()->json([
@@ -39,29 +47,51 @@ class LaporanController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'jenis_laporan' => 'required|in:Pemeriksaan,Imunisasi,Gabungan',
+        $validated = $request->validate([
+            'jenis_laporan' => 'required|in:Bulanan,Tahunan,Pemeriksaan,Imunisasi,Gabungan',
             'periode_awal' => 'required|date',
             'periode_akhir' => 'required|date|after_or_equal:periode_awal',
+            'id_posyandu' => 'sometimes|required|integer|exists:posyandu,id_posyandu',
         ]);
 
         $user = $request->user();
-        $idPosyandu = $user->getPosyanduAktifId();
-        $nipBidan = $user->isBidan() ? $user->bidan?->nip : null;
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
+
+        if (! $idPosyandu) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ID Posyandu tidak ditemukan pada akun atau permintaan.',
+            ], 422);
+        }
+        $bidanQuery = Bidan::where('id_posyandu', $idPosyandu);
+
+        if ($user->isBidan()) {
+            $bidanQuery->where('id_user', $user->id_user);
+        }
+
+        $nipBidan = $bidanQuery->value('nip');
+
+        if (! $nipBidan) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada Bidan terdaftar pada Posyandu ini.',
+            ], 422);
+        }
 
         $laporan = Laporan::create([
-            'id_posyandu' => $idPosyandu,
             'nip_bidan' => $nipBidan,
-            'jenis_laporan' => $request->jenis_laporan,
-            'periode_awal' => $request->periode_awal,
-            'periode_akhir' => $request->periode_akhir,
+            'jenis_laporan' => $this->mapJenisLaporan($validated['jenis_laporan']),
+            'periode_awal' => $validated['periode_awal'],
+            'periode_akhir' => $validated['periode_akhir'],
             'tgl_cetak' => today(),
         ]);
 
         $ringkasan = $this->getRingkasan(
-            $request->jenis_laporan,
-            $request->periode_awal,
-            $request->periode_akhir,
+            $validated['jenis_laporan'],
+            $validated['periode_awal'],
+            $validated['periode_akhir'],
             $idPosyandu
         );
 
@@ -81,8 +111,6 @@ class LaporanController extends Controller
     public function show(Request $request, $id)
     {
         $laporan = Laporan::with(['posyandu', 'bidan'])->findOrFail($id);
-        $idPosyandu = $request->user()->getPosyanduAktifId();
-
         $ringkasan = $this->getRingkasan(
             $laporan->jenis_laporan,
             $laporan->periode_awal,
@@ -159,7 +187,7 @@ class LaporanController extends Controller
     ): array {
         $ringkasan = [];
 
-        if (in_array($jenis, ['Pemeriksaan', 'Gabungan'])) {
+        if (in_array($jenis, ['Pemeriksaan', 'Gabungan', 'Bulanan', 'Tahunan'])) {
             $pemeriksaan = Pemeriksaan::whereBetween('tgl_periksa', [$periodeAwal, $periodeAkhir])
                 ->when($idPosyandu, fn($q) => $q->where('id_posyandu', $idPosyandu))
                 ->get();
@@ -178,9 +206,12 @@ class LaporanController extends Controller
             ];
         }
 
-        if (in_array($jenis, ['Imunisasi', 'Gabungan'])) {
+        if (in_array($jenis, ['Imunisasi', 'Gabungan', 'Bulanan', 'Tahunan'])) {
             $imunisasi = Imunisasi::whereBetween('tgl_pemberian', [$periodeAwal, $periodeAkhir])
-                ->when($idPosyandu, fn($q) => $q->where('id_posyandu', $idPosyandu))
+                ->when($idPosyandu, fn ($q) => $q->whereHas(
+                    'anak',
+                    fn ($anakQuery) => $anakQuery->where('id_posyandu', $idPosyandu)
+                ))
                 ->with('jenisVaksin')
                 ->get();
 
@@ -205,7 +236,7 @@ class LaporanController extends Controller
     ): array {
         $detail = [];
 
-        if (in_array($jenis, ['Pemeriksaan', 'Gabungan'])) {
+        if (in_array($jenis, ['Pemeriksaan', 'Gabungan', 'Bulanan', 'Tahunan'])) {
             $detail['pemeriksaan'] = Pemeriksaan::whereBetween('tgl_periksa', [$periodeAwal, $periodeAkhir])
                 ->when($idPosyandu, fn($q) => $q->where('id_posyandu', $idPosyandu))
                 ->with(['anak.orangTua', 'bidan'])
@@ -223,9 +254,12 @@ class LaporanController extends Controller
                 ]);
         }
 
-        if (in_array($jenis, ['Imunisasi', 'Gabungan'])) {
+        if (in_array($jenis, ['Imunisasi', 'Gabungan', 'Bulanan', 'Tahunan'])) {
             $detail['imunisasi'] = Imunisasi::whereBetween('tgl_pemberian', [$periodeAwal, $periodeAkhir])
-                ->when($idPosyandu, fn($q) => $q->where('id_posyandu', $idPosyandu))
+                ->when($idPosyandu, fn ($q) => $q->whereHas(
+                    'anak',
+                    fn ($anakQuery) => $anakQuery->where('id_posyandu', $idPosyandu)
+                ))
                 ->with(['anak.orangTua', 'jenisVaksin', 'bidan'])
                 ->orderBy('tgl_pemberian')
                 ->get()
@@ -240,5 +274,13 @@ class LaporanController extends Controller
         }
 
         return $detail;
+    }
+
+    private function mapJenisLaporan(string $jenis): string
+    {
+        return match ($jenis) {
+            'Pemeriksaan', 'Imunisasi', 'Gabungan' => 'Bulanan',
+            default => $jenis,
+        };
     }
 }

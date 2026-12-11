@@ -15,7 +15,9 @@ class PemeriksaanController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $idPosyandu = $user->getPosyanduAktifId();
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
 
         $query = Pemeriksaan::with(['anak', 'bidan', 'posyandu']);
 
@@ -59,10 +61,20 @@ class PemeriksaanController extends Controller
             'tinggi_badan' => 'nullable|numeric|min:0|max:300',
             'lingkar_kepala' => 'nullable|numeric|min:0|max:100',
             'keluhan' => 'nullable|string',
+            'id_posyandu' => 'sometimes|required|integer|exists:posyandu,id_posyandu',
         ]);
 
         $user = $request->user();
-        $idPosyandu = $user->getPosyanduAktifId();
+        $idPosyandu = $user?->getPosyanduAktifId()
+            ?? $user?->id_posyandu
+            ?? $request->input('id_posyandu');
+
+        if (! $idPosyandu) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ID Posyandu tidak ditemukan pada akun atau permintaan.',
+            ], 422);
+        }
 
         $pemeriksaan = Pemeriksaan::create([
             'nik_anak' => $request->nik_anak,
