@@ -137,11 +137,11 @@
                             <!-- Panel indikator analog -->
                             <path
                                 d="M7 7.5
-                                                                                                                                                                                                                                                                                                                                 C7 5.6 9.2 4.7 12 4.7
-                                                                                                                                                                                                                                                                                                                                 C14.8 4.7 17 5.6 17 7.5
-                                                                                                                                                                                                                                                                                                                                 L15.8 10
-                                                                                                                                                                                                                                                                                                                                 C13.3 10.8 10.7 10.8 8.2 10
-                                                                                                                                                                                                                                                                                                                                 Z" />
+                                                                                                                                                                                                                                                                                                                                         C7 5.6 9.2 4.7 12 4.7
+                                                                                                                                                                                                                                                                                                                                         C14.8 4.7 17 5.6 17 7.5
+                                                                                                                                                                                                                                                                                                                                         L15.8 10
+                                                                                                                                                                                                                                                                                                                                         C13.3 10.8 10.7 10.8 8.2 10
+                                                                                                                                                                                                                                                                                                                                         Z" />
 
                             <!-- Jarum penunjuk -->
                             <path d="M12 9.7 L10.2 6.8" />
@@ -1039,8 +1039,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                           CHATBOT FLOATING BUTTON & POPUP
-                                                                                                                                                        ========================================= */
+                                                                                                                                                                           CHATBOT FLOATING BUTTON & POPUP
+                                                                                                                                                                        ========================================= */
 
                 .dashboard-chatbot-widget {
                     position: fixed;
@@ -1511,8 +1511,18 @@
                 }
 
                 @keyframes chatbot-bounce {
-                    0%, 80%, 100% { transform: translateY(0); opacity: .45; }
-                    40% { transform: translateY(-3px); opacity: 1; }
+
+                    0%,
+                    80%,
+                    100% {
+                        transform: translateY(0);
+                        opacity: .45;
+                    }
+
+                    40% {
+                        transform: translateY(-3px);
+                        opacity: 1;
+                    }
                 }
 
                 .dashboard-chatbot-quick,
@@ -1796,6 +1806,7 @@
                 }
 
                 @media (prefers-reduced-motion: reduce) {
+
                     .dashboard-chatbot-overlay,
                     .dashboard-chatbot-panel,
                     .dashboard-chatbot-button,
@@ -1810,8 +1821,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                               WELCOME SECTION
-                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                               WELCOME SECTION
+                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-welcome h1 {
                     margin: 0;
@@ -1831,8 +1842,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                               SECTION HEADING
-                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                               SECTION HEADING
+                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-section-heading {
                     display: flex;
@@ -1872,8 +1883,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                               METRIC CARDS
-                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                               METRIC CARDS
+                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-metric-card {
                     display: flex;
@@ -1949,8 +1960,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                   BOTTOM DASHBOARD GRID
-                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                   BOTTOM DASHBOARD GRID
+                                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
 
                 .dashboard-bottom-grid {
                     display: grid;
@@ -1988,8 +1999,8 @@
 
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                       DASHBOARD CLEAN DESIGN
-                                                                                                                                                                                                                                                                                                                                                    ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                       DASHBOARD CLEAN DESIGN
+                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
 
                 .dashboard-page {
                     width: 100%;
@@ -2114,8 +2125,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                    PREDIKSI RISIKO STUNTING
-                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                    PREDIKSI RISIKO STUNTING
+                                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
 
                 .dashboard-prediction-card {
                     overflow: hidden;
@@ -2583,8 +2594,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                           JADWAL TERDEKAT
-                                                                                                                                                        ========================================= */
+                                                                                                                                                                           JADWAL TERDEKAT
+                                                                                                                                                                        ========================================= */
 
                 .dashboard-schedule-card {
                     display: flex;
@@ -3223,8 +3234,7 @@
                         <div class="dashboard-chatbot-brand">
                             <div class="dashboard-chatbot-avatar" aria-hidden="true">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
-                                    >
+                                    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M12 3a7 7 0 0 0-7 7v3a3 3 0 0 0 3 3h1v-5H7" />
                                     <path d="M12 3a7 7 0 0 1 7 7v3a3 3 0 0 1-3 3h-1v-5h3" />
                                     <path d="M9 19h6" />
@@ -3333,7 +3343,8 @@
 
                     <div id="chatbot-typing" class="dashboard-chatbot-typing hidden">
                         <div class="dashboard-chatbot-typing-indicator">
-                            <span class="dashboard-chatbot-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                            <span class="dashboard-chatbot-typing-dots"
+                                aria-hidden="true"><span></span><span></span><span></span></span>
                             Asisten sedang mengetik...
                         </div>
                     </div>
@@ -3351,8 +3362,7 @@
 
                     <div class="dashboard-chatbot-footer">
                         <form id="chat-form" class="dashboard-chatbot-form">
-                            <label id="chat-photo-label"
-                                class="dashboard-chatbot-photo hidden" title="Kirim foto">
+                            <label id="chat-photo-label" class="dashboard-chatbot-photo hidden" title="Kirim foto">
                                 <input id="chat-photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
                                     class="hidden" />
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
@@ -3364,8 +3374,7 @@
                             </label>
                             <textarea id="chat-input" rows="1" placeholder="Tulis pertanyaan Anda..."
                                 class="dashboard-chatbot-input" style="height:42px; overflow-y:hidden;"></textarea>
-                            <button type="submit" id="chat-send"
-                                class="dashboard-chatbot-send" aria-label="Kirim pesan">
+                            <button type="submit" id="chat-send" class="dashboard-chatbot-send" aria-label="Kirim pesan">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="m22 2-7 20-4-9-9-4Z" />
@@ -3556,7 +3565,7 @@
                     return;
                 }
                 quickSection.classList.remove('hidden');
-                 quickWrap.innerHTML = state.quickQuestions.map(q => `<button type="button" class="quick-q dashboard-chatbot-quick-button">${escapeHtml(q)}</button>`).join('');
+                quickWrap.innerHTML = state.quickQuestions.map(q => `<button type="button" class="quick-q dashboard-chatbot-quick-button">${escapeHtml(q)}</button>`).join('');
                 quickWrap.querySelectorAll('.quick-q').forEach(btn => btn.addEventListener('click', () => {
                     input.value = btn.textContent || '';
                     autoResizeInput();
@@ -3600,9 +3609,9 @@
 
                 if (!questions.length) {
                     historyList.innerHTML = `
-                                <p class="dashboard-chatbot-history-empty">
-                                    Belum ada riwayat pertanyaan.
-                                </p>`;
+                                        <p class="dashboard-chatbot-history-empty">
+                                            Belum ada riwayat pertanyaan.
+                                        </p>`;
                     return;
                 }
 
@@ -3618,16 +3627,16 @@
                         : '';
 
                     return `
-                                <button type="button"
-                                    data-history-id="${m.id}"
-                                    class="dashboard-chatbot-history-item w-full rounded-xl border border-slate-100 bg-slate-50 p-3 text-left hover:bg-blue-50 hover:border-blue-100 transition">
-                                    <p class="text-xs font-medium text-slate-700 line-clamp-2">
-                                        ${escapeHtml(m.isi)}
-                                    </p>
-                                    <span class="mt-1 block text-[10px] text-slate-400">
-                                        ${escapeHtml(date)}
-                                    </span>
-                                </button>`;
+                                        <button type="button"
+                                            data-history-id="${m.id}"
+                                            class="dashboard-chatbot-history-item w-full rounded-xl border border-slate-100 bg-slate-50 p-3 text-left hover:bg-blue-50 hover:border-blue-100 transition">
+                                            <p class="text-xs font-medium text-slate-700 line-clamp-2">
+                                                ${escapeHtml(m.isi)}
+                                            </p>
+                                            <span class="mt-1 block text-[10px] text-slate-400">
+                                                ${escapeHtml(date)}
+                                            </span>
+                                        </button>`;
                 }).join('');
             }
 

@@ -62,8 +62,8 @@
 
                     {{-- ICON FILTER --}}
                     <svg xmlns="http://www.w3.org/2000/svg" class="pointer-events-none absolute left-4 top-1/2
-                            h-4 w-4 -translate-y-1/2 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                        stroke-width="2" aria-hidden="true">
+                                h-4 w-4 -translate-y-1/2 text-slate-500" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2" aria-hidden="true">
                     </svg>
 
                     {{-- ICON DROPDOWN --}}

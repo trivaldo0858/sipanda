@@ -49,7 +49,8 @@
                 <div>
                     <dt class="text-xs font-semibold text-[#64748B]">Nama ayah</dt>
                     <dd class="mt-1 text-sm font-medium text-[#0F172A]">
-                        {{ $anak->orangTua?->nama_ayah ?: 'Belum tersedia' }}</dd>
+                        {{ $anak->orangTua?->nama_ayah ?: 'Belum tersedia' }}
+                    </dd>
                 </div>
             </dl>
         </section>

@@ -12,7 +12,7 @@ class ScheduleService
     public function bidanPendampingUntukAnak(string $nikAnak): ?Bidan
     {
         $anak = Anak::with('posyandu')->where('nik_anak', $nikAnak)->first();
-        if (! $anak || ! $anak->id_posyandu) {
+        if (!$anak || !$anak->id_posyandu) {
             return null;
         }
 
@@ -63,7 +63,7 @@ class ScheduleService
 
     public function formatJadwalBerikutnya(?JadwalPelayananBidan $jadwal): ?string
     {
-        if (! $jadwal) {
+        if (!$jadwal) {
             return null;
         }
         $hariMap = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'];
@@ -71,6 +71,6 @@ class ScheduleService
         $mulai = substr((string) $jadwal->jam_mulai, 0, 5);
         $selesai = substr((string) $jadwal->jam_selesai, 0, 5);
 
-        return $hari.', '.$mulai.'–'.$selesai.' WIB';
+        return $hari . ', ' . $mulai . '–' . $selesai . ' WIB';
     }
 }

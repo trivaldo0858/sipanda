@@ -15,7 +15,8 @@ class ConsultationService
     public function __construct(
         private ScheduleService $scheduleService,
         private WhatsAppService $whatsapp,
-    ) {}
+    ) {
+    }
 
     public function activeForConversation(int $percakapanId): ?KonsultasiBidan
     {
@@ -29,10 +30,10 @@ class ConsultationService
     {
         $anak = $percakapan->anak()->with('posyandu')->firstOrFail();
         $bidan = $this->scheduleService->bidanPendampingUntukAnak($anak->nik_anak);
-        if (! $bidan) {
+        if (!$bidan) {
             throw new \RuntimeException('Bidan pendamping untuk Posyandu ini belum tersedia.');
         }
-        if (! $this->scheduleService->isDalamJamPelayanan($bidan)) {
+        if (!$this->scheduleService->isDalamJamPelayanan($bidan)) {
             throw new \RuntimeException('Layanan Hubungi Bidan hanya tersedia pada jam pelayanan.');
         }
 
@@ -62,7 +63,7 @@ class ConsultationService
             $contextText = "Pengajuan Live Chat dari orang tua.\nKonteks percakapan terbaru:\n";
             foreach ($recent as $m) {
                 $who = $m->pengirim === 'orang_tua' ? 'Orang Tua' : 'Asisten';
-                $contextText .= "- {$who}: ".mb_substr((string) $m->isi, 0, 300)."\n";
+                $contextText .= "- {$who}: " . mb_substr((string) $m->isi, 0, 300) . "\n";
             }
             PesanPercakapan::create([
                 'percakapan_id' => $percakapan->id,
@@ -85,13 +86,13 @@ class ConsultationService
         if ($user) {
             Notifikasi::create([
                 'id_user' => $user->id_user,
-                'pesan' => 'Ada pengajuan Live Chat baru dari orang tua '.$namaAnak.'.',
+                'pesan' => 'Ada pengajuan Live Chat baru dari orang tua ' . $namaAnak . '.',
                 'tgl_kirim' => now(),
                 'status' => 'Belum Dibaca',
                 'jenis_notif' => 'Umum',
             ]);
         }
-        if (! empty($bidan->no_telp)) {
+        if (!empty($bidan->no_telp)) {
             $this->whatsapp->notifyBidan($bidan->no_telp, 'Posyandu-In: Ada pengajuan Live Chat baru dari orang tua. Silakan buka dashboard Bidan.');
         }
     }
@@ -99,7 +100,7 @@ class ConsultationService
     public function accept(KonsultasiBidan $konsultasi, Pengguna $bidanUser): KonsultasiBidan
     {
         $bidan = $bidanUser->bidan;
-        if (! $bidan || $bidan->nip !== $konsultasi->nip_bidan) {
+        if (!$bidan || $bidan->nip !== $konsultasi->nip_bidan) {
             throw new \RuntimeException('Anda tidak berhak menerima konsultasi ini.');
         }
         if ($konsultasi->status !== 'menunggu') {
@@ -126,7 +127,7 @@ class ConsultationService
 
     public function endConsultation(KonsultasiBidan $konsultasi, string $by): KonsultasiBidan
     {
-        if (! in_array($konsultasi->status, ['menunggu', 'sedang_dilayani'], true)) {
+        if (!in_array($konsultasi->status, ['menunggu', 'sedang_dilayani'], true)) {
             return $konsultasi;
         }
         $konsultasi->update([

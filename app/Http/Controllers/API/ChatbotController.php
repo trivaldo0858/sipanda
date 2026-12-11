@@ -19,22 +19,20 @@ class ChatbotController extends Controller
 {
     private const ATTACHMENT_ROUTE = 'chat.api.attachment';
 
+
     private function resolveAnak(Request $request): Anak
     {
         $user = $request->user();
 
         abort_unless(
-            $user && $user->isOrangTua() && $user->orangTua,
+            $user instanceof Anak,
             403,
             'Akses Chatbot hanya tersedia untuk Orang Tua.'
         );
 
-        $anak = $user->orangTua->anak()->first();
-
-        abort_unless($anak, 404, 'Data anak tidak ditemukan.');
-
-        return $anak;
+        return $user;
     }
+
 
     public function bootstrap(
         Request $request,
@@ -71,14 +69,14 @@ class ChatbotController extends Controller
                 'judul' => $percakapan->judul,
             ],
             'messages' => $messages
-                ->map(fn ($message) => $chatbot->serializeMessage(
+                ->map(fn($message) => $chatbot->serializeMessage(
                     $message,
                     self::ATTACHMENT_ROUTE
                 ))
                 ->values(),
             'contact_bidan' => [
                 'visible' => true,
-                'active' => $canContact && ! $active,
+                'active' => $canContact && !$active,
                 'next_schedule' => $nextSchedule,
                 'has_active_consultation' => (bool) $active,
                 'active_status' => $active?->status,
@@ -179,18 +177,13 @@ class ChatbotController extends Controller
         ]);
         $data['message'] = trim((string) ($data['message'] ?? ''));
 
-        if ($data['message'] === '' && ! $request->hasFile('photo')) {
+        if ($data['message'] === '' && !$request->hasFile('photo')) {
             throw ValidationException::withMessages([
                 'message' => 'Pesan atau foto wajib diisi.',
             ]);
         }
 
-        $message = DB::transaction(function () use (
-            $request,
-            $percakapan,
-            $active,
-            $data
-        ) {
+        $message = DB::transaction(function () use ($request, $percakapan, $active, $data) {
             $message = PesanPercakapan::create([
                 'percakapan_id' => $percakapan->id,
                 'pengirim' => 'orang_tua',
@@ -291,7 +284,7 @@ class ChatbotController extends Controller
 
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
-            ->when($after > 0, fn ($query) => $query->where('id', '>', $after))
+            ->when($after > 0, fn($query) => $query->where('id', '>', $after))
             ->orderBy('id')
             ->limit(200)
             ->get();
@@ -311,7 +304,7 @@ class ChatbotController extends Controller
 
         return response()->json([
             'messages' => $messages
-                ->map(fn ($message) => $chatbot->serializeMessage(
+                ->map(fn($message) => $chatbot->serializeMessage(
                     $message,
                     self::ATTACHMENT_ROUTE
                 ))
@@ -335,14 +328,14 @@ class ChatbotController extends Controller
 
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
-            ->where('isi', 'like', '%'.$query.'%')
+            ->where('isi', 'like', '%' . $query . '%')
             ->orderBy('id')
             ->limit(100)
             ->get();
 
         return response()->json([
             'messages' => $messages
-                ->map(fn ($message) => $chatbot->serializeMessage(
+                ->map(fn($message) => $chatbot->serializeMessage(
                     $message,
                     self::ATTACHMENT_ROUTE
                 ))
@@ -373,7 +366,7 @@ class ChatbotController extends Controller
         }, 200, [
             'Content-Type' => $lampiran->mime_type,
             'Content-Disposition' => 'inline; filename="'
-                .addslashes($lampiran->nama_asli).'"',
+                . addslashes($lampiran->nama_asli) . '"',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);

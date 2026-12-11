@@ -54,10 +54,10 @@ class OrangTuaChatController extends Controller
                 'id' => $percakapan->id,
                 'judul' => $percakapan->judul,
             ],
-            'messages' => $messages->map(fn ($m) => $chatbot->serializeMessage($m))->values(),
+            'messages' => $messages->map(fn($m) => $chatbot->serializeMessage($m))->values(),
             'contact_bidan' => [
                 'visible' => true,
-                'active' => $canContact && ! $active,
+                'active' => $canContact && !$active,
                 'next_schedule' => $nextSchedule,
                 'has_active_consultation' => (bool) $active,
                 'active_status' => $active?->status,
@@ -121,7 +121,7 @@ class OrangTuaChatController extends Controller
             'message' => ['nullable', 'string', 'max:2000'],
             'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
         ]);
-        if (empty($data['message']) && ! $request->hasFile('photo')) {
+        if (empty($data['message']) && !$request->hasFile('photo')) {
             throw ValidationException::withMessages(['message' => 'Pesan atau foto wajib diisi.']);
         }
 
@@ -204,7 +204,7 @@ class OrangTuaChatController extends Controller
         $after = (int) $request->query('after', 0);
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
-            ->when($after > 0, fn ($q) => $q->where('id', '>', $after))
+            ->when($after > 0, fn($q) => $q->where('id', '>', $after))
             ->orderBy('id')
             ->limit(200)
             ->get();
@@ -220,7 +220,7 @@ class OrangTuaChatController extends Controller
             ->exists();
 
         return response()->json([
-            'messages' => $messages->map(fn ($m) => $chatbot->serializeMessage($m))->values(),
+            'messages' => $messages->map(fn($m) => $chatbot->serializeMessage($m))->values(),
             'active_consultation' => $active ? ['id' => $active->id, 'status' => $active->status] : null,
             'has_unread' => $hasUnread,
         ]);
@@ -236,13 +236,13 @@ class OrangTuaChatController extends Controller
         }
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
-            ->where('isi', 'like', '%'.$q.'%')
+            ->where('isi', 'like', '%' . $q . '%')
             ->orderBy('id')
             ->limit(100)
             ->get();
 
         return response()->json([
-            'messages' => $messages->map(fn ($m) => $chatbot->serializeMessage($m))->values(),
+            'messages' => $messages->map(fn($m) => $chatbot->serializeMessage($m))->values(),
         ]);
     }
 
@@ -258,7 +258,7 @@ class OrangTuaChatController extends Controller
         if ($nik && $percakapan->nik_anak === $nik) {
             $allowed = true;
         }
-        if (! $allowed && $user && $user->isBidan() && $user->bidan) {
+        if (!$allowed && $user && $user->isBidan() && $user->bidan) {
             // Bidan hanya boleh melihat foto dari konsultasi yang sedang ditanganinya
             $active = KonsultasiBidan::where('percakapan_id', $percakapan->id)
                 ->where('nip_bidan', $user->bidan->nip)
@@ -279,7 +279,7 @@ class OrangTuaChatController extends Controller
             }
         }, 200, [
             'Content-Type' => $lampiran->mime_type,
-            'Content-Disposition' => 'inline; filename="'.addslashes($lampiran->nama_asli).'"',
+            'Content-Disposition' => 'inline; filename="' . addslashes($lampiran->nama_asli) . '"',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);

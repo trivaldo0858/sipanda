@@ -14,17 +14,34 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
+
     public function index(Request $request)
     {
         $user = $request->user();
 
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
+
+        // Akun anak dikenali sebagai OrangTua.
+        if ($user instanceof Anak) {
+            return $this->dashboardOrangTua($user);
+        }
+
+        // Akun staf menggunakan role dari database.
         return match ($user->role) {
             'Posyandu' => $this->dashboardPosyandu($user),
             'Bidan' => $this->dashboardBidan($user),
-            'OrangTua' => $this->dashboardOrangTua($user),
-            default => response()->json(['success' => false, 'message' => 'Role tidak dikenal.'], 403),
+            default => response()->json([
+                'success' => false,
+                'message' => 'Role tidak dikenal.',
+            ], 403),
         };
     }
+
 
     // ── Dashboard Posyandu ───────────────────────────────────────────────
     private function dashboardPosyandu($user)
@@ -143,24 +160,18 @@ class DashboardController extends Controller
     }
 
     // ── Dashboard Orang Tua ───────────────────────────────────────────
-    private function dashboardOrangTua($user)
+
+    private function dashboardOrangTua(Anak $anak)
     {
-        $orangTua = $user->orangTua;
+        // Ambil pemeriksaan terakhir milik anak yang sedang login.
+        $anak->load([
+            'pemeriksaan' => fn($q) => $q
+                ->latest('tgl_periksa')
+                ->take(1),
+        ]);
 
-        if (!$orangTua) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data orang tua tidak ditemukan.',
-            ], 404);
-        }
-
-        $anakModels = $orangTua->anak()
-            ->with([
-                'pemeriksaan' => fn($q) => $q
-                    ->latest('tgl_periksa')
-                    ->take(1),
-            ])
-            ->get();
+        // Pertahankan struktur collection agar helper kalender tetap digunakan.
+        $anakModels = collect([$anak]);
 
         $anakList = $anakModels
             ->map(fn($a) => [
@@ -175,7 +186,7 @@ class DashboardController extends Controller
                 'lingkar_terakhir' => $a->pemeriksaan->first()?->lingkar_kepala,
             ]);
 
-        $idPosyandu = $anakModels->first()?->id_posyandu;
+        $idPosyandu = $anak->id_posyandu;
         $hariIni = Carbon::today();
         $waktuSekarang = Carbon::now()->format('H:i:s');
 
@@ -186,10 +197,7 @@ class DashboardController extends Controller
                         'tgl_kegiatan',
                         '>',
                         $hariIni->toDateString()
-                    )->orWhere(function ($query) use (
-                        $hariIni,
-                        $waktuSekarang
-                    ) {
+                    )->orWhere(function ($query) use ($hariIni, $waktuSekarang) {
                         $query->whereDate(
                             'tgl_kegiatan',
                             $hariIni->toDateString()
@@ -205,19 +213,12 @@ class DashboardController extends Controller
                 ->first()
             : null;
 
-        $notifBelumBaca = $user->notifikasi()
+        $notifBelumBaca = $anak->notifikasi()
             ->where('status', 'Belum Dibaca')
             ->count();
 
-        $anakPrediksi = $anakModels->first();
-        $prediksiStunting = $anakPrediksi
-            ? app(PredictionService::class)->predictForAnak($anakPrediksi)
-            : [
-                'status' => 'unavailable',
-                'reason' => 'no_child',
-                'mode' => 'simulation',
-                'message' => 'Data anak belum tersedia.',
-            ];
+        $prediksiStunting = app(PredictionService::class)
+            ->predictForAnak($anak);
 
         $kalenderKegiatan = $this->kalenderKegiatanOrangTua($anakModels);
 
@@ -225,11 +226,11 @@ class DashboardController extends Controller
             'success' => true,
             'data' => [
                 'role' => 'OrangTua',
-                'nama_ibu' => $orangTua->nama_ibu,
+                'nama_ibu' => $anak->nama_ibu,
                 'daftar_anak' => $anakList,
                 'jadwal_terdekat' => $jadwalTerdekat ? [
                     'id_jadwal' => $jadwalTerdekat->id_jadwal,
-                    'tgl_kegiatan' => $jadwalTerdekat->tgl_kegiatan->format('Y-m-d'),
+                    'tgl_kegiatan' => $jadwalTerdekat->tgl_kegiatan->format('d-m-Y'),
                     'lokasi' => $jadwalTerdekat->lokasi,
                     'agenda' => $jadwalTerdekat->agenda,
                 ] : null,
@@ -239,6 +240,7 @@ class DashboardController extends Controller
             ],
         ]);
     }
+
 
     /**
      * Jadwal kalender mengikuti Posyandu tempat anak Orang Tua terdaftar.
@@ -276,7 +278,7 @@ class DashboardController extends Controller
 
         $anak = $anakModels->first();
 
-        if (! $anak) {
+        if (!$anak) {
             return $kegiatanPosyandu;
         }
 
@@ -307,13 +309,7 @@ class DashboardController extends Controller
         $tanggalLahir = Carbon::parse($anak->tgl_lahir);
 
         return $jadwalAcuan
-            ->map(function ($jadwal) use (
-                $anak,
-                $hariIni,
-                $tanggalLahir,
-                $riwayatDenganDosis,
-                $riwayatTanpaDosis
-            ) {
+            ->map(function ($jadwal) use ($anak, $hariIni, $tanggalLahir, $riwayatDenganDosis, $riwayatTanpaDosis) {
                 if ($jadwal->usia_hari !== null) {
                     $tanggalJadwal = $tanggalLahir
                         ->copy()
@@ -351,10 +347,10 @@ class DashboardController extends Controller
                 return [
                     'tanggal' => $tanggalJadwal->toDateString(),
                     'jenis' => 'Imunisasi',
-                    'nama' => 'Imunisasi '.($jadwal->jenisVaksin?->nama_vaksin ?? ''),
+                    'nama' => 'Imunisasi ' . ($jadwal->jenisVaksin?->nama_vaksin ?? ''),
                     'waktu' => null,
                     'lokasi' => null,
-                    'keterangan' => 'Dosis '.$dosis.' · '.$status,
+                    'keterangan' => 'Dosis ' . $dosis . ' · ' . $status,
                 ];
             })
             ->filter()

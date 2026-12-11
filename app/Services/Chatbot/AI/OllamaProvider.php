@@ -10,7 +10,7 @@ class OllamaProvider implements AIProviderInterface
     {
         try {
             $base = rtrim((string) config('chatbot.ai.ollama.base_url'), '/');
-            $res = Http::timeout(2)->get($base.'/api/tags');
+            $res = Http::timeout(2)->get($base . '/api/tags');
 
             return $res->successful();
         } catch (\Throwable $e) {
@@ -33,12 +33,12 @@ class OllamaProvider implements AIProviderInterface
         }
 
         $response = Http::timeout((int) config('chatbot.ai.ollama.timeout', 30))
-            ->acceptJson()->post($base.'/api/chat', $payload);
-        if (! $response->successful()) {
+            ->acceptJson()->post($base . '/api/chat', $payload);
+        if (!$response->successful()) {
             throw new \RuntimeException('Ollama tidak tersedia.');
         }
         $text = data_get($response->json(), 'message.content');
-        if (! is_string($text) || trim($text) === '') {
+        if (!is_string($text) || trim($text) === '') {
             throw new \RuntimeException('Respons Ollama kosong.');
         }
 

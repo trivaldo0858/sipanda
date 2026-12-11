@@ -195,7 +195,7 @@ class AIProviderService
                 continue;
             }
 
-            if (! $this->needsChildData($pendingUserMessage)) {
+            if (!$this->needsChildData($pendingUserMessage)) {
                 $safeHistory[] = ['role' => 'user', 'content' => $pendingUserMessage];
                 $safeHistory[] = ['role' => 'assistant', 'content' => $content];
             }
@@ -211,20 +211,34 @@ class AIProviderService
         $m = mb_strtolower(trim($message));
         $topics = [
             'informasi_posyandu' => [
-                'posyandu', 'jadwal pelayanan', 'jam pelayanan',
+                'posyandu',
+                'jadwal pelayanan',
+                'jam pelayanan',
             ],
             'pertumbuhan_perkembangan' => [
-                'pertumbuhan', 'perkembangan', 'berat badan',
-                'tinggi badan', 'lingkar kepala', 'pemeriksaan',
+                'pertumbuhan',
+                'perkembangan',
+                'berat badan',
+                'tinggi badan',
+                'lingkar kepala',
+                'pemeriksaan',
             ],
             'stunting' => ['stunting', 'gagal tumbuh'],
             'imunisasi' => ['imunisasi', 'vaksin', 'vaksinasi'],
             'gizi_mpasi' => [
-                'gizi', 'mpasi', 'nutrisi', 'asi', 'pola makan',
+                'gizi',
+                'mpasi',
+                'nutrisi',
+                'asi',
+                'pola makan',
             ],
             'panduan_aplikasi' => [
-                'aplikasi', 'posyandu-in', 'dashboard', 'kata sandi',
-                'password', 'cara login',
+                'aplikasi',
+                'posyandu-in',
+                'dashboard',
+                'kata sandi',
+                'password',
+                'cara login',
             ],
         ];
 

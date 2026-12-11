@@ -223,7 +223,7 @@
                     {{-- Indikator Aktif (Garis Pink di mockup) --}}
                     @if(request()->routeIs('bidan.dashboard'))
                         <div class="sidebar-active-indicator absolute -left-8 top-1/2
-                                                                -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                                                                    -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
 
@@ -237,29 +237,26 @@
                         <span class="nav-label font-bold text-sm">Dashboard</span>
                     </a>
                 </div>
-                
+
                 <!-- Data Balita -->
                 <div class="relative group">
                     {{-- Indikator Aktif --}}
                     @if(request()->routeIs('bidan.anak.*'))
                         <div class="sidebar-active-indicator absolute -left-8 top-1/2
-                                    -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                                        -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
 
                     <a href="{{ route('bidan.anak.index') }}"
                         class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 {{ request()->routeIs('bidan.anak.*') ? 'bg-[#EBF3FF] text-[#0A63D8]' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
 
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                            class="w-5 h-5" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round"
-                            stroke-linejoin="round">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                            <circle cx="10" cy="7" r="4"/>
-                            <path d="M20 8v6"/>
-                            <path d="M23 11h-6"/>
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="10" cy="7" r="4" />
+                            <path d="M20 8v6" />
+                            <path d="M23 11h-6" />
                         </svg>
 
                         <span class="nav-label font-bold text-sm">
@@ -270,45 +267,44 @@
                 <!-- Konsultasi Live Chat -->
                 <div class="relative group">
                     @if(request()->routeIs('bidan.konsultasi.*'))
-                        <div class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full"></div>
+                        <div
+                            class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                        </div>
                     @endif
                     <a href="{{ route('bidan.konsultasi.index') }}"
                         class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 {{ request()->routeIs('bidan.konsultasi.*') ? 'bg-[#EBF3FF] text-[#0A63D8]' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
                         </svg>
                         <span class="nav-label font-bold text-sm">Konsultasi</span>
                     </a>
                 </div>
                 <!-- Data Imunisasi -->
-<div class="relative group">
-    @if(request()->routeIs('bidan.imunisasi.*'))
-        <div class="sidebar-active-indicator absolute -left-8 top-1/2
-                    -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
-        </div>
-    @endif
+                <div class="relative group">
+                    @if(request()->routeIs('bidan.imunisasi.*'))
+                        <div class="sidebar-active-indicator absolute -left-8 top-1/2
+                        -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                        </div>
+                    @endif
 
-    <a href="{{ route('bidan.imunisasi.index') }}"
-        class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300
+                    <a href="{{ route('bidan.imunisasi.index') }}" class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300
         {{ request()->routeIs('bidan.imunisasi.*')
-            ? 'bg-[#EBF3FF] text-[#0A63D8]'
-            : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
+    ? 'bg-[#EBF3FF] text-[#0A63D8]'
+    : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
 
-        <svg xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5" viewBox="0 0 24 24"
-            fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/>
-            <path d="M8 2h8"/>
-            <path d="M8 14h8"/>
-        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2" />
+                            <path d="M8 2h8" />
+                            <path d="M8 14h8" />
+                        </svg>
 
-        <span class="nav-label font-bold text-sm">
-            Imunisasi
-        </span>
-    </a>
-</div>
+                        <span class="nav-label font-bold text-sm">
+                            Imunisasi
+                        </span>
+                    </a>
+                </div>
                 {{-- Logout Section --}}
                 <div class="pt-6 mt-6 border-t border-slate-50">
                     <form action="{{ route('bidan.logout') }}" method="POST">

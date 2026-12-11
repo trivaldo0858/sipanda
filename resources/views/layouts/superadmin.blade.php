@@ -192,7 +192,7 @@
                     @if(request()->routeIs('superadmin.dashboard'))
                         <div
                             class="sidebar-active-indicator absolute -left-8 top-1/2
-                                                                            -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                                                                                -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
 
@@ -212,7 +212,7 @@
                     @if(request()->routeIs('superadmin.posyandu.*'))
                         <div
                             class="sidebar-active-indicator absolute -left-8 top-1/2
-                                                                        -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                                                                            -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
                     <a href="{{ route('superadmin.posyandu.index') }}"
@@ -241,8 +241,9 @@
                 <!-- Pengguna -->
                 <div class="relative group">
                     @if(request()->routeIs('superadmin.pengguna.*'))
-                        <div class="sidebar-active-indicator absolute -left-8 top-1/2
-                                                                    -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                        <div
+                            class="sidebar-active-indicator absolute -left-8 top-1/2
+                                                                        -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
 

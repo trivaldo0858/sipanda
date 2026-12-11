@@ -244,8 +244,7 @@ class ChatbotService
         Percakapan $percakapan,
         string $message,
         ?string $attachmentRoute = null
-    ): array
-    {
+    ): array {
         $this->kb->ensureSeeded();
         $previousTopic = $this->getPreviousTopic($percakapan);
         $topic = $this->classifyTopic($message, $previousTopic);
@@ -256,14 +255,7 @@ class ChatbotService
                 && $this->previousQuestionNeedsChild($percakapan)
             );
 
-        return DB::transaction(function () use (
-            $percakapan,
-            $message,
-            $topic,
-            $needsMedical,
-            $needsChild,
-            $attachmentRoute
-        ) {
+        return DB::transaction(function () use ($percakapan, $message, $topic, $needsMedical, $needsChild, $attachmentRoute) {
             $percakapan->refresh();
             if (!$percakapan->judul && $topic) {
                 $percakapan->judul = $topic['label'];
@@ -506,8 +498,7 @@ class ChatbotService
         $konsultasiAktif = null,
         bool $offerContact = false,
         ?string $attachmentRoute = null
-    ): array
-    {
+    ): array {
         $showContact = $offerContact || $canContact; // tombol aktif hanya saat jam pelayanan
         $buttonActive = $canContact && (!$konsultasiAktif || !in_array($konsultasiAktif->status, ['menunggu', 'sedang_dilayani'], true));
 
@@ -530,8 +521,7 @@ class ChatbotService
     public function serializeMessage(
         PesanPercakapan $msg,
         ?string $attachmentRoute = null
-    ): array
-    {
+    ): array {
         return [
             'id' => $msg->id,
             'pengirim' => $msg->pengirim,

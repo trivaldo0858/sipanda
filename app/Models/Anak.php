@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
-class Anak extends Model
+class Anak extends Authenticatable
 {
+    use HasApiTokens;
     protected $table = 'anak';
 
     protected $primaryKey = 'nik_anak';

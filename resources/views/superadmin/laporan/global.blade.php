@@ -149,10 +149,10 @@
 
                         <span
                             class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl
-                                                                    {{ $item['tone'] === 'blue' ? 'bg-blue-50 text-blue-700' : '' }}
-                                                                    {{ $item['tone'] === 'green' ? 'bg-emerald-50 text-emerald-700' : '' }}
-                                                                    {{ $item['tone'] === 'amber' ? 'bg-amber-50 text-amber-700' : '' }}
-                                                                    {{ $item['tone'] === 'violet' ? 'bg-violet-50 text-violet-700' : '' }}">
+                                                                            {{ $item['tone'] === 'blue' ? 'bg-blue-50 text-blue-700' : '' }}
+                                                                            {{ $item['tone'] === 'green' ? 'bg-emerald-50 text-emerald-700' : '' }}
+                                                                            {{ $item['tone'] === 'amber' ? 'bg-amber-50 text-amber-700' : '' }}
+                                                                            {{ $item['tone'] === 'violet' ? 'bg-violet-50 text-violet-700' : '' }}">
 
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"

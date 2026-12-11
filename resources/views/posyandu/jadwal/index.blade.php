@@ -55,7 +55,8 @@
 								class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i></a>
 						<div>
 							<h2 id="calendar-heading" class="font-bold text-[#0F172A]">
-								{{ $month->locale('id')->translatedFormat('F Y') }}</h2>
+								{{ $month->locale('id')->translatedFormat('F Y') }}
+							</h2>
 							<p class="mt-0.5 text-[11px] text-[#64748B]">Kalender pelayanan Posyandu</p>
 						</div>
 						<a aria-label="Bulan berikutnya"
@@ -119,7 +120,8 @@
 					<div class="border-b border-[#E2E8F0] px-5 py-4">
 						<p class="text-[10px] font-bold uppercase tracking-wide text-[#155DFC]">Detail agenda terpilih</p>
 						<h2 id="session-heading" class="mt-1 font-bold text-[#0F172A]">
-							{{ $selectedDate->locale('id')->translatedFormat('l, d F Y') }}</h2>
+							{{ $selectedDate->locale('id')->translatedFormat('l, d F Y') }}
+						</h2>
 						<p class="mt-1 text-xs text-[#64748B]">{{ $unit?->nama_posyandu ?? 'Posyandu' }}</p>
 					</div>
 					<div class="space-y-4 p-5">
@@ -129,7 +131,8 @@
 									<div class="flex items-start justify-between gap-3">
 										<div>
 											<h3 class="text-sm font-bold leading-relaxed text-[#0F172A]">Sesi Pelayanan:
-												{{ $schedule->agenda ?: 'Kegiatan Posyandu' }}</h3>
+												{{ $schedule->agenda ?: 'Kegiatan Posyandu' }}
+											</h3>
 											<p class="mt-1 text-xs text-[#64748B]">{{ $schedule->lokasi }}</p>
 										</div>
 										<span
@@ -138,11 +141,13 @@
 									<div
 										class="mt-4 flex items-center gap-2 rounded-lg bg-[#F8FAFC] px-3 py-2.5 text-xs text-[#64748B]">
 										<i class="fa-regular fa-clock text-[#155DFC]" aria-hidden="true"></i>Jam pelayanan belum
-										dicatat</div>
+										dicatat
+									</div>
 									<div class="mt-4">
 										<p class="text-xs font-bold text-[#64748B]">Agenda pelayanan</p>
 										<p class="mt-1 whitespace-pre-line text-xs leading-relaxed text-[#64748B]">
-											{{ $schedule->agenda ?: 'Agenda belum ditambahkan.' }}</p>
+											{{ $schedule->agenda ?: 'Agenda belum ditambahkan.' }}
+										</p>
 									</div>
 									<div
 										class="mt-4 flex items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] px-3 py-2.5">
@@ -198,7 +203,8 @@
 					<div class="border-b border-[#E2E8F0] px-5 py-4">
 						<h2 id="immunization-heading" class="font-bold text-[#0F172A]">Layanan Imunisasi Tercatat</h2>
 						<p class="mt-1 text-xs text-[#64748B]">Data pemberian dari Bidan pada
-							{{ $selectedDate->locale('id')->translatedFormat('d F Y') }}.</p>
+							{{ $selectedDate->locale('id')->translatedFormat('d F Y') }}.
+						</p>
 					</div>
 					@if ($selectedImunisasi->isNotEmpty())
 						<div class="overflow-x-auto">
@@ -215,7 +221,8 @@
 									@foreach ($selectedImunisasi as $imunisasi)
 										<tr>
 											<td class="px-5 py-3 font-semibold text-[#0F172A]">
-												{{ $imunisasi->anak?->nama_anak ?? 'Data anak tidak ditemukan' }}</td>
+												{{ $imunisasi->anak?->nama_anak ?? 'Data anak tidak ditemukan' }}
+											</td>
 											<td class="whitespace-nowrap px-5 py-3">{{ $imunisasi->nik_anak }}</td>
 											<td class="px-5 py-3">{{ $imunisasi->jenisVaksin?->nama_vaksin ?? '—' }}</td>
 											<td class="px-5 py-3">
@@ -282,9 +289,11 @@
 			<div class="mb-5 flex items-start justify-between gap-4">
 				<div>
 					<p class="text-[10px] font-bold uppercase tracking-wide text-[#155DFC]">
-						{{ $editingSchedule ? 'Perbarui agenda' : 'Agenda baru' }}</p>
+						{{ $editingSchedule ? 'Perbarui agenda' : 'Agenda baru' }}
+					</p>
 					<h2 id="form-heading" class="mt-1 text-lg font-bold text-[#0F172A]">
-						{{ $editingSchedule ? 'Ubah Jadwal Posyandu' : 'Tambah Jadwal Baru' }}</h2>
+						{{ $editingSchedule ? 'Ubah Jadwal Posyandu' : 'Tambah Jadwal Baru' }}
+					</h2>
 					<p class="mt-1 text-xs text-[#64748B]">Masukkan tanggal, lokasi, dan agenda kegiatan.</p>
 				</div>
 				<button id="close-jadwal-modal" type="button" aria-label="Tutup formulir"

@@ -267,10 +267,10 @@
 
             if (latitude === null || longitude === null || latitude === '' || longitude === '') {
                 mapElement.innerHTML = `
-                        <div class="flex h-full items-center justify-center bg-slate-50 px-4 text-center">
-                            <p class="text-sm text-slate-400">Koordinat lokasi belum tersedia.</p>
-                        </div>
-                    `;
+                            <div class="flex h-full items-center justify-center bg-slate-50 px-4 text-center">
+                                <p class="text-sm text-slate-400">Koordinat lokasi belum tersedia.</p>
+                            </div>
+                        `;
                 return;
             }
 
@@ -279,10 +279,10 @@
 
             if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
                 mapElement.innerHTML = `
-                        <div class="flex h-full items-center justify-center bg-slate-50 px-4 text-center">
-                            <p class="text-sm text-slate-400">Koordinat lokasi tidak valid.</p>
-                        </div>
-                    `;
+                            <div class="flex h-full items-center justify-center bg-slate-50 px-4 text-center">
+                                <p class="text-sm text-slate-400">Koordinat lokasi tidak valid.</p>
+                            </div>
+                        `;
                 return;
             }
 
@@ -295,24 +295,24 @@
             const markerIcon = L.divIcon({
                 className: 'detail-marker',
                 html: `
-                        <div style="
-                            width: 38px;
-                            height: 38px;
-                            background: #155DFC;
-                            border: 3px solid white;
-                            border-radius: 50%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            box-shadow: 0 0 0 8px rgba(21, 93, 252, 0.15);
-                        ">
-                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
-                                stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path>
-                                <circle cx="12" cy="10" r="2.5"></circle>
-                            </svg>
-                        </div>
-                    `,
+                            <div style="
+                                width: 38px;
+                                height: 38px;
+                                background: #155DFC;
+                                border: 3px solid white;
+                                border-radius: 50%;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                box-shadow: 0 0 0 8px rgba(21, 93, 252, 0.15);
+                            ">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
+                                    stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+                                    <circle cx="12" cy="10" r="2.5"></circle>
+                                </svg>
+                            </div>
+                        `,
                 iconSize: [38, 38],
                 iconAnchor: [19, 19]
             });

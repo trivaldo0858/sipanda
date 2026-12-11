@@ -105,6 +105,7 @@ class AuthController extends Controller
     // ================================================================
     // LOGIN ORANG TUA
     // ================================================================
+
     public function loginOrangTua(Request $request)
     {
         $request->validate([
@@ -118,30 +119,15 @@ class AuthController extends Controller
 
         if (!$anak) {
             throw ValidationException::withMessages([
-                'nik_anak' => ['NIK Balita atau Tanggal Lahir tidak sesuai.'],
+                'nik_anak' => ['NIK Anak atau Tanggal Lahir tidak sesuai.'],
             ]);
         }
 
-        $orangTua = $anak->orangTua;
+        // Hapus token lama milik anak ini
+        $anak->tokens()->delete();
 
-        if (!$orangTua || !$orangTua->id_user) {
-            throw ValidationException::withMessages([
-                'nik_anak' => ['Akun Orang Tua belum tersedia. Hubungi Kader.'],
-            ]);
-        }
-
-        $pengguna = Pengguna::where('id_user', $orangTua->id_user)
-            ->where('role', 'OrangTua')
-            ->first();
-
-        if (!$pengguna) {
-            throw ValidationException::withMessages([
-                'nik_anak' => ['Akun tidak ditemukan.'],
-            ]);
-        }
-
-        $pengguna->tokens()->delete();
-        $token = $pengguna->createToken('ortu-token')->plainTextToken;
+        // Buat token Sanctum untuk akun anak
+        $token = $anak->createToken('anak-token')->plainTextToken;
 
         return response()->json([
             'success' => true,
@@ -149,24 +135,26 @@ class AuthController extends Controller
             'data' => [
                 'token' => $token,
                 'role' => 'OrangTua',
-                'id_user' => $pengguna->id_user,
+                'nik_anak' => $anak->nik_anak,
                 'profil' => [
-                    'nama_ibu' => $orangTua->nama_ibu,
-                    'alamat' => $orangTua->alamat,
+                    'nama_ayah' => $anak->nama_ayah,
+                    'nama_ibu' => $anak->nama_ibu,
+                    'alamat' => $anak->alamat,
                 ],
                 'anak_login' => [
                     'nik_anak' => $anak->nik_anak,
                     'nama_anak' => $anak->nama_anak,
-                    'tgl_lahir' => $anak->tgl_lahir->format('Y-m-d'),
+                    'tgl_lahir' => $anak->tgl_lahir->format('d-m-Y'),
                     'jenis_kelamin' => $anak->jenis_kelamin,
-                    'nama_ayah' => $orangTua->nama_ayah,
-                    'nama_ibu' => $orangTua->nama_ibu,
+                    'nama_ayah' => $anak->nama_ayah,
+                    'nama_ibu' => $anak->nama_ibu,
                     'umur_bulan' => $anak->umur_bulan,
                     'umur_format' => $anak->umur_format,
                 ],
             ],
         ]);
     }
+
 
     // ================================================================
     // LIST POSYANDU (dropdown login Kader)
@@ -203,9 +191,38 @@ class AuthController extends Controller
     // ================================================================
     // ME
     // ================================================================
+
     public function me(Request $request)
     {
         $user = $request->user();
+
+        // Jika token berasal dari akun Anak
+        if ($user instanceof Anak) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'role' => 'OrangTua',
+                    'nik_anak' => $user->nik_anak,
+                    'profil' => [
+                        'nama_ayah' => $user->nama_ayah,
+                        'nama_ibu' => $user->nama_ibu,
+                        'alamat' => $user->alamat,
+                    ],
+                    'anak_login' => [
+                        'nik_anak' => $user->nik_anak,
+                        'nama_anak' => $user->nama_anak,
+                        'tgl_lahir' => $user->tgl_lahir?->format('d-m-Y'),
+                        'jenis_kelamin' => $user->jenis_kelamin,
+                        'nama_ayah' => $user->nama_ayah,
+                        'nama_ibu' => $user->nama_ibu,
+                        'umur_bulan' => $user->umur_bulan,
+                        'umur_format' => $user->umur_format,
+                    ],
+                ],
+            ]);
+        }
+
+        // Jika token berasal dari akun staf
         $data = [
             'id_user' => $user->id_user,
             'role' => $user->role,
@@ -217,6 +234,7 @@ class AuthController extends Controller
                 'nama_bidan' => $user->bidan->nama_bidan,
                 'no_telp' => $user->bidan->no_telp,
             ];
+
             $data['posyandu'] = $user->posyandu ? [
                 'id_posyandu' => $user->posyandu->id_posyandu,
                 'nama_posyandu' => $user->posyandu->nama_posyandu,
@@ -232,30 +250,12 @@ class AuthController extends Controller
             ] : null;
         }
 
-        if ($user->isOrangTua() && $user->orangTua) {
-            $data['profil'] = [
-                'nama_ibu' => $user->orangTua->nama_ibu,
-                'nama_ayah' => $user->orangTua->nama_ayah,
-                'alamat' => $user->orangTua->alamat,
-            ];
-
-            $data['anak_list'] = $user->orangTua->anak()
-                ->get()
-                ->map(fn(Anak $anak) => array_merge($anak->only([
-                    'nik_anak',
-                    'nama_anak',
-                    'tgl_lahir',
-                    'jenis_kelamin',
-                ]), [
-                    'umur_bulan' => $anak->umur_bulan,
-                    'umur_format' => $anak->umur_format,
-                ]))
-                ->values()
-                ->all();
-        }
-
-        return response()->json(['success' => true, 'data' => $data]);
+        return response()->json([
+            'success' => true,
+            'data' => $data,
+        ]);
     }
+
 
     // ================================================================
     // UBAH PASSWORD (Bidan)
