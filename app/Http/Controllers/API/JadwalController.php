@@ -147,22 +147,28 @@ class JadwalController extends Controller
         ]);
     }
 
-    // ── Helper: kirim notifikasi ke semua OrangTua posyandu ───────────
-    private function kirimNotifikasiJadwal(JadwalPosyandu $jadwal, ?int $idPosyandu): void
+private function kirimNotifikasiJadwal(JadwalPosyandu $jadwal, ?int $idPosyandu): void
     {
         if (! $idPosyandu) return;
 
-        // Ambil semua OrangTua yang punya anak di posyandu ini
-        $orangTuaUsers = OrangTua::whereHas('anak', fn ($q) =>
-            $q->where('id_posyandu', $idPosyandu)
-        )->with('pengguna')->get();
+        // Ambil semua anak di posyandu beserta nama orang tua
+        $anakList = Anak::where('id_posyandu', $idPosyandu)
+            ->whereNotNull('nama_ayah')
+            ->get();
+
+        // Ambil pengguna posyandu yang terdaftar untuk notifikasi
+        $posyanduUsers = Pengguna::where('id_posyandu', $idPosyandu)
+            ->whereIn('role', ['SuperAdmin', 'Bidan', 'Posyandu'])
+            ->get();
 
         $tgl    = $jadwal->tgl_kegiatan->format('d/m/Y');
-        $notifs = $orangTuaUsers
-            ->filter(fn ($ot) => $ot->pengguna)
-            ->map(fn ($ot) => [
-                'id_user'     => $ot->pengguna->id_user,
-                'nik_anak'    => null,
+        $notifs = collect();
+
+        // Buat notifikasi untuk setiap anak (menggunakan nama ayah/ibu dari data anak)
+        foreach ($anakList as $anak) {
+            $notifs->push([
+                'id_user'     => $posyanduUsers->first()?->id_user,
+                'nik_anak'    => $anak->nik_anak,
                 'pesan'       => "Jadwal Posyandu: {$tgl} di {$jadwal->lokasi}."
                                . ($jadwal->agenda ? " Agenda: {$jadwal->agenda}" : ''),
                 'tgl_kirim'   => now(),
@@ -170,10 +176,11 @@ class JadwalController extends Controller
                 'jenis_notif' => 'Posyandu',
                 'created_at'  => now(),
                 'updated_at'  => now(),
-            ])->toArray();
+            ]);
+        }
 
         if (! empty($notifs)) {
-            Notifikasi::insert($notifs);
+            Notifikasi::insert($notifs->toArray());
         }
     }
 

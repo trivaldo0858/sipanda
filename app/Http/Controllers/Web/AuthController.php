@@ -8,6 +8,7 @@ use App\Models\Pengguna;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use App\Services\TurnstileService;
 
 
 class AuthController extends Controller
@@ -50,8 +51,29 @@ class AuthController extends Controller
     /**
      * Login Bidan menggunakan username dan password.
      */
-    public function loginBidan(Request $request)
+    public function loginBidan(Request $request, TurnstileService $turnstile)
     {
+        // Validasi CAPTCHA terlebih dahulu.
+        $request->validate([
+            'cf-turnstile-response' => 'required|string',
+        ], [
+            'cf-turnstile-response.required' => 'Silakan verifikasi CAPTCHA terlebih dahulu.',
+        ]);
+
+        if (
+            !$turnstile->verify(
+                $request->input('cf-turnstile-response'),
+                $request->ip()
+            )
+        ) {
+            return back()
+                ->withErrors([
+                    'captcha' => 'Verifikasi CAPTCHA gagal. Silakan coba lagi.',
+                ])
+                ->withInput($request->only('username'));
+        }
+
+        // Validasi kredensial.
         $request->validate([
             'username' => 'required|string',
             'password' => 'required|string',
@@ -72,7 +94,6 @@ class AuthController extends Controller
                 ->withInput($request->only('username'));
         }
 
-        // Bersihkan session Orang Tua jika ada.
         $request->session()->forget('orang_tua_nik_anak');
 
         Auth::login($pengguna);
@@ -85,8 +106,29 @@ class AuthController extends Controller
     /**
      * Login Orang Tua menggunakan NIK dan tanggal lahir anak.
      */
-    public function loginOrangTua(Request $request)
+    public function loginOrangTua(Request $request, TurnstileService $turnstile)
     {
+        // Validasi CAPTCHA terlebih dahulu.
+        $request->validate([
+            'cf-turnstile-response' => 'required|string',
+        ], [
+            'cf-turnstile-response.required' => 'Silakan verifikasi CAPTCHA terlebih dahulu.',
+        ]);
+
+        if (
+            !$turnstile->verify(
+                $request->input('cf-turnstile-response'),
+                $request->ip()
+            )
+        ) {
+            return back()
+                ->withErrors([
+                    'captcha' => 'Verifikasi CAPTCHA gagal. Silakan coba lagi.',
+                ])
+                ->withInput($request->only('nik_anak'));
+        }
+
+        // Validasi identitas anak.
         $request->validate([
             'nik_anak' => 'required|string|digits:16',
             'tgl_lahir' => 'required|date_format:Y-m-d',
@@ -109,10 +151,8 @@ class AuthController extends Controller
                 ->withInput($request->only('nik_anak'));
         }
 
-        // Jangan biarkan autentikasi pengguna sebelumnya tetap aktif.
         Auth::logout();
 
-        // Simpan identitas anak pada session khusus Orang Tua.
         $request->session()->forget('orang_tua_nik_anak');
         $request->session()->regenerate();
 

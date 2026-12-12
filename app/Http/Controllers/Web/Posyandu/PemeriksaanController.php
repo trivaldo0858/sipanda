@@ -7,6 +7,7 @@ use App\Models\Anak;
 use App\Models\Pemeriksaan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
 class PemeriksaanController extends Controller
@@ -76,9 +77,12 @@ class PemeriksaanController extends Controller
             'nip_bidan' => $user->bidan?->nip,
         ]);
 
+        // Invalidasi cache prediksi untuk anak yang terkait
+        Cache::forget('prediction_anak_'.$validated['nik_anak']);
+
         return redirect()
             ->route('posyandu.pemeriksaan.index', [
-                'nik_anak' => $validated['nik_anak'],
+                'nik_anak' => $validated['nik_alkan'],
             ])
             ->with('success', 'Data penimbangan berhasil disimpan.');
     }

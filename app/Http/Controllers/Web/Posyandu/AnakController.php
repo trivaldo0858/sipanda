@@ -16,7 +16,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
-use App\Models\OrangTua;
 use App\Models\Pengguna;
 
 class AnakController extends Controller
@@ -79,7 +78,7 @@ class AnakController extends Controller
 
         $idPosyandu = $user->id_posyandu;
 
-        $query = Anak::with(['posyandu', 'orangTua'])
+        $query = Anak::with('posyandu')
             ->where('id_posyandu', $idPosyandu);
 
         $search = trim((string) $request->input('q', ''));
@@ -88,10 +87,8 @@ class AnakController extends Controller
             $query->where(function ($query) use ($search) {
                 $query->where('nama_anak', 'like', '%' . $search . '%')
                     ->orWhere('nik_anak', 'like', '%' . $search . '%')
-                    ->orWhereHas('orangTua', function ($parentQuery) use ($search) {
-                        $parentQuery->where('nama_ibu', 'like', '%' . $search . '%')
-                            ->orWhere('nama_ayah', 'like', '%' . $search . '%');
-                    });
+                    ->orWhere('nama_ibu', 'like', '%' . $search . '%')
+                    ->orWhere('nama_ayah', 'like', '%' . $search . '%');
             });
         }
 
@@ -118,7 +115,7 @@ class AnakController extends Controller
         }
 
         $idPosyandu = $user->id_posyandu;
-        $anak = Anak::with(['posyandu', 'orangTua'])
+        $anak = Anak::with('posyandu')
             ->where('id_posyandu', $idPosyandu)
             ->where('nik_anak', $nik)
             ->firstOrFail();
@@ -323,8 +320,7 @@ class AnakController extends Controller
                     'nik_anak'
                 );
 
-                $existingChildren = Anak::with('orangTua')
-                    ->whereIn('nik_anak', $nikList)
+                $existingChildren = Anak::whereIn('nik_anak', $nikList)
                     ->get()
                     ->keyBy('nik_anak');
 
@@ -363,23 +359,10 @@ class AnakController extends Controller
                     if ($existing) {
                         $anak = $existing;
 
-                        if (!$anak->orangTua) {
-                            throw ValidationException::withMessages([
-                                'import' => [
-                                    'Data orang tua untuk NIK '
-                                    . $data['nik_anak']
-                                    . ' belum terhubung. Periksa data tersebut terlebih dahulu.',
-                                ],
-                            ]);
-                        }
-
                         $anak->update([
                             'nama_anak' => $data['nama_anak'],
                             'tgl_lahir' => $data['tgl_lahir'],
                             'jenis_kelamin' => $data['jenis_kelamin'],
-                        ]);
-
-                        $anak->orangTua->update([
                             'nama_ayah' => $data['nama_ayah'],
                             'nama_ibu' => $data['nama_ibu'],
                             'alamat' => $data['alamat'],
@@ -390,28 +373,16 @@ class AnakController extends Controller
                             $countedUpdated[$data['nik_anak']] = true;
                         }
                     } else {
-                        $penggunaOrtu = Pengguna::create([
-                            'username' => null,
-                            'password' => null,
-                            'role' => 'OrangTua',
-                        ]);
-
-                        $orangTua = OrangTua::create([
-                            'id_user' => $penggunaOrtu->id_user,
-                            'nama_ayah' => $data['nama_ayah'],
-                            'nama_ibu' => $data['nama_ibu'],
-                            'alamat' => $data['alamat'],
-                        ]);
-
                         $anak = Anak::create([
                             'nik_anak' => $data['nik_anak'],
-                            'id_user' => $orangTua->id_user,
                             'id_posyandu' => $idPosyandu,
                             'nama_anak' => $data['nama_anak'],
                             'tgl_lahir' => $data['tgl_lahir'],
                             'jenis_kelamin' => $data['jenis_kelamin'],
+                            'nama_ayah' => $data['nama_ayah'],
+                            'nama_ibu' => $data['nama_ibu'],
+                            'alamat' => $data['alamat'],
                         ]);
-                        $anak->setRelation('orangTua', $orangTua);
                         $existingChildren->put($data['nik_anak'], $anak);
 
                         if (!isset($countedCreated[$data['nik_anak']])) {
@@ -486,26 +457,17 @@ class AnakController extends Controller
 
         DB::transaction(function () use ($validated, $user) {
 
-            $penggunaOrtu = Pengguna::create([
-                'username' => null,
-                'password' => null,
-                'role' => 'OrangTua',
-            ]);
-
-            $orangTua = OrangTua::create([
-                'id_user' => $penggunaOrtu->id_user,
-                'nama_ibu' => $validated['nama_ibu'],
-                'nama_ayah' => $validated['nama_ayah'],
-                'alamat' => $validated['alamat'],
-            ]);
-
+            // Simpan data anak langsung, termasuk nama ayah, ibu, dan alamat
+            // Tidak ada pembuatan akun OrangTua atau record orang_tua
             Anak::create([
                 'nik_anak' => $validated['nik_anak'],
-                'id_user' => $orangTua->id_user,
                 'id_posyandu' => $user->id_posyandu,
                 'nama_anak' => $validated['nama_anak'],
                 'tgl_lahir' => $validated['tgl_lahir'],
                 'jenis_kelamin' => $validated['jenis_kelamin'],
+                'nama_ayah' => $validated['nama_ayah'],
+                'nama_ibu' => $validated['nama_ibu'],
+                'alamat' => $validated['alamat'],
             ]);
         });
 
@@ -544,11 +506,8 @@ class AnakController extends Controller
                 'nama_anak' => $validated['nama_anak'],
                 'tgl_lahir' => $validated['tgl_lahir'],
                 'jenis_kelamin' => $validated['jenis_kelamin'],
-            ]);
-
-            $anak->orangTua->update([
-                'nama_ibu' => $validated['nama_ibu'],
                 'nama_ayah' => $validated['nama_ayah'],
+                'nama_ibu' => $validated['nama_ibu'],
                 'alamat' => $validated['alamat'],
             ]);
         });

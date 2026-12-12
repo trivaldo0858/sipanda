@@ -582,6 +582,8 @@
 
     <script>
         let posyanduData = @json($posyanduMap);
+        window.geoJsonFeatures = @json($geoJsonFeatures);
+        let riskData = @json($riskData);
         console.log('Data Posyandu:', posyanduData);
         console.table(posyanduData);
         const posyanduMarkers = [];
@@ -599,6 +601,99 @@
             attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
 
+        // Inisialisasi polygon risk dari data yang dikirim dari backend
+        // Setiap fitur GeoJSON memiliki id yang sesuai dengan kunci di riskData
+        if (window.riskData) {
+            // Hapus polygon lama jika ada
+            if (window.desaPolygons) {
+                Object.values(window.desaPolygons).forEach(polygon => map.removeLayer(polygon));
+            }
+            window.desaPolygons = {};
+
+            // Iterasi melalui fitur GeoJSON dan tambahkan polygon
+            // Asumsi: fitur.id dari GeoJSON cocok dengan kunci di riskData
+            // Atau kita gunakan NAMOBJ sebagai kunci fallback
+            window.geoJsonFeatures.forEach(fitur => {
+                const dataRisk = riskData[fitur.id] || riskData[fitur.properties.NAMOBJ] || null;
+                if (dataRisk) {
+                    tambahPolygonRisk(fitur, dataRisk);
+                }
+            });
+        }
+
+        // Warna risk sesuai definisi di CSS
+        const warnaRisk = {
+            'rendah': '#16A34A',
+            'sedang': '#EAB308',
+            'tinggi': '#DC2626',
+            'abu-abu': '#9CA3AF'
+        };
+
+        // Fungsi untuk mendapatkan warna berdasarkan risk level
+        function getWarnaRisk(riskLevel) {
+            return warnaRisk[riskLevel] || warnaRisk['abu-abu'];
+        }
+
+        // Fungsi untuk membuat/ memperbarui polygon risiko desa
+        function tambahPolygonRisk(fitur, dataRisk) {
+            if (!dataRisk || !fitur) return;
+
+            const warna = getWarnaRisk(dataRisk.risk_level);
+            const popupContent = `
+                <div class="desa-popup">
+                    <div class="desa-nama">
+                        <strong>${dataRisk.nama_desa || 'Unknown'}</strong>
+                    </div>
+                    <div class="desa-kecamatan">
+                        ${dataRisk.kecamatan || ''}
+                    </div>
+                    <div class="desa-stats">
+                        <div class="stat-item">
+                            <span class="stat-value">${dataRisk.total_anak_valid || 0}</span>
+                            <span class="stat-label">Anak Valid</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">${dataRisk.count_rendah || 0}</span>
+                            <span class="stat-label">Rendah</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">${dataRisk.count_sedang || 0}</span>
+                            <span class="stat-label">Sedang</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">${dataRisk.count_tinggi || 0}</span>
+                            <span class="stat-label">Tinggi</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Hapus polygon lama jika ada
+            if (window.desaPolygons && window.desaPolygons[fitur.id]) {
+                map.removeLayer(window.desaPolygons[fitur.id]);
+            }
+
+            // Buat polygon baru
+            const polygon = L.polygon(fitur.geometry.coordinates[0], {
+                color: warna,
+                weight: 2,
+                fillColor: warna,
+                fillOpacity: 0.15,
+                className: 'desa-polygon'
+            }).addTo(map);
+
+            // Bind popup ke polygon
+            polygon.bindPopup(popupContent, {
+                closeButton: true,
+                closeOnClick: false,
+                autoClose: true,
+                autoPan: true
+            });
+
+            // Simpan referensi polygon
+            if (!window.desaPolygons) window.desaPolygons = {};
+            window.desaPolygons[fitur.id] = polygon;
+        }
 
         // Marker Posyandu tetap berwarna biru seperti desain sebelumnya.
         // Warna risiko ditampilkan terpisah pada area wilayah desa, bukan pada pin Posyandu.
@@ -800,7 +895,24 @@
                 posyanduMarkers.length = 0;
 
                 // Ambil data terbaru
-                posyanduData = result.data;
+                posyanduData = result.posyanduData;
+                riskData = result.riskData;
+
+                // Hapus polygon lama
+                if (window.desaPolygons) {
+                    Object.values(window.desaPolygons).forEach(polygon => map.removeLayer(polygon));
+                    window.desaPolygons = {};
+                }
+
+                // Buat polygon baru dari data risk
+                if (window.geoJsonFeatures) {
+                    window.geoJsonFeatures.forEach(fitur => {
+                        const dataRisk = riskData[fitur.id] || riskData[fitur.properties.NAMOBJ] || null;
+                        if (dataRisk) {
+                            tambahPolygonRisk(fitur, dataRisk);
+                        }
+                    });
+                }
 
                 // Buat ulang marker berdasarkan data terbaru
                 posyanduData.forEach(posyandu => {

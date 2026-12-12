@@ -93,26 +93,15 @@ class AnakController extends Controller
 
 
         $anak = DB::transaction(function () use ($request, $idPosyandu) {
-            $penggunaOrtu = Pengguna::create([
-                'username' => null,
-                'password' => null,
-                'role' => 'OrangTua',
-            ]);
-
-            $orangTua = OrangTua::create([
-                'id_user' => $penggunaOrtu->id_user,
-                'nama_ibu' => $request->nama_ibu,
-                'nama_ayah' => $request->nama_ayah,
-                'alamat' => $request->alamat,
-            ]);
-
             $anak = Anak::create([
                 'nik_anak' => $request->nik_anak,
-                'id_user' => $orangTua->id_user,
                 'id_posyandu' => $idPosyandu,
                 'nama_anak' => $request->nama_anak,
                 'tgl_lahir' => $request->tgl_lahir,
                 'jenis_kelamin' => $request->jenis_kelamin,
+                'nama_ayah' => $request->nama_ayah,
+                'nama_ibu' => $request->nama_ibu,
+                'alamat' => $request->alamat,
             ]);
 
             Notifikasi::create([

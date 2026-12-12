@@ -8,6 +8,7 @@ use App\Models\Posyandu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use App\Services\TurnstileService;
 
 class AuthController extends Controller
 {
@@ -22,8 +23,29 @@ class AuthController extends Controller
         return view('auth.login', compact('posyandu'));
     }
 
-    public function login(Request $request)
+    public function login(Request $request, TurnstileService $turnstile)
     {
+        // Validasi CAPTCHA
+        $request->validate([
+            'cf-turnstile-response' => 'required|string',
+        ], [
+            'cf-turnstile-response.required' => 'Silakan verifikasi CAPTCHA terlebih dahulu.',
+        ]);
+
+        if (
+            !$turnstile->verify(
+                $request->input('cf-turnstile-response'),
+                $request->ip()
+            )
+        ) {
+            return back()
+                ->withInput($request->only('id_posyandu'))
+                ->withErrors([
+                    'captcha' => 'Verifikasi CAPTCHA gagal. Silakan coba lagi.',
+                ]);
+        }
+
+        // Validasi kredensial
         $request->validate([
             'id_posyandu' => 'required|exists:posyandu,id_posyandu',
             'password' => 'required|string',

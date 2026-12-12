@@ -51,8 +51,10 @@ class JadwalPosyanduController extends Controller
             'agenda',
         ]));
 
-        // Broadcast notifikasi ke semua OrangTua
-        $orangTuaUsers = Pengguna::where('role', 'OrangTua')->get();
+        // Broadcast notifikasi ke semua pengguna posyandu
+        $orangTuaUsers = Pengguna::where('id_posyandu', $jadwal->id_posyandu)
+            ->whereIn('role', ['Bidan', 'Posyandu'])
+            ->get();
 
         $notifikasi = $orangTuaUsers->map(fn($u) => [
             'id_user' => $u->id_user,

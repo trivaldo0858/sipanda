@@ -31,11 +31,6 @@ class Pengguna extends Authenticatable
         return $this->hasOne(Bidan::class, 'id_user', 'id_user');
     }
 
-    public function orangTua()
-    {
-        return $this->hasOne(OrangTua::class, 'id_user', 'id_user');
-    }
-
     public function notifikasi()
     {
         return $this->hasMany(Notifikasi::class, 'id_user', 'id_user');
@@ -63,11 +58,6 @@ class Pengguna extends Authenticatable
     public function isPosyandu(): bool
     {
         return $this->role === 'Posyandu';
-    }
-
-    public function isOrangTua(): bool
-    {
-        return $this->role === 'OrangTua';
     }
 
     public function getPosyanduAktifId(): ?int

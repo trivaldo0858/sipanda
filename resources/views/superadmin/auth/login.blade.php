@@ -76,7 +76,11 @@
                         </p>
                     @enderror
                 </div>
-
+                {{-- Cloudflare Turnstile --}}
+                <div class="flex justify-center">
+                    <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="light">
+                    </div>
+                </div>
                 {{-- Tombol Masuk --}}
                 <div class="pt-4">
                     <button type="submit"
@@ -87,4 +91,6 @@
             </form>
         </div>
     </div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer>
+    </script>
 @endsection

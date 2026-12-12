@@ -30,14 +30,4 @@ class OrangTua extends Model
             'id_user'
         );
     }
-
-    public function anak()
-    {
-        $foreignKey = Schema::hasColumn('anak', 'nik_orang_tua')
-            && Schema::hasColumn('orang_tua', 'nik_orang_tua')
-                ? 'nik_orang_tua'
-                : 'id_user';
-
-        return $this->hasMany(Anak::class, $foreignKey, $foreignKey);
-    }
 }

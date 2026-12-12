@@ -201,16 +201,7 @@ class DatabaseSeeder extends Seeder
                     'role' => 'OrangTua',
                     'id_posyandu' => null,
                     'id_posyandu_aktif' => null,
-                ]
-            );
-
-            OrangTua::updateOrCreate(
-                ['id_user' => $pengguna->id_user],
-                [
-                    'nama_ibu' => $keluarga['nama_ibu'],
-                    'nama_ayah' => $keluarga['nama_ayah'],
-                    'alamat' => $keluarga['alamat'],
-                ]
+    ]
             );
 
             Anak::updateOrCreate(

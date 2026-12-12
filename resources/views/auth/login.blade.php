@@ -117,7 +117,14 @@
                     <input type="password" name="password" id="password" placeholder="Masukkan kata sandi" class="w-full border-b-2 border-slate-200 focus:border-blue-600
                                outline-none py-3 text-slate-700">
                 </div>
-
+{{-- Cloudflare Turnstile --}}
+<div class="flex justify-center">
+    <div
+        class="cf-turnstile"
+        data-sitekey="{{ config('services.turnstile.site_key') }}"
+        data-theme="light">
+    </div>
+</div>
                 {{-- Pesan error --}}
                 @if ($errors->any())
                     <div class="text-sm text-red-600">
@@ -135,7 +142,11 @@
             </form>
         </div>
     </div>
-
+<script
+    src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+    async
+    defer>
+</script>
     <script>
         const roleButtons = document.querySelectorAll('.role-button');
         const form = document.getElementById('loginForm');
