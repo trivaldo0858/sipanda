@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Models\Anak;
 use App\Models\JadwalPosyandu;
 use App\Models\Notifikasi;
 use App\Models\OrangTua;
 use App\Models\Pengguna;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -167,7 +169,9 @@ private function kirimNotifikasiJadwal(JadwalPosyandu $jadwal, ?int $idPosyandu)
         // Buat notifikasi untuk setiap anak (menggunakan nama ayah/ibu dari data anak)
         foreach ($anakList as $anak) {
             $notifs->push([
-                'id_user'     => $posyanduUsers->first()?->id_user,
+                'id_user'     => Notifikasi::resolveRecipientId($anak->nik_anak)
+                    ?? $posyanduUsers->first()?->id_user
+                    ?? Auth::id(),
                 'nik_anak'    => $anak->nik_anak,
                 'pesan'       => "Jadwal Posyandu: {$tgl} di {$jadwal->lokasi}."
                                . ($jadwal->agenda ? " Agenda: {$jadwal->agenda}" : ''),

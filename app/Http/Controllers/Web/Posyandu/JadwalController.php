@@ -42,14 +42,13 @@ class JadwalController extends Controller
             ->orderBy('id_jadwal')
             ->get();
         $schedulesByDate = $schedules->groupBy(fn($schedule) => $schedule->tgl_kegiatan->toDateString());
-        $imunisasiByDate = DB::table('imunisasi')
-            ->join('anak', 'anak.nik_anak', '=', 'imunisasi.nik_anak')
-            ->where('anak.id_posyandu', $idPosyandu)
-            ->whereBetween('imunisasi.tgl_pemberian', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->select('imunisasi.tgl_pemberian')
+        $imunisasiByDate = Imunisasi::query()
+            ->whereHas('anak', fn ($query) => $query->where('id_posyandu', $idPosyandu))
+            ->whereBetween('tgl_pemberian', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->select('tgl_pemberian')
             ->selectRaw('COUNT(*) AS total')
-            ->groupBy('imunisasi.tgl_pemberian')
-            ->pluck('total', 'imunisasi.tgl_pemberian');
+            ->groupBy('tgl_pemberian')
+            ->pluck('total', 'tgl_pemberian');
 
         $selectedDateInput = $request->input('date', now()->toDateString());
         try {

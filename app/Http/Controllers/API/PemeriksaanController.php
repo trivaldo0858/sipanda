@@ -99,6 +99,7 @@ class PemeriksaanController extends Controller
             ]);
 
             Notifikasi::create([
+                'id_user' => Notifikasi::resolveRecipientId($anak->nik_anak),
                 'nik_anak' => $anak->nik_anak,
                 'pesan' => "Pemeriksaan {$anak->nama_anak} pada "
                     . $pemeriksaan->tgl_periksa->format('d/m/Y')
