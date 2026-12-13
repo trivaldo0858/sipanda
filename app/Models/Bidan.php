@@ -23,6 +23,11 @@ class Bidan extends Model
         return $this->belongsTo(Pengguna::class, 'id_user', 'id_user');
     }
 
+    public function posyandu()
+    {
+        return $this->hasMany(Posyandu::class, 'id_bidan', 'nip');
+    }
+
     public function imunisasi()
     {
         return $this->hasMany(Imunisasi::class, 'nip_bidan', 'nip');

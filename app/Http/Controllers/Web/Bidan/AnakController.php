@@ -23,8 +23,23 @@ class AnakController extends Controller
             'Profil Bidan belum terhubung dengan akun.'
         );
 
-        $query = Anak::where('id_posyandu', $bidan->id_posyandu);
+        // Ambil seluruh Posyandu binaan Bidan.
+        $posyandu = $bidan->posyandu()
+            ->orderBy('nama_posyandu')
+            ->get();
 
+        $idPosyandu = $posyandu->pluck('id_posyandu');
+
+        // Ambil seluruh anak dari Posyandu binaan.
+        $query = Anak::with('posyandu')
+            ->whereIn('id_posyandu', $idPosyandu);
+
+        // Filter berdasarkan Posyandu.
+        if ($request->filled('id_posyandu')) {
+            $query->where('id_posyandu', $request->id_posyandu);
+        }
+
+        // Pencarian berdasarkan nama atau NIK anak.
         if ($request->filled('q')) {
             $keyword = $request->q;
 
@@ -38,7 +53,11 @@ class AnakController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('bidan.anak.index', compact('bidan', 'anak'));
+        return view('bidan.anak.index', compact(
+            'bidan',
+            'anak',
+            'posyandu'
+        ));
     }
 
     public function show(Request $request, string $nik)
@@ -55,17 +74,22 @@ class AnakController extends Controller
             'Profil Bidan belum terhubung dengan akun.'
         );
 
-        // Ambil data balita hanya dari wilayah Posyandu Bidan.
-        $anak = Anak::where('id_posyandu', $bidan->id_posyandu)
+        // Ambil ID seluruh Posyandu binaan Bidan.
+        $idPosyandu = $bidan->posyandu()
+            ->pluck('id_posyandu');
+
+        // Bidan hanya dapat membuka detail anak dari Posyandu binaannya.
+        $anak = Anak::with('posyandu')
+            ->whereIn('id_posyandu', $idPosyandu)
             ->findOrFail($nik);
 
-        // Ambil riwayat pemeriksaan balita.
+        // Ambil riwayat pemeriksaan sesuai Posyandu anak.
         $riwayat = Pemeriksaan::where('nik_anak', $anak->nik_anak)
-            ->where('id_posyandu', $bidan->id_posyandu)
+            ->where('id_posyandu', $anak->id_posyandu)
             ->orderBy('tgl_periksa', 'desc')
             ->paginate(10);
 
-        // Ambil riwayat imunisasi balita.
+        // Ambil riwayat imunisasi anak.
         $riwayatImunisasi = $anak->imunisasi()
             ->with(['jenisVaksin', 'bidan'])
             ->get();

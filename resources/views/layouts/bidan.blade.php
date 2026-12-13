@@ -121,43 +121,60 @@
             flex-shrink: 0;
         }
 
+
         @media (max-width: 768px) {
             #appShell {
-                gap: 1rem;
-                padding: 1rem;
-            }
-
-            #sidebar {
-                width: 5rem;
+                gap: 0.75rem;
                 padding: 0.75rem;
             }
 
-            #sidebar .brand-name,
-            #sidebar .nav-label,
-            #sidebar .logout-label {
-                display: none;
+            #sidebar {
+                width: 4.5rem;
+                padding: 0.75rem 0.5rem;
+                border-radius: 1.25rem;
             }
 
-            #sidebar .brand-mark {
-                display: flex;
+            /* Sembunyikan seluruh teks dan inisial brand */
+            #sidebar .brand-name,
+            #sidebar .brand-mark,
+            #sidebar .nav-label,
+            #sidebar .logout-label {
+                display: none !important;
+            }
+
+            /* Pusatkan tombol toggle */
+            #sidebar>div:first-child {
+                justify-content: center;
+                margin-bottom: 1.5rem;
             }
 
             #sidebar nav a,
             #sidebar .logout-button {
                 justify-content: center;
-                padding-left: 0.5rem;
-                padding-right: 0.5rem;
+                padding: 0.75rem 0.5rem;
             }
 
-            #sidebar .brand-name {
+            #sidebar nav a svg,
+            #sidebar .logout-button svg {
+                flex-shrink: 0;
+            }
+
+            #sidebar .sidebar-active-indicator {
                 display: none;
             }
 
+            #sidebar-toggle {
+                width: 2rem;
+                height: 2rem;
+            }
+
             #mainContent {
-                padding: 1.25rem;
-                border-radius: 1.5rem;
+                min-width: 0;
+                padding: 1rem;
+                border-radius: 1.25rem;
             }
         }
+
 
         /* Hilangkan garis indikator ketika sidebar minimize */
         #appShell.sidebar-collapsed .sidebar-active-indicator {
@@ -215,15 +232,15 @@
             </div>
 
 
+
             {{-- Navigasi Menu --}}
             <nav class="flex-1 space-y-3">
 
                 <!-- Dashboard -->
                 <div class="relative group">
-                    {{-- Indikator Aktif (Garis Pink di mockup) --}}
                     @if(request()->routeIs('bidan.dashboard'))
-                        <div class="sidebar-active-indicator absolute -left-8 top-1/2
-                                                                    -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                        <div
+                            class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
 
@@ -234,25 +251,23 @@
                             <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                             <polyline points="9 22 9 12 15 12 15 22" />
                         </svg>
+
                         <span class="nav-label font-bold text-sm">Dashboard</span>
                     </a>
                 </div>
 
                 <!-- Data Balita -->
                 <div class="relative group">
-                    {{-- Indikator Aktif --}}
                     @if(request()->routeIs('bidan.anak.*'))
-                        <div class="sidebar-active-indicator absolute -left-8 top-1/2
-                                        -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                        <div
+                            class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
 
                     <a href="{{ route('bidan.anak.index') }}"
                         class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 {{ request()->routeIs('bidan.anak.*') ? 'bg-[#EBF3FF] text-[#0A63D8]' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
-
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-
                             <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                             <circle cx="10" cy="7" r="4" />
                             <path d="M20 8v6" />
@@ -260,10 +275,11 @@
                         </svg>
 
                         <span class="nav-label font-bold text-sm">
-                            Data Balita
+                            Data Anak
                         </span>
                     </a>
                 </div>
+
                 <!-- Konsultasi Live Chat -->
                 <div class="relative group">
                     @if(request()->routeIs('bidan.konsultasi.*'))
@@ -271,28 +287,28 @@
                             class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
+
                     <a href="{{ route('bidan.konsultasi.index') }}"
                         class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 {{ request()->routeIs('bidan.konsultasi.*') ? 'bg-[#EBF3FF] text-[#0A63D8]' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
                         </svg>
+
                         <span class="nav-label font-bold text-sm">Konsultasi</span>
                     </a>
                 </div>
+
                 <!-- Data Imunisasi -->
                 <div class="relative group">
                     @if(request()->routeIs('bidan.imunisasi.*'))
-                        <div class="sidebar-active-indicator absolute -left-8 top-1/2
-                        -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
+                        <div
+                            class="sidebar-active-indicator absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-10 bg-[#0A63D8] rounded-r-full">
                         </div>
                     @endif
 
-                    <a href="{{ route('bidan.imunisasi.index') }}" class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300
-        {{ request()->routeIs('bidan.imunisasi.*')
-    ? 'bg-[#EBF3FF] text-[#0A63D8]'
-    : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
-
+                    <a href="{{ route('bidan.imunisasi.index') }}"
+                        class="flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 {{ request()->routeIs('bidan.imunisasi.*') ? 'bg-[#EBF3FF] text-[#0A63D8]' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2" />
@@ -305,23 +321,26 @@
                         </span>
                     </a>
                 </div>
-                {{-- Logout Section --}}
-                <div class="pt-6 mt-6 border-t border-slate-50">
-                    <form action="{{ route('bidan.logout') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="logout-button w-full flex items-center gap-4 px-6 py-4
-        text-slate-400 hover:text-red-500 transition-all duration-300
-        font-bold text-sm rounded-xl">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                <polyline points="16 17 21 12 16 7" />
-                                <line x1="21" x2="9" y1="12" y2="12" />
-                            </svg>
-                            <span class="logout-label">Logout</span>
-                        </button>
-                    </form>
-                </div>
+            </nav>
+
+            {{-- Logout Section --}}
+            <div class="mt-auto border-t border-slate-50 pt-6">
+                <form action="{{ route('bidan.logout') }}" method="POST">
+                    @csrf
+
+                    <button type="submit"
+                        class="logout-button w-full flex items-center gap-4 px-6 py-4 text-slate-400 hover:text-red-500 transition-all duration-300 font-bold text-sm rounded-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" x2="9" y1="12" y2="12" />
+                        </svg>
+
+                        <span class="logout-label">Logout</span>
+                    </button>
+                </form>
+            </div>
         </aside>
 
         <!-- Konten Utama -->

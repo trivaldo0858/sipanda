@@ -110,7 +110,7 @@
                 <label for="nama_ayah" class="block font-semibold text-slate-700">
                     Nama Ayah
                 </label>
-                <input id="nama_ayah" name="nama_ayah" type="text" maxlength="100" value="{{ old('nama_ayah') }}"
+                <input id="nama_ayah" name="nama_ayah" type="text" maxlength="100" required value="{{ old('nama_ayah') }}"
                     placeholder="Nama lengkap ayah"
                     class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100">
             </div>
@@ -118,7 +118,7 @@
                 <label for="alamat" class="block font-semibold text-slate-700">
                     Alamat
                 </label>
-                <textarea id="alamat" name="alamat" rows="3" placeholder="Masukkan alamat lengkap"
+                <textarea id="alamat" name="alamat" rows="3" required placeholder="Masukkan alamat lengkap"
                     class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100">{{ old('alamat') }}</textarea>
             </div>
             <div class="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">

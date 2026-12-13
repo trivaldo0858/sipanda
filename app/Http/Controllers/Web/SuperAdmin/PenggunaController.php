@@ -27,7 +27,7 @@ class PenggunaController extends Controller
 
         // Pencarian berdasarkan username atau nama Bidan.
         if ($request->filled('search')) {
-            $search = '%'.$request->search.'%';
+            $search = '%' . $request->search . '%';
 
             $query->where(function ($q) use ($search) {
                 $q->where('username', 'like', $search)
@@ -76,9 +76,16 @@ class PenggunaController extends Controller
                 'required',
                 'string',
                 'max:255',
+                'regex:/^[a-z0-9._]+$/',
                 'unique:pengguna,username',
             ],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'regex:/^(?=.*[A-Za-z])(?=.*[0-9]).+$/',
+                'confirmed',
+            ],
             'nama' => 'required|string|max:255',
             'nip' => 'nullable|string|max:50|unique:bidan,nip',
             'id_posyandu' => 'required|exists:posyandu,id_posyandu',
@@ -88,8 +95,12 @@ class PenggunaController extends Controller
             'jadwal.*.jam_mulai' => ['required', 'date_format:H:i'],
             'jadwal.*.jam_selesai' => ['required', 'date_format:H:i'],
         ], [
+            'username.regex' => 'Username hanya boleh menggunakan huruf kecil, angka, titik, dan garis bawah tanpa spasi.',
             'jadwal.required' => 'Jadwal pelayanan Bidan wajib diisi.',
             'jadwal.min' => 'Minimal satu jadwal pelayanan harus diisi.',
+            'password.min' => 'Password harus terdiri dari minimal 8 karakter.',
+            'password.regex' => 'Password harus mengandung kombinasi huruf dan angka.',
+            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
         ]);
 
         // validasi jam selesai > mulai
@@ -108,7 +119,7 @@ class PenggunaController extends Controller
                 'id_posyandu_aktif' => $data['id_posyandu'],
             ]);
 
-            $nip = $data['nip'] ?: ('NIP-'.uniqid());
+            $nip = $data['nip'] ?: ('NIP-' . uniqid());
             Bidan::create([
                 'nip' => $nip,
                 'id_user' => $user->id_user,
@@ -166,15 +177,23 @@ class PenggunaController extends Controller
             ->where('role', 'Bidan')
             ->findOrFail($id);
 
+
         $data = $request->validate([
             'username' => [
                 'required',
                 'string',
                 'max:255',
+                'regex:/^[a-z0-9._]+$/',
                 Rule::unique('pengguna', 'username')
                     ->ignore($pengguna->id_user, 'id_user'),
             ],
-            'password' => 'nullable|string|min:8|confirmed',
+            'password' => [
+                'nullable',
+                'string',
+                'min:8',
+                'regex:/^(?=.*[A-Za-z])(?=.*[0-9]).+$/',
+                'confirmed',
+            ],
             'nama' => 'required|string|max:255',
             'id_posyandu' => 'required|exists:posyandu,id_posyandu',
             'no_telp' => 'nullable|string|max:20',
@@ -182,10 +201,16 @@ class PenggunaController extends Controller
             'jadwal.*.hari' => ['required_with:jadwal', 'integer', 'between:1,7'],
             'jadwal.*.jam_mulai' => ['required_with:jadwal', 'date_format:H:i'],
             'jadwal.*.jam_selesai' => ['required_with:jadwal', 'date_format:H:i'],
+        ], [
+            'username.regex' => 'Username hanya boleh menggunakan huruf kecil, angka, titik, dan garis bawah tanpa spasi.',
+            'password.min' => 'Password harus terdiri dari minimal 8 karakter.',
+            'password.regex' => 'Password harus mengandung kombinasi huruf dan angka.',
+            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
         ]);
 
+
         $jadwalRows = array_values(array_filter($data['jadwal'] ?? [], function ($row) {
-            return ! empty($row['jam_mulai']) && ! empty($row['jam_selesai']) && ! empty($row['hari']);
+            return !empty($row['jam_mulai']) && !empty($row['jam_selesai']) && !empty($row['hari']);
         }));
         foreach ($jadwalRows as $row) {
             if (($row['jam_selesai'] ?? '') <= ($row['jam_mulai'] ?? '')) {
@@ -200,7 +225,7 @@ class PenggunaController extends Controller
                 'id_posyandu_aktif' => $data['id_posyandu'],
             ];
 
-            if (! empty($data['password'])) {
+            if (!empty($data['password'])) {
                 $userData['password'] = Hash::make($data['password']);
             }
 
@@ -213,7 +238,7 @@ class PenggunaController extends Controller
                     'no_telp' => $data['no_telp'] ?? null,
                 ]);
 
-                if (! empty($jadwalRows)) {
+                if (!empty($jadwalRows)) {
                     JadwalPelayananBidan::where('nip_bidan', $pengguna->bidan->nip)->delete();
                     foreach ($jadwalRows as $row) {
                         JadwalPelayananBidan::create([

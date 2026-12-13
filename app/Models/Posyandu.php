@@ -17,29 +17,16 @@ class Posyandu extends Model
         'kabupaten_kota',
         'latitude',
         'longitude',
+        'id_bidan',
     ];
 
     protected $appends = ['total_balita'];
 
     // ── Relasi ────────────────────────────────────────────────────────
 
-    // Bidan terhubung ke posyandu via pengguna.id_posyandu
     public function bidan()
     {
-        return $this->hasManyThrough(
-            Bidan::class,
-            Pengguna::class,
-            'id_posyandu',
-            'id_user',
-            'id_posyandu',
-            'id_user'
-        );
-    }
-
-    public function penggunaBidan()
-    {
-        return $this->hasMany(Pengguna::class, 'id_posyandu', 'id_posyandu')
-            ->where('role', 'Bidan');
+        return $this->belongsTo(Bidan::class, 'id_bidan', 'nip');
     }
 
     public function anak()
@@ -79,6 +66,6 @@ class Posyandu extends Model
 
     public function getTotalBidanAttribute(): int
     {
-        return $this->penggunaBidan()->count();
+        return $this->bidan()->exists() ? 1 : 0;
     }
 }

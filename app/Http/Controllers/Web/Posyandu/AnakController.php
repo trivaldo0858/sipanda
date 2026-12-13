@@ -825,7 +825,7 @@ class AnakController extends Controller
             'nik_anak' => [
                 'required',
                 'digits:16',
-                Rule::unique('anak', 'nik_anon'),
+                Rule::unique('anak', 'nik_anak'),
             ],
             'nama_anak' => ['required', 'string', 'max:100'],
             'tgl_lahir' => ['required', 'date', 'before_or_equal:today'],

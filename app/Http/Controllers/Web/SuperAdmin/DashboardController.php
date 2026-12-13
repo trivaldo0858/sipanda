@@ -9,6 +9,7 @@ use App\Models\Bidan;
 use App\Models\Pemeriksaan;
 use App\Services\VillageRiskMapService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class DashboardController extends Controller
 {
@@ -36,7 +37,7 @@ class DashboardController extends Controller
             // Lanjutkan dengan data kosong, fitur tetap muncul abu-abu
         }
 
-        $posyanduMap = $this->getPosyanduMapData();
+        $posyanduMap = $this->getPosyanduMapData($riskData);
         $lastMapSync = now();
 
         // Load GeoJSON features for polygon risk areas
@@ -64,7 +65,7 @@ class DashboardController extends Controller
 
         return response()->json([
             'success' => true,
-            'posyanduData' => $this->getPosyanduMapData(),
+            'posyanduData' => $this->getPosyanduMapData($riskData),
             'riskData' => $formattedRisk,
             'last_updated' => now()->toIso8601String(),
         ]);
@@ -92,16 +93,34 @@ class DashboardController extends Controller
 
     private function emptyRiskData(): array
     {
+        $path = base_path('public/geojson/batas-desa-indramayu.geojson');
+
+        if (!file_exists($path)) {
+            return [];
+        }
+
+        $geoJson = json_decode(file_get_contents($path), true);
+
+        if (!isset($geoJson['features']) || !is_array($geoJson['features'])) {
+            return [];
+        }
+
         $result = [];
-        // Pastikan semua 317 fitur tetap muncul dengan status abu-abu
-        // Ini akan ditambahkan oleh service, tapi kita inisialisasi minimal
-        for ($i = 1; $i <= 317; $i++) {
-            $result[$i] = [
-                'id' => $i,
-                'nama_desa' => '',
-                'kecamatan' => '',
+
+        foreach ($geoJson['features'] as $feature) {
+            $id = $feature['id'] ?? null;
+            $props = $feature['properties'] ?? [];
+
+            if ($id === null) {
+                continue;
+            }
+
+            $result[$id] = [
+                'id' => $id,
+                'nama_desa' => $props['NAMOBJ'] ?? 'Unknown',
+                'kecamatan' => $props['WADMKC'] ?? 'Unknown',
                 'warna_majoritas' => '#9CA3AF',
-                'risk_level' => 'abbu',
+                'risk_level' => 'tidak_ada_data',
                 'total_anak_valid' => 0,
                 'count_rendah' => 0,
                 'count_sedang' => 0,
@@ -109,11 +128,13 @@ class DashboardController extends Controller
                 'posyandu_count' => 0,
             ];
         }
+
         return $result;
     }
 
-    private function getPosyanduMapData()
+    private function getPosyanduMapData(array $riskData)
     {
+
         $posyanduList = Posyandu::with('bidan')
             ->withCount([
                 'anak as anak_count',
@@ -130,13 +151,28 @@ class DashboardController extends Controller
             ])
             ->get();
 
-        return $posyanduList->map(function ($posyandu) {
-            $posyandu->risk_level =
-                $posyandu->pemeriksaan_count > 0
-                ? 'perlu_klasifikasi'
-                : 'belum_ada_data';
+        return $posyanduList->map(function ($posyandu) use ($riskData) {
+            $posyandu->risk_level = 'belum_ada_data';
+
+            foreach ($riskData as $desa) {
+                if (
+                    $this->normalisasiNama($posyandu->desa_kelurahan) ===
+                    $this->normalisasiNama($desa['nama_desa']) &&
+                    $this->normalisasiNama($posyandu->kecamatan) ===
+                    $this->normalisasiNama($desa['kecamatan'])
+                ) {
+                    $posyandu->risk_level = $desa['risk_level'];
+                    break;
+                }
+            }
 
             return $posyandu;
         });
+    }
+    private function normalisasiNama(?string $nama): string
+    {
+        return mb_strtolower(
+            preg_replace('/\s+/', ' ', trim($nama ?? ''))
+        );
     }
 }

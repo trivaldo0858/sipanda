@@ -23,64 +23,100 @@
             </a>
         </div>
 
-        {{-- Informasi Balita --}}
+
+        {{-- Informasi Anak --}}
         <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
 
             <div class="p-5 border-b border-gray-200">
                 <h2 class="font-semibold text-gray-800">
-                    Informasi Balita
+                    Informasi Anak
                 </h2>
                 <p class="text-sm text-gray-500 mt-1">
-                    Identitas balita yang terdaftar di Posyandu Anda.
+                    Identitas anak dan informasi orang tua.
                 </p>
             </div>
 
-            <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="p-5">
 
-                <div>
-                    <p class="text-sm text-gray-500">NIK Anak</p>
-                    <p class="font-semibold text-gray-800 mt-1">
-                        {{ $anak->nik_anak }}
-                    </p>
+                {{-- Identitas Anak --}}
+                <h3 class="text-sm font-semibold text-blue-600 mb-4">
+                    Identitas Anak
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+
+                    <div>
+                        <p class="text-sm text-gray-500">Nama Anak</p>
+                        <p class="font-semibold text-gray-800 mt-1">
+                            {{ $anak->nama_anak ?: '-' }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-gray-500">NIK Anak</p>
+                        <p class="font-semibold text-gray-800 mt-1">
+                            {{ $anak->nik_anak ?: '-' }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-gray-500">Tanggal Lahir</p>
+                        <p class="font-semibold text-gray-800 mt-1">
+                            {{ $anak->tgl_lahir?->format('d-m-Y') ?? '-' }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-gray-500">Umur</p>
+                        <p class="font-semibold text-gray-800 mt-1">
+                            {{ $anak->umur_format }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-gray-500">Jenis Kelamin</p>
+                        <p class="font-semibold text-gray-800 mt-1">
+                            {{ $anak->jenis_kelamin_label }}
+                        </p>
+                    </div>
+
                 </div>
 
-                <div>
-                    <p class="text-sm text-gray-500">Nama Balita</p>
-                    <p class="font-semibold text-gray-800 mt-1">
-                        {{ $anak->nama_anak }}
-                    </p>
-                </div>
+                {{-- Informasi Orang Tua --}}
+                <div class="border-t border-gray-100 mt-6 pt-5">
+                    <h3 class="text-sm font-semibold text-blue-600 mb-4">
+                        Informasi Orang Tua
+                    </h3>
 
-                <div>
-                    <p class="text-sm text-gray-500">Tanggal Lahir</p>
-                    <p class="font-semibold text-gray-800 mt-1">
-                        {{ $anak->tgl_lahir->format('d-m-Y') }}
-                    </p>
-                </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
 
-                <div>
-                    <p class="text-sm text-gray-500">Umur</p>
-                    <p class="font-semibold text-gray-800 mt-1">
-                        {{ $anak->umur_format }}
-                    </p>
-                </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Nama Ayah</p>
+                            <p class="font-semibold text-gray-800 mt-1">
+                                {{ $anak->nama_ayah ?: '-' }}
+                            </p>
+                        </div>
 
-                <div>
-                    <p class="text-sm text-gray-500">Jenis Kelamin</p>
-                    <p class="font-semibold text-gray-800 mt-1">
-                        {{ $anak->jenis_kelamin_label }}
-                    </p>
-                </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Nama Ibu</p>
+                            <p class="font-semibold text-gray-800 mt-1">
+                                {{ $anak->nama_ibu ?: '-' }}
+                            </p>
+                        </div>
 
-                <div>
-                    <p class="text-sm text-gray-500">Nama Ayah</p>
-                    <p class="font-semibold text-gray-800 mt-1">
-                        {{ $anak->orangTua?->nama_ayah ?: '-' }}
-                    </p>
+                        <div>
+                            <p class="text-sm text-gray-500">Alamat</p>
+                            <p class="font-semibold text-gray-800 mt-1">
+                                {{ $anak->alamat ?: '-' }}
+                            </p>
+                        </div>
+
+                    </div>
                 </div>
 
             </div>
         </div>
+
 
         {{-- Ringkasan Pemeriksaan --}}
         <div class="bg-white rounded-2xl border border-gray-200 p-5">

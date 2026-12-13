@@ -18,11 +18,6 @@ class AuthController extends Controller
      */
     public function showLogin()
     {
-        // Periksa session Orang Tua terlebih dahulu.
-        if (session()->has('orang_tua_nik_anak')) {
-            return redirect()->route('orang-tua.dashboard');
-        }
-
         if (Auth::check()) {
             $user = Auth::user();
 
@@ -32,10 +27,6 @@ class AuthController extends Controller
 
             if ($user->isPosyandu()) {
                 return redirect()->route('posyandu.anak.index');
-            }
-
-            if ($user->isOrangTua()) {
-                return redirect()->route('orang-tua.dashboard');
             }
 
             if ($user->isSuperAdmin()) {

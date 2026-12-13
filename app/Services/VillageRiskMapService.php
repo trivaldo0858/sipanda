@@ -77,7 +77,7 @@ class VillageRiskMapService
         $geojson = $this->bacaGeoJSON();
 
         if ($geojson === null) {
-            throw new RuntimeException(
+            throw new \RuntimeException(
                 'File GeoJSON tidak ditemukan: ' . base_path('public/geojson/batas-desa-indramayu.geojson')
             );
         }
@@ -117,11 +117,34 @@ class VillageRiskMapService
                 'count_sedang' => 0,
                 'count_tinggi' => 0,
                 'warna_majoritas' => self::WARNA_KATEGORI['tidak_ada_data'],
-                'risk_level' => 'abbu',
+                'risk_level' => 'tidak_ada_data',
                 'posyandu_count' => 0,
             ];
         }
+        // Hitung seluruh Posyandu berdasarkan desa dan kecamatan.
+// Penghitungan tidak bergantung pada keberadaan anak terdaftar.
+        $posyanduTerdaftar = Posyandu::query()
+            ->whereNotNull('desa_kelurahan')
+            ->whereNotNull('kecamatan')
+            ->get([
+                'id_posyandu',
+                'desa_kelurahan',
+                'kecamatan',
+            ]);
 
+        foreach ($posyanduTerdaftar as $posyandu) {
+            $idFiturCocok = $this->cocokkanFiturGeoJSON(
+                $geojson,
+                $posyandu->desa_kelurahan,
+                $posyandu->kecamatan
+            );
+
+            if ($idFiturCocok === null) {
+                continue;
+            }
+
+            $agregasi[$idFiturCocok]['posyandu_count']++;
+        }
         // 4. Proses setiap anak untuk menentukan wilayah desa
         foreach ($anakQuery as $anak) {
             // Lewati jika anak tidak punya posyandu yang terhubung
@@ -158,12 +181,9 @@ class VillageRiskMapService
 
             $kategori = $this->ambildKategoriPrediksi($prediksi);
 
-            if (! isset($kategori)) {
+            if (!isset($kategori)) {
                 continue;
             }
-
-            // 8. Akumulasikan ke fitur GeoJSON yang cocok
-            $agregasi[$idFiturCocok]['posyandu_count'] += 1;
 
             // Update count berdasarkan kategori
             switch ($kategori) {
@@ -196,7 +216,7 @@ class VillageRiskMapService
 
             if ($totalValid === 0) {
                 $agregasi[$idFitur]['warna_majoritas'] = self::WARNA_KATEGORI['tidak_ada_data'];
-                $agregasi[$idFitur]['risk_level'] = 'abbu';
+                $agregasi[$idFitur]['risk_level'] = 'tidak_ada_data';
             } else {
                 // Temukan count maksimum
                 $maxCount = max($countRendah, $countSedang, $countTinggi);
@@ -221,7 +241,7 @@ class VillageRiskMapService
                     if ($b['prioritas'] === $a['prioritas']) {
                         return 0;
                     }
-                    return $b['prioritas'] < $a['prioritas'] ? 1 : -1;
+                    return $b['prioritas'] <=> $a['prioritas'];
                 });
 
                 // Pilih kandidat pertama (yang punya prioritas tertinggi)
@@ -243,7 +263,7 @@ class VillageRiskMapService
     {
         $path = base_path('public/geojson/batas-desa-indramayu.geojson');
 
-        if (! file_exists($path)) {
+        if (!file_exists($path)) {
             return null;
         }
 
@@ -284,13 +304,13 @@ class VillageRiskMapService
     protected function ambildeskKecamatanDariProps(array $properties): string
     {
         // Prioritas WADMKC sebagai nama kecamatan
-        if (! empty($properties['WADMKC'] ?? null)) {
+        if (!empty($properties['WADMKC'] ?? null)) {
             return $properties['WADMKC'];
         }
 
         // Fallback: jika WADMKC tidak ada, gunakan NAMOBJ sebagai deskripsi
         // tapi label-kan bahwa ini bukan kecamatan formal
-        if (! empty($properties['NAMOBJ'] ?? null)) {
+        if (!empty($properties['NAMOBJ'] ?? null)) {
             return $properties['NAMOBJ'];
         }
 
@@ -356,43 +376,71 @@ class VillageRiskMapService
      * @param Anak $anak
      * @return array|null Prediksi result atau null jika gagal/tidak tersedia.
      */
+
     protected function ambildPrediksiDenganCache(Anak $anak): ?array
     {
-        // PERBAIKAN 2: Gunakan primary key nik_anak sesuai definisi model
-        // Model Anak menggunakan $primaryKey = 'nik_anak', keyType = 'string'
-        $cacheKey = self::CACHE_KEY_PREFIX . $anak->nik_anak;
-
-        // Coba ambil dari cache terlebih dahulu
-        // Gunakan remember terstruktur manual karena kita menggunakan key biasa
-        // (bukan Cache Tags untuk tahap ini)
-        $cached = Cache::get($cacheKey);
-
-        if ($cached !== false) {
-            // Cache hit - pastikan format yang valid
-            if (is_array($cached) && isset($cached['status'])) {
-                return $cached;
-            }
-            // Jika cache corrupt, lewati dan generate ulang
-            Log::warning("Cache corrup untuk anak {$anak->nik_anak}, generate ulang", [
-                'cache_key' => $cacheKey,
-            ]);
-        }
-
-        // Generate prediksi baru menggunakan PredictionService
         try {
+            // Ambil dua pemeriksaan terbaru sesuai urutan PredictionService.
+            $duaPemeriksaan = Pemeriksaan::query()
+                ->where('nik_anak', $anak->nik_anak)
+                ->orderByDesc('tgl_periksa')
+                ->orderByDesc('id_periksa')
+                ->limit(2)
+                ->get([
+                    'id_periksa',
+                    'tgl_periksa',
+                    'updated_at',
+                ]);
+
+            // Buat identitas data yang memengaruhi hasil prediksi.
+            $signature = [
+                'nik_anak' => $anak->nik_anak,
+                'tgl_lahir' => $anak->tgl_lahir?->format('Y-m-d'),
+                'jenis_kelamin' => $anak->jenis_kelamin,
+                'simulation_mode' => config('ml.simulation_mode'),
+                'pemeriksaan' => $duaPemeriksaan->map(fn($pemeriksaan) => [
+                    'id' => $pemeriksaan->id_periksa,
+                    'tanggal' => $pemeriksaan->tgl_periksa,
+                    'updated_at' => $pemeriksaan->updated_at?->format('Y-m-d H:i:s.u'),
+                ])->all(),
+            ];
+
+            // Cache key berubah jika data sumber prediksi berubah.
+            $cacheKey = self::CACHE_KEY_PREFIX . hash(
+                'sha256',
+                serialize($signature)
+            );
+
+            if (Cache::has($cacheKey)) {
+                $cached = Cache::get($cacheKey);
+
+                if (is_array($cached) && isset($cached['status'])) {
+                    return $cached;
+                }
+
+                Log::warning("Cache corrupt untuk anak {$anak->nik_anak}, generate ulang", [
+                    'cache_key' => $cacheKey,
+                ]);
+
+                Cache::forget($cacheKey);
+            }
+
+            // Generate prediksi baru.
             $service = app(\App\Services\PredictionService::class);
             $prediksi = $service->predictForAnak($anak);
 
-            // Simpan ke cache jika status bukan 'unavailable'
-            // dan result memiliki struktur yang valid
-            if ($prediksi['status'] !== 'unavailable'
-                && $prediksi['status'] !== 'disabled'
+            $status = $prediksi['status'] ?? null;
+
+            if (
+                is_array($prediksi)
+                && !in_array($status, ['unavailable', 'disabled'], true)
                 && isset($prediksi['prediction'])
             ) {
                 Cache::put($cacheKey, $prediksi, self::CACHE_TTL_SECONDS);
             }
 
             return $prediksi;
+
         } catch (\Exception $e) {
             Log::error("Gagal prediksi anak {$anak->nik_anak}", [
                 'nik_anak' => $anak->nik_anak,
@@ -402,6 +450,7 @@ class VillageRiskMapService
             return null;
         }
     }
+
 
     /**
      * Mengekstrak kategori prediksi dari result PredictionService.
@@ -425,7 +474,7 @@ class VillageRiskMapService
         $kategori = strtolower(trim($prediksiKelas));
 
         // Hanya terima 3 kategori yang valid
-        if (! in_array($kategori, ['rendah', 'sedang', 'tinggi'], true)) {
+        if (!in_array($kategori, ['rendah', 'sedang', 'tinggi'], true)) {
             return null;
         }
 

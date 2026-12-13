@@ -72,12 +72,16 @@ Route::prefix('bidan')
         ])->name('anak.show');
 
         // Imunisasi
+        Route::get('/imunisasi/posyandu/{idPosyandu}/anak', [
+            BidanImunisasiController::class,
+            'getAnakByPosyandu',
+        ])->name('imunisasi.anak');
+
         Route::resource('/imunisasi', BidanImunisasiController::class)
             ->parameters([
                 'imunisasi' => 'id',
             ]);
-
-        // Konsultasi / Live Chat
+            // Konsultasi / Live Chat
         Route::get('/konsultasi', [KonsultasiController::class, 'index'])
             ->name('konsultasi.index');
 

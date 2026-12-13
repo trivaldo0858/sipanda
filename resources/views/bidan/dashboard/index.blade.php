@@ -12,7 +12,7 @@
                     Dashboard Bidan
                 </h1>
                 <p class="mt-1 text-sm text-slate-500">
-                    Ringkasan data dan aktivitas Posyandu.
+                    Ringkasan data dan aktivitas seluruh Posyandu binaan.
                 </p>
             </div>
 
@@ -24,20 +24,36 @@
             </div>
         </div>
 
-        {{-- Informasi Posyandu --}}
-        <div class="rounded-2xl border border-blue-100 bg-blue-50/70 p-5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-blue-600">
-                Posyandu tempat bertugas
-            </p>
-
-            <h2 class="mt-1 text-lg font-bold text-slate-800">
-                {{ $bidan->posyandu->nama_posyandu ?? 'Posyandu belum ditentukan' }}
-            </h2>
-        </div>
-
         {{-- Kartu Statistik --}}
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
 
+            {{-- Total Posyandu --}}
+            <div class="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Total Posyandu
+                    </p>
+                    <p class="mt-2 text-3xl font-extrabold text-slate-800">
+                        {{ number_format($stats['total_posyandu']) }}
+                    </p>
+                    <p class="mt-1 text-xs text-slate-500">
+                        Posyandu tempat bertugas
+                    </p>
+                </div>
+
+                <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18" />
+                        <path d="M5 21V7l8-4v18" />
+                        <path d="M19 21V11l-6-4" />
+                        <path d="M9 9v.01M9 13v.01M9 17v.01" />
+                        <path d="M16 13v.01M16 17v.01" />
+                    </svg>
+                </div>
+            </div>
+
+            {{-- Total Anak --}}
             <div class="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -47,7 +63,7 @@
                         {{ number_format($stats['total_anak']) }}
                     </p>
                     <p class="mt-1 text-xs text-slate-500">
-                        Anak terdaftar di Posyandu
+                        Anak di seluruh Posyandu binaan
                     </p>
                 </div>
 
@@ -62,6 +78,7 @@
                 </div>
             </div>
 
+            {{-- Total Pemeriksaan --}}
             <div class="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -71,7 +88,7 @@
                         {{ number_format($stats['total_pemeriksaan']) }}
                     </p>
                     <p class="mt-1 text-xs text-slate-500">
-                        Catatan pemeriksaan Posyandu
+                        Catatan seluruh Posyandu binaan
                     </p>
                 </div>
 
@@ -84,17 +101,40 @@
                 </div>
             </div>
 
+            {{-- Total Imunisasi --}}
+            <div class="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Total Imunisasi
+                    </p>
+                    <p class="mt-2 text-3xl font-extrabold text-slate-800">
+                        {{ number_format($stats['total_imunisasi']) }}
+                    </p>
+                    <p class="mt-1 text-xs text-slate-500">
+                        Catatan seluruh Posyandu binaan
+                    </p>
+                </div>
+
+                <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-green-50 text-green-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m8 12 2.5 2.5L16 9" />
+                        <circle cx="12" cy="12" r="9" />
+                    </svg>
+                </div>
+            </div>
+
         </div>
 
-        {{-- Pemeriksaan Terbaru --}}
+        {{-- Aktivitas Terbaru --}}
         <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
 
             <div class="border-b border-slate-100 px-5 py-4">
                 <h2 class="font-bold text-slate-800">
-                    Pemeriksaan Terbaru
+                    Aktivitas Terbaru
                 </h2>
                 <p class="mt-1 text-xs text-slate-500">
-                    Lima catatan pemeriksaan terakhir di Posyandu.
+                    Lima aktivitas pemeriksaan dan imunisasi terakhir di seluruh Posyandu tempat bertugas.
                 </p>
             </div>
 
@@ -102,42 +142,48 @@
                 <table class="w-full text-left text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                         <tr>
+                            <th class="px-5 py-3 font-semibold">Jenis Aktivitas</th>
                             <th class="px-5 py-3 font-semibold">Nama Anak</th>
+                            <th class="px-5 py-3 font-semibold">Keterangan</th>
+                            <th class="px-5 py-3 font-semibold">Lokasi Posyandu</th>
                             <th class="px-5 py-3 font-semibold">Tanggal</th>
-                            <th class="px-5 py-3 font-semibold">Berat Badan</th>
-                            <th class="px-5 py-3 font-semibold">Tinggi Badan</th>
                         </tr>
                     </thead>
 
                     <tbody class="divide-y divide-slate-100">
-                        @forelse ($pemeriksaanTerbaru as $pemeriksaan)
+                        @forelse ($aktivitasTerbaru as $aktivitas)
                                         <tr class="hover:bg-slate-50/70">
+                                            <td class="px-5 py-4">
+                                                <span class="inline-flex rounded-lg px-3 py-1 text-xs font-semibold
+                                                            {{ $aktivitas['jenis'] === 'Pemeriksaan'
+                            ? 'bg-blue-50 text-blue-600'
+                            : 'bg-green-50 text-green-600' }}">
+                                                    {{ $aktivitas['jenis'] }}
+                                                </span>
+                                            </td>
+
                                             <td class="px-5 py-4 font-medium text-slate-700">
-                                                {{ $pemeriksaan->anak->nama_anak ?? '-' }}
+                                                {{ $aktivitas['nama_anak'] }}
+                                            </td>
+
+                                            <td class="px-5 py-4 text-slate-600">
+                                                {{ $aktivitas['keterangan'] }}
+                                            </td>
+
+                                            <td class="px-5 py-4 text-slate-600">
+                                                {{ $aktivitas['lokasi'] }}
                                             </td>
 
                                             <td class="whitespace-nowrap px-5 py-4 text-slate-600">
-                                                {{ $pemeriksaan->tgl_periksa
-                            ? \Carbon\Carbon::parse($pemeriksaan->tgl_periksa)->format('d/m/Y')
-                            : '-' }}
-                                            </td>
-
-                                            <td class="px-5 py-4 text-slate-600">
-                                                {{ $pemeriksaan->berat_badan !== null
-                            ? $pemeriksaan->berat_badan . ' kg'
-                            : '-' }}
-                                            </td>
-
-                                            <td class="px-5 py-4 text-slate-600">
-                                                {{ $pemeriksaan->tinggi_badan !== null
-                            ? $pemeriksaan->tinggi_badan . ' cm'
+                                                {{ $aktivitas['tanggal']
+                            ? \Carbon\Carbon::parse($aktivitas['tanggal'])->format('d/m/Y')
                             : '-' }}
                                             </td>
                                         </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-5 py-10 text-center text-sm text-slate-500">
-                                    Belum ada data pemeriksaan di Posyandu ini.
+                                <td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">
+                                    Belum ada aktivitas di seluruh Posyandu tempat bertugas.
                                 </td>
                             </tr>
                         @endforelse
@@ -145,6 +191,5 @@
                 </table>
             </div>
         </div>
-
     </div>
 @endsection
