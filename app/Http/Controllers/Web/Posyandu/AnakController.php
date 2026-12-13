@@ -456,7 +456,6 @@ class AnakController extends Controller
                     'lingkar_kepala' => $lingkar_kepala,
                     'keluhan' => $keluhan,
                     'id_posyandu' => $idPosyandu,
-                    'nip_bidan' => null,
                 ]);
 
                 $pemeriksaanCreated++;
@@ -619,7 +618,6 @@ class AnakController extends Controller
                                 'lingkar_kepala' => $lingkar_kepala,
                                 'keluhan' => $keluhan,
                                 'id_posyandu' => $idPosyandu,
-                                'nip_bidan' => null,
                             ]);
                             $pemeriksaanCreated++;
                             $nikCreated[$nikNormalized] = true;
@@ -670,7 +668,6 @@ class AnakController extends Controller
                             'lingkar_kepala' => $lingkar_kepala,
                             'keluhan' => $keluhan,
                             'id_posyandu' => $idPosyandu,
-                            'nip_bidan' => null,
                         ]);
                         $pemeriksaanCreated++;
                     }

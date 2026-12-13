@@ -9,11 +9,13 @@ use Illuminate\Http\Request;
 class NotifikasiController extends Controller
 {
     /**
-     * List notifikasi milik user yang login
+     * List notifikasi milik anak yang login.
      */
     public function index(Request $request)
     {
-        $query = Notifikasi::where('id_user', $request->user()->id_user)
+        $nikAnak = $request->user()->nik_anak;
+
+        $query = Notifikasi::where('nik_anak', $nikAnak)
             ->with('anak');
 
         if ($request->filled('status')) {
@@ -24,29 +26,28 @@ class NotifikasiController extends Controller
             $query->where('jenis_notif', $request->jenis_notif);
         }
 
-        $notifikasi  = $query->orderBy('tgl_kirim', 'desc')->paginate(20);
-        $unreadCount = Notifikasi::where('id_user', $request->user()->id_user)
+        $notifikasi = $query
+            ->orderBy('tgl_kirim', 'desc')
+            ->paginate(20);
+
+        $unreadCount = Notifikasi::where('nik_anak', $nikAnak)
             ->where('status', 'Belum Dibaca')
             ->count();
 
         return response()->json([
-            'success'      => true,
+            'success' => true,
             'unread_count' => $unreadCount,
-            'data'         => $notifikasi,
+            'data' => $notifikasi,
         ]);
     }
 
     /**
-     * Tandai satu notifikasi sudah dibaca
+     * Tandai satu notifikasi sudah dibaca.
      */
     public function markRead(Request $request, $id)
     {
-        $notif = Notifikasi::findOrFail($id);
-
-        abort_unless(
-            $notif->id_user === $request->user()->id_user,
-            403, 'Akses ditolak.'
-        );
+        $notif = Notifikasi::where('nik_anak', $request->user()->nik_anak)
+            ->findOrFail($id);
 
         $notif->update(['status' => 'Sudah Dibaca']);
 
@@ -57,11 +58,11 @@ class NotifikasiController extends Controller
     }
 
     /**
-     * Tandai semua notifikasi sudah dibaca
+     * Tandai semua notifikasi sudah dibaca.
      */
     public function markAllRead(Request $request)
     {
-        Notifikasi::where('id_user', $request->user()->id_user)
+        Notifikasi::where('nik_anak', $request->user()->nik_anak)
             ->where('status', 'Belum Dibaca')
             ->update(['status' => 'Sudah Dibaca']);
 
@@ -72,16 +73,12 @@ class NotifikasiController extends Controller
     }
 
     /**
-     * Hapus notifikasi
+     * Hapus notifikasi.
      */
     public function destroy(Request $request, $id)
     {
-        $notif = Notifikasi::findOrFail($id);
-
-        abort_unless(
-            $notif->id_user === $request->user()->id_user,
-            403, 'Akses ditolak.'
-        );
+        $notif = Notifikasi::where('nik_anak', $request->user()->nik_anak)
+            ->findOrFail($id);
 
         $notif->delete();
 
@@ -92,17 +89,17 @@ class NotifikasiController extends Controller
     }
 
     /**
-     * Jumlah notifikasi belum dibaca (untuk badge)
+     * Jumlah notifikasi belum dibaca untuk badge.
      */
     public function unreadCount(Request $request)
     {
-        $count = Notifikasi::where('id_user', $request->user()->id_user)
+        $count = Notifikasi::where('nik_anak', $request->user()->nik_anak)
             ->where('status', 'Belum Dibaca')
             ->count();
 
         return response()->json([
             'success' => true,
-            'data'    => ['unread_count' => $count],
+            'data' => ['unread_count' => $count],
         ]);
     }
 }

@@ -5,12 +5,12 @@ use Illuminate\Database\Migrations\Migration;
 return new class extends Migration {
     public function up(): void
     {
-        // UNIQUE anak.id_user tetap dipertahankan.
-        // Satu akun Orang Tua hanya memiliki satu Anak.
+        // Relasi akun Orang Tua dan Anak tidak digunakan.
+        // Setiap Anak memiliki akun mandiri tanpa kolom id_user.
     }
 
     public function down(): void
     {
-        // Tidak ada perubahan struktur database.
+        // Tidak ada perubahan skema yang perlu dibatalkan.
     }
 };

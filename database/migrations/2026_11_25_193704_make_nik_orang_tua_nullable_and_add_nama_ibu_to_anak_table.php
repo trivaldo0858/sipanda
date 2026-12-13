@@ -5,12 +5,13 @@ use Illuminate\Database\Migrations\Migration;
 return new class extends Migration {
     public function up(): void
     {
-        // Tidak diperlukan. Struktur baru sudah ditangani
-        // oleh migration create_orang_tua dan create_anak.
+        // Perubahan tidak diperlukan.
+        // nama_ibu sudah tersedia pada migration awal tabel anak.
+        // Tabel orang_tua tidak digunakan dalam SIPANDA.
     }
 
     public function down(): void
     {
-        // Tidak ada perubahan yang perlu dibatalkan.
+        // Tidak ada perubahan skema yang perlu dibatalkan.
     }
 };

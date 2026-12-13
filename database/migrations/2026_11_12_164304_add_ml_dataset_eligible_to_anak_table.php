@@ -1,28 +1,15 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
-    /**
-     * Run the migrations.
-     */
+return new class extends Migration {
     public function up(): void
     {
-        Schema::table('anak', function (Blueprint $table) {
-            //
-        });
+        // Kolom ml_dataset_eligible tidak digunakan dalam struktur SIPANDA.
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('anak', function (Blueprint $table) {
-            //
-        });
+        // Tidak ada perubahan skema yang perlu dibatalkan.
     }
 };

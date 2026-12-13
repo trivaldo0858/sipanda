@@ -1,28 +1,15 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
-    /**
-     * Run the migrations.
-     */
+return new class extends Migration {
     public function up(): void
     {
-        Schema::table('imunisasi', function (Blueprint $table) {
-            //
-        });
+        // Kolom urutan_dosis sudah ditambahkan oleh migration sebelumnya.
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('imunisasi', function (Blueprint $table) {
-            //
-        });
+        // Tidak ada perubahan skema yang perlu dibatalkan.
     }
 };

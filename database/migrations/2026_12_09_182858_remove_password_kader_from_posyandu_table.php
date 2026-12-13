@@ -1,25 +1,16 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     public function up(): void
     {
-        if (Schema::hasColumn('posyandu', 'password_kader')) {
-            Schema::table('posyandu', function (Blueprint $table) {
-                $table->dropColumn('password_kader');
-            });
-        }
+        // Kolom password_kader sudah tidak dibuat pada migration awal.
+        // Password akun Posyandu disimpan pada tabel pengguna.
     }
 
     public function down(): void
     {
-        if (!Schema::hasColumn('posyandu', 'password_kader')) {
-            Schema::table('posyandu', function (Blueprint $table) {
-                $table->string('password_kader')->nullable();
-            });
-        }
+        // Tidak ada perubahan skema yang perlu dibatalkan.
     }
 };

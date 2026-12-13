@@ -1,21 +1,15 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     public function up(): void
     {
-        Schema::table('jadwal_posyandu', function (Blueprint $table) {
-            $table->time('waktu')->nullable()->after('tgl_kegiatan');
-        });
+        // Kolom waktu sudah dibuat pada migration awal jadwal_posyandu.
     }
 
     public function down(): void
     {
-        Schema::table('jadwal_posyandu', function (Blueprint $table) {
-            $table->dropColumn('waktu');
-        });
+        // Tidak ada perubahan skema yang perlu dibatalkan.
     }
 };

@@ -5,37 +5,30 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Anak;
 use App\Models\Notifikasi;
-use App\Models\OrangTua;
-use App\Models\Pengguna;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AnakController extends Controller
 {
     /**
-     * List anak — filter by posyandu aktif
-     * Kader: semua anak di posyanduny
-     * OrangTua: hanya anaknya sendiri
+     * Daftar anak berdasarkan hak akses akun.
      */
-
     public function index(Request $request)
     {
         $user = $request->user();
 
-        // SuperAdmin tidak boleh melihat daftar data anak.
-        abort_if($user->isSuperAdmin(), 403, 'Akses data anak ditolak.');
+        abort_if(!$user, 401, 'Unauthenticated.');
 
-        $query = Anak::with(['orangTua', 'posyandu']);
-
-        if ($user->isOrangTua()) {
-            $query->where('id_user', $user->id_user);
+        if ($user instanceof Anak) {
+            $query = Anak::where('nik_anak', $user->nik_anak)
+                ->with('posyandu');
         } elseif ($user->isPosyandu() || $user->isBidan()) {
             $idPosyandu = $user->getPosyanduAktifId();
 
-            // Jangan tampilkan seluruh data jika Posyandu tidak ditemukan.
             abort_if(!$idPosyandu, 403, 'Posyandu aktif tidak ditemukan.');
 
-            $query->where('id_posyandu', $idPosyandu);
+            $query = Anak::with('posyandu')
+                ->where('id_posyandu', $idPosyandu);
         } else {
             abort(403, 'Akses data anak ditolak.');
         }
@@ -57,14 +50,12 @@ class AnakController extends Controller
         ]);
     }
 
-
     /**
-     * KF-004: Tambah balita baru
-     * Secara otomatis mengaktifkan akses login Orang Tua
+     * Mendaftarkan anak baru.
+     * Hanya akun Posyandu yang dapat mengakses.
      */
     public function store(Request $request)
     {
-
         $user = $request->user();
 
         abort_unless(
@@ -78,9 +69,9 @@ class AnakController extends Controller
             'nama_anak' => 'required|string|max:100',
             'tgl_lahir' => 'required|date',
             'jenis_kelamin' => 'required|in:L,P',
-            'nama_ayah' => 'required|string|max:100',
+            'nama_ayah' => 'nullable|string|max:100',
             'nama_ibu' => 'required|string|max:100',
-            'alamat' => 'required|string|max:255',
+            'alamat' => 'nullable|string|max:255',
         ]);
 
         $idPosyandu = $user->getPosyanduAktifId();
@@ -90,7 +81,6 @@ class AnakController extends Controller
             403,
             'Posyandu aktif tidak ditemukan pada akun.'
         );
-
 
         $anak = DB::transaction(function () use ($request, $idPosyandu) {
             $anak = Anak::create([
@@ -105,7 +95,6 @@ class AnakController extends Controller
             ]);
 
             Notifikasi::create([
-                'id_user' => $orangTua->id_user,
                 'nik_anak' => $anak->nik_anak,
                 'pesan' => "Selamat! Data {$anak->nama_anak} telah terdaftar di Posyandu. Anda dapat login menggunakan NIK anak dan tanggal lahir.",
                 'tgl_kirim' => now(),
@@ -118,54 +107,39 @@ class AnakController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Data anak berhasil didaftarkan. Akun Orang Tua otomatis aktif.',
-            'data' => $anak->load(['orangTua', 'posyandu']),
+            'message' => 'Data anak berhasil didaftarkan.',
+            'data' => $anak->load('posyandu'),
         ], 201);
     }
 
     /**
-     * Detail anak + riwayat pemeriksaan & imunisasi
+     * Detail anak dan riwayat pemeriksaan serta imunisasi.
      */
     public function show(Request $request, $nik)
     {
         $user = $request->user();
 
-        abort_if(
-            !$user || $user->isSuperAdmin(),
-            403,
-            'Akses data anak ditolak.'
-        );
+        abort_if(!$user, 401, 'Unauthenticated.');
 
-        $anak = Anak::with([
-            'orangTua',
+        $query = Anak::with([
             'posyandu',
             'pemeriksaan' => fn($q) => $q->orderBy('tgl_periksa', 'desc'),
             'imunisasi.jenisVaksin',
-        ])->findOrFail($nik);
+        ]);
 
-        if ($user->isOrangTua()) {
-            abort_unless(
-                (int) $anak->id_user === (int) $user->id_user,
-                403,
-                'Akses ditolak.'
-            );
+        if ($user instanceof Anak) {
+            $query->where('nik_anak', $user->nik_anak);
         } elseif ($user->isPosyandu() || $user->isBidan()) {
             $idPosyandu = $user->getPosyanduAktifId();
 
-            abort_if(
-                !$idPosyandu,
-                403,
-                'Posyandu aktif tidak ditemukan.'
-            );
+            abort_if(!$idPosyandu, 403, 'Posyandu aktif tidak ditemukan.');
 
-            abort_unless(
-                (int) $anak->id_posyandu === (int) $idPosyandu,
-                403,
-                'Anak tidak terdaftar di Posyandu aktif Anda.'
-            );
+            $query->where('id_posyandu', $idPosyandu);
         } else {
             abort(403, 'Akses data anak ditolak.');
         }
+
+        $anak = $query->findOrFail($nik);
 
         return response()->json([
             'success' => true,
@@ -177,7 +151,8 @@ class AnakController extends Controller
     }
 
     /**
-     * Update data anak
+     * Memperbarui data anak.
+     * Hanya akun Posyandu yang dapat mengakses.
      */
     public function update(Request $request, $nik)
     {
@@ -191,55 +166,32 @@ class AnakController extends Controller
 
         $idPosyandu = $user->getPosyanduAktifId();
 
-        abort_if(
-            !$idPosyandu,
-            403,
-            'Posyandu aktif tidak ditemukan.'
-        );
+        abort_if(!$idPosyandu, 403, 'Posyandu aktif tidak ditemukan.');
 
         $anak = Anak::where('id_posyandu', $idPosyandu)
             ->findOrFail($nik);
 
-        $request->validate([
-            'nama_anak' => 'sometimes|string|max:100',
-            'tgl_lahir' => 'sometimes|date',
-            'jenis_kelamin' => 'sometimes|in:L,P',
-            'nama_ayah' => 'sometimes|required|string|max:100',
+        $data = $request->validate([
+            'nama_anak' => 'sometimes|required|string|max:100',
+            'tgl_lahir' => 'sometimes|required|date',
+            'jenis_kelamin' => 'sometimes|required|in:L,P',
+            'nama_ayah' => 'sometimes|nullable|string|max:100',
             'nama_ibu' => 'sometimes|required|string|max:100',
-            'alamat' => 'sometimes|required|string|max:255',
+            'alamat' => 'sometimes|nullable|string|max:255',
         ]);
 
-        DB::transaction(function () use ($request, $anak) {
-            $anak->update($request->only([
-                'nama_anak',
-                'tgl_lahir',
-                'jenis_kelamin',
-            ]));
-
-            if (
-                $anak->orangTua && $request->hasAny([
-                    'nama_ibu',
-                    'nama_ayah',
-                    'alamat',
-                ])
-            ) {
-                $anak->orangTua->update($request->only([
-                    'nama_ibu',
-                    'nama_ayah',
-                    'alamat',
-                ]));
-            }
-        });
+        $anak->update($data);
 
         return response()->json([
             'success' => true,
             'message' => 'Data anak berhasil diperbarui.',
-            'data' => $anak->fresh(['orangTua', 'posyandu']),
+            'data' => $anak->fresh('posyandu'),
         ]);
     }
 
     /**
-     * Hapus data anak
+     * Menghapus data anak.
+     * Hanya akun Posyandu yang dapat mengakses.
      */
     public function destroy(Request $request, $nik)
     {
@@ -253,11 +205,7 @@ class AnakController extends Controller
 
         $idPosyandu = $user->getPosyanduAktifId();
 
-        abort_if(
-            !$idPosyandu,
-            403,
-            'Posyandu aktif tidak ditemukan.'
-        );
+        abort_if(!$idPosyandu, 403, 'Posyandu aktif tidak ditemukan.');
 
         $anak = Anak::where('id_posyandu', $idPosyandu)
             ->findOrFail($nik);
@@ -271,46 +219,35 @@ class AnakController extends Controller
     }
 
     /**
-     * KF-007: Data perkembangan untuk grafik KMS
+     * Data perkembangan anak untuk grafik KMS.
      */
     public function perkembangan(Request $request, $nik)
     {
         $user = $request->user();
 
-        abort_if(
-            !$user || $user->isSuperAdmin(),
-            403,
-            'Akses data perkembangan anak ditolak.'
-        );
+        abort_if(!$user, 401, 'Unauthenticated.');
 
-        $anak = Anak::findOrFail($nik);
-
-        if ($user->isOrangTua()) {
-            abort_unless(
-                (int) $anak->id_user === (int) $user->id_user,
-                403,
-                'Akses ditolak.'
-            );
+        if ($user instanceof Anak) {
+            $anak = Anak::where('nik_anak', $user->nik_anak)
+                ->findOrFail($nik);
         } elseif ($user->isPosyandu() || $user->isBidan()) {
             $idPosyandu = $user->getPosyanduAktifId();
 
-            abort_if(
-                !$idPosyandu,
-                403,
-                'Posyandu aktif tidak ditemukan.'
-            );
+            abort_if(!$idPosyandu, 403, 'Posyandu aktif tidak ditemukan.');
 
-            abort_unless(
-                (int) $anak->id_posyandu === (int) $idPosyandu,
-                403,
-                'Anak tidak terdaftar di Posyandu aktif Anda.'
-            );
+            $anak = Anak::where('id_posyandu', $idPosyandu)
+                ->findOrFail($nik);
         } else {
             abort(403, 'Akses data perkembangan anak ditolak.');
         }
 
         $pemeriksaan = $anak->pemeriksaan()
-            ->select('tgl_periksa', 'berat_badan', 'tinggi_badan', 'lingkar_kepala')
+            ->select(
+                'tgl_periksa',
+                'berat_badan',
+                'tinggi_badan',
+                'lingkar_kepala'
+            )
             ->orderBy('tgl_periksa', 'asc')
             ->get()
             ->map(fn($p) => [

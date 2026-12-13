@@ -18,9 +18,6 @@ return new class extends Migration {
             // Pastikan menggunakan foreignId agar tipe datanya otomatis Unsigned Big Integer
             $table->foreignId('id_posyandu')->constrained('posyandu', 'id_posyandu')->onDelete('cascade');
 
-            $table->string('nip_bidan')->nullable();
-            $table->foreign('nip_bidan')->references('nip')->on('bidan')->nullOnDelete();
-
             $table->date('tgl_periksa');
             $table->float('berat_badan')->nullable();
             $table->float('tinggi_badan')->nullable();

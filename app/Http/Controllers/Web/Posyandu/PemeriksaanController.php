@@ -21,10 +21,13 @@ class PemeriksaanController extends Controller
         }
 
         $idPosyandu = $user->id_posyandu;
+
         $anak = Anak::where('id_posyandu', $idPosyandu)
             ->orderBy('nama_anak')
             ->get();
+
         $selectedAnak = null;
+
         if ($request->filled('nik_anak')) {
             $selectedAnak = Anak::where('id_posyandu', $idPosyandu)
                 ->where('nik_anak', $request->input('nik_anak'))
@@ -35,6 +38,7 @@ class PemeriksaanController extends Controller
             ->whereDate('tgl_periksa', today())
             ->distinct()
             ->count('nik_anak');
+
         $riwayatTerbaru = Pemeriksaan::with('anak')
             ->where('id_posyandu', $idPosyandu)
             ->orderByDesc('tgl_periksa')
@@ -62,7 +66,8 @@ class PemeriksaanController extends Controller
             'nik_anak' => [
                 'required',
                 'string',
-                Rule::exists('anak', 'nik_anak')->where('id_posyandu', $user->id_posyandu),
+                Rule::exists('anak', 'nik_anak')
+                    ->where('id_posyandu', $user->id_posyandu),
             ],
             'tgl_periksa' => ['required', 'date', 'before_or_equal:today'],
             'berat_badan' => ['required', 'numeric', 'min:0', 'max:200'],
@@ -74,16 +79,14 @@ class PemeriksaanController extends Controller
         Pemeriksaan::create([
             ...$validated,
             'id_posyandu' => $user->id_posyandu,
-            'nip_bidan' => $user->bidan?->nip,
         ]);
 
-        // Invalidasi cache prediksi untuk anak yang terkait
-        Cache::forget('prediction_anak_'.$validated['nik_anak']);
+        Cache::forget('prediction_anak_' . $validated['nik_anak']);
 
         return redirect()
             ->route('posyandu.pemeriksaan.index', [
-                'nik_anak' => $validated['nik_alkan'],
+                'nik_anak' => $validated['nik_anak'],
             ])
-            ->with('success', 'Data penimbangan berhasil disimpan.');
+            ->with('success', 'Data pemeriksaan berhasil disimpan.');
     }
 }

@@ -1,21 +1,16 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     public function up(): void
     {
-        Schema::table('notifikasi', function (Blueprint $table) {
-            $table->unsignedBigInteger('id_user')->nullable()->change();
-        });
+        // Kolom id_user tidak digunakan dalam struktur notifikasi SIPANDA.
+        // Penerima notifikasi menggunakan nik_anak.
     }
 
     public function down(): void
     {
-        Schema::table('notifikasi', function (Blueprint $table) {
-            $table->unsignedBigInteger('id_user')->nullable(false)->change();
-        });
+        // Tidak ada perubahan skema yang perlu dibatalkan.
     }
 };

@@ -1,6 +1,7 @@
 <?php
-// app/Models/Pemeriksaan.php
+
 namespace App\Models;
+
 use Illuminate\Database\Eloquent\Model;
 
 class Pemeriksaan extends Model
@@ -11,14 +12,11 @@ class Pemeriksaan extends Model
     protected $fillable = [
         'nik_anak',
         'id_posyandu',
-        'nip_bidan',
         'tgl_periksa',
         'berat_badan',
         'tinggi_badan',
         'lingkar_kepala',
         'keluhan',
-        'status_validasi',
-        'catatan_validasi',
     ];
 
     protected $casts = [
@@ -30,17 +28,19 @@ class Pemeriksaan extends Model
 
     public function anak()
     {
-        return $this->belongsTo(Anak::class, 'nik_anak', 'nik_anak');
+        return $this->belongsTo(
+            Anak::class,
+            'nik_anak',
+            'nik_anak'
+        );
     }
 
     public function posyandu()
     {
-        return $this->belongsTo(Posyandu::class, 'id_posyandu', 'id_posyandu');
+        return $this->belongsTo(
+            Posyandu::class,
+            'id_posyandu',
+            'id_posyandu'
+        );
     }
-
-    public function bidan()
-    {
-        return $this->belongsTo(Bidan::class, 'nip_bidan', 'nip');
-    }
-
 }

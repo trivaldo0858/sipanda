@@ -7,21 +7,11 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::dropIfExists('akun_google');
+        // Tabel akun_google tidak digunakan dalam struktur SIPANDA.
     }
 
     public function down(): void
     {
-        Schema::create('akun_google', function (Blueprint $table) {
-            $table->string('google_id')->primary();
-            $table->unsignedBigInteger('id_user');
-            $table->string('email_google');
-            $table->timestamps();
-
-            $table->foreign('id_user')
-                ->references('id_user')
-                ->on('pengguna')
-                ->onDelete('cascade');
-        });
+        // Tidak ada perubahan skema yang perlu dibatalkan.
     }
 };
