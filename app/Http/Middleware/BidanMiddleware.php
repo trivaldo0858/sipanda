@@ -34,10 +34,9 @@ class BidanMiddleware
             'Profil Bidan belum terhubung dengan akun.'
         );
 
-        // Memastikan wilayah tugas Bidan valid.
-        // Gunakan relasi padaPengguna model karena id_posyandu dan posyandu() defini di sini.
+        // Memastikan Bidan memiliki minimal satu wilayah tugas.
         abort_unless(
-            $pengguna->id_posyandu && $pengguna->posyandu()->exists(),
+            $bidan->posyandu()->exists(),
             403,
             'Wilayah tugas Bidan belum ditentukan atau tidak valid.'
         );

@@ -1,4 +1,3 @@
-
 {{-- resources/views/superadmin/pengguna/form.blade.php --}}
 @extends('layouts.superadmin')
 
@@ -11,9 +10,20 @@
 
         $namaLengkap = old('nama', $userEdit?->bidan?->nama_bidan ?? '');
         $username = old('username', $userEdit?->username ?? '');
-        $nip = old('nip', $userEdit?->bidan?->nip ?? '');
+        $nipTersimpan = $userEdit?->bidan?->nip;
+
+$nip = old(
+    'nip',
+    $nipTersimpan && !str_starts_with($nipTersimpan, 'NIP-')
+        ? $nipTersimpan
+        : ''
+);
         $noTelp = old('no_telp', $userEdit?->bidan?->no_telp ?? '');
-        $idPosyandu = old('id_posyandu', $userEdit?->id_posyandu ?? '');
+        $alamatPraktik = old('alamat_praktik', $userEdit?->bidan?->alamat_praktik ?? '');
+        $idPosyanduTerpilih = old('id_posyandu', $wilayahTugasBidan ?? []);
+        $idPosyanduTerpilih = is_array($idPosyanduTerpilih)
+            ? array_map('strval', $idPosyanduTerpilih)
+            : [];
     @endphp
 
     <div class="mx-auto max-w-6xl space-y-5 pb-10">
@@ -30,19 +40,10 @@
                 </p>
             </div>
 
-            <a
-                href="{{ route('superadmin.pengguna.index') }}"
-                class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#155DFC] px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2"
-            >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                >
+            <a href="{{ route('superadmin.pengguna.index') }}"
+                class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#155DFC] px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h12" />
                 </svg>
@@ -66,13 +67,9 @@
             </div>
         @endif
 
-        <form
-            method="POST"
-            action="{{ $isEdit
-                ? route('superadmin.pengguna.update', $userEdit->id_user)
-                : route('superadmin.pengguna.store') }}"
-            class="space-y-5"
-        >
+        <form method="POST" action="{{ $isEdit
+        ? route('superadmin.pengguna.update', $userEdit->id_user)
+        : route('superadmin.pengguna.store') }}" class="space-y-5">
             @csrf
 
             @if ($isEdit)
@@ -106,16 +103,9 @@
                                     Nama Lengkap <span class="text-red-500">*</span>
                                 </label>
 
-                                <input
-                                    id="nama"
-                                    type="text"
-                                    name="nama"
-                                    value="{{ $namaLengkap }}"
-                                    placeholder="Contoh: Siti Aminah, S.Tr.Keb"
-                                    autocomplete="name"
-                                    required
-                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200"
-                                >
+                                <input id="nama" type="text" name="nama" value="{{ $namaLengkap }}"
+                                    placeholder="Contoh: Siti Aminah, S.Tr.Keb" autocomplete="name" required
+                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200">
 
                                 <p class="mt-2 text-xs leading-5 text-slate-500">
                                     Gunakan nama resmi beserta gelar profesi kebidanan.
@@ -127,25 +117,16 @@
                                     Username <span class="text-red-500">*</span>
                                 </label>
 
-                                <input
-                                    id="username"
-                                    type="text"
-                                    name="username"
-                                    value="{{ $username }}"
-                                    placeholder="Contoh: bidan.siti"
-                                    autocomplete="username"
-                                    pattern="[a-z0-9._]+"
-                                    title="Gunakan huruf kecil, angka, titik, dan garis bawah tanpa spasi."
-                                    maxlength="255"
+                                <input id="username" type="text" name="username" value="{{ $username }}"
+                                    placeholder="Contoh: bidan.siti" autocomplete="username" pattern="[a-z0-9._]+"
+                                    title="Gunakan huruf kecil, angka, titik, dan garis bawah tanpa spasi." maxlength="255"
                                     required
-                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200"
-                                >
+                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200">
 
                                 <p class="mt-2 text-xs leading-5 text-slate-500">
                                     Gunakan huruf kecil tanpa spasi. Huruf, angka, titik, dan garis bawah.
                                 </p>
                             </div>
-
                         </div>
 
                         {{-- NIP DAN NOMOR TELEPON --}}
@@ -157,13 +138,16 @@
                                 </label>
 
                                 <input
-                                    id="nip"
-                                    type="text"
-                                    name="nip"
-                                    value="{{ $nip }}"
-                                    placeholder="Masukkan NIP bidan"
-                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200"
-                                >
+    id="nip"
+    type="text"
+    name="nip"
+    value="{{ $nip }}"
+    placeholder="Masukkan NIP bidan"
+    maxlength="18"
+    inputmode="numeric"
+    pattern="[0-9]{18}"
+    title="NIP harus terdiri dari tepat 18 digit angka."
+    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200">
 
                                 <p class="mt-2 text-xs leading-5 text-slate-500">
                                     Isi jika bidan memiliki NIP.
@@ -175,102 +159,103 @@
                                     Nomor Telepon
                                 </label>
 
-                                <input
-                                    id="no_telp"
-                                    type="tel"
-                                    name="no_telp"
-                                    value="{{ $noTelp }}"
-                                    placeholder="Masukkan nomor telepon"
-                                    autocomplete="tel"
-                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200"
-                                >
+                                <input id="no_telp" type="tel" name="no_telp" value="{{ $noTelp }}"
+                                    placeholder="Masukkan nomor telepon" autocomplete="tel"
+                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200">
 
                                 <p class="mt-2 text-xs leading-5 text-slate-500">
                                     Nomor yang dapat dihubungi jika diperlukan.
                                 </p>
                             </div>
-
                         </div>
-</section>
-{{-- KEAMANAN AKUN --}}
-<section class="space-y-5 border-t border-slate-100 pt-6">
-    <div>
-        <h2 class="text-base font-bold text-slate-800">
-            Keamanan Akun
-        </h2>
 
-        <p class="mt-1 text-sm leading-6 text-slate-500">
-            {{ $isEdit
-                ? 'Kosongkan kata sandi jika tidak ingin mengubahnya.'
-                : 'Buat kata sandi untuk digunakan saat login.' }}
-        </p>
-    </div>
+                        
+{{-- ALAMAT PRAKTIK --}}
+<div>
+    <label for="alamat_praktik" class="mb-2 block text-sm font-semibold text-slate-700">
+        Alamat Praktik Bidan <span class="text-red-500">*</span>
+    </label>
 
-    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+    <textarea
+        id="alamat_praktik"
+        name="alamat_praktik"
+        rows="3"
+        maxlength="2000"
+        placeholder="Masukkan alamat lengkap tempat praktik Bidan"
+        required
+        class="w-full rounded-xl border-0 bg-[#F2F3FF] px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200">{{ $alamatPraktik }}</textarea>
 
-        {{-- PASSWORD --}}
-        <div>
-            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <label for="password" class="text-sm font-semibold text-slate-700">
-                    Password
-                    @unless ($isEdit)
-                        <span class="text-red-500">*</span>
-                    @endunless
-                </label>
+    <p class="mt-2 text-xs leading-5 text-slate-500">
+        Alamat ini digunakan sebagai informasi lokasi pelayanan imunisasi.
+    </p>
+</div>
 
-                <span class="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-                    Min. 8 karakter
-                </span>
-            </div>
 
-            <input
-                id="password"
-                type="password"
-                name="password"
-                placeholder="{{ $isEdit ? 'Kosongkan jika tidak diubah' : 'Masukkan password' }}"
-                autocomplete="new-password"
-                {{ $isEdit ? '' : 'required' }}
-                minlength="8"
-                pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"
-                title="Password minimal 8 karakter dan harus mengandung huruf serta angka."
-                class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200"
-            >
+                    </section>
 
-            <p class="mt-2 text-xs leading-5 text-slate-500">
-                Minimal 8 karakter. Gunakan kombinasi huruf dan angka.
-            </p>
-        </div>
+                    {{-- KEAMANAN AKUN --}}
+                    <section class="space-y-5 border-t border-slate-100 pt-6">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800">
+                                Keamanan Akun
+                            </h2>
 
-        {{-- KONFIRMASI PASSWORD --}}
-        <div>
-            <label for="password_confirmation" class="mb-2 block text-sm font-semibold text-slate-700">
-                Konfirmasi Password
-                @unless ($isEdit)
-                    <span class="text-red-500">*</span>
-                @endunless
-            </label>
+                            <p class="mt-1 text-sm leading-6 text-slate-500">
+                                {{ $isEdit
+        ? 'Kosongkan kata sandi jika tidak ingin mengubahnya.'
+        : 'Buat kata sandi untuk digunakan saat login.' }}
+                            </p>
+                        </div>
 
-            <input
-                id="password_confirmation"
-                type="password"
-                name="password_confirmation"
-                placeholder="Masukkan kembali password"
-                autocomplete="new-password"
-                {{ $isEdit ? '' : 'required' }}
-                minlength="8"
-                pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"
-                title="Password minimal 8 karakter dan harus mengandung huruf serta angka."
-                class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200"
-            >
+                        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
 
-            <p class="mt-2 text-xs leading-5 text-slate-500">
-                Pastikan password sama persis.
-            </p>
-        </div>
+                            {{-- PASSWORD --}}
+                            <div>
+                                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                    <label for="password" class="text-sm font-semibold text-slate-700">
+                                        Password
+                                        @unless ($isEdit)
+                                            <span class="text-red-500">*</span>
+                                        @endunless
+                                    </label>
 
-    </div>
-</section>
+                                    <span class="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                                        Min. 8 karakter
+                                    </span>
+                                </div>
 
+                                <input id="password" type="password" name="password"
+                                    placeholder="{{ $isEdit ? 'Kosongkan jika tidak diubah' : 'Masukkan password' }}"
+                                    autocomplete="new-password" {{ $isEdit ? '' : 'required' }} minlength="8"
+                                    pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"
+                                    title="Password minimal 8 karakter dan harus mengandung huruf serta angka."
+                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200">
+
+                                <p class="mt-2 text-xs leading-5 text-slate-500">
+                                    Minimal 8 karakter. Gunakan kombinasi huruf dan angka.
+                                </p>
+                            </div>
+
+                            {{-- KONFIRMASI PASSWORD --}}
+                            <div>
+                                <label for="password_confirmation" class="mb-2 block text-sm font-semibold text-slate-700">
+                                    Konfirmasi Password
+                                    @unless ($isEdit)
+                                        <span class="text-red-500">*</span>
+                                    @endunless
+                                </label>
+
+                                <input id="password_confirmation" type="password" name="password_confirmation"
+                                    placeholder="Masukkan kembali password" autocomplete="new-password" {{ $isEdit ? '' : 'required' }} minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"
+                                    title="Password minimal 8 karakter dan harus mengandung huruf serta angka."
+                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200">
+
+                                <p class="mt-2 text-xs leading-5 text-slate-500">
+                                    Pastikan password sama persis.
+                                </p>
+                            </div>
+                        </div>
+                    </section>
 
                     {{-- WILAYAH TUGAS --}}
                     <section class="space-y-4 border-t border-slate-100 pt-6">
@@ -280,59 +265,100 @@
                             </h2>
 
                             <p class="mt-1 text-sm leading-6 text-slate-500">
-                                Tentukan Posyandu tempat bidan bertugas.
+                                Pilih seluruh Posyandu tempat bidan bertugas.
                             </p>
                         </div>
 
-                        <div>
-                            <label for="id_posyandu" class="mb-2 block text-sm font-semibold text-slate-700">
-                                Posyandu <span class="text-red-500">*</span>
+                        <div class="relative" id="wilayah-multiselect">
+                            <label class="mb-2 block text-sm font-semibold text-slate-700">
+                                Wilayah Tugas <span class="text-red-500">*</span>
                             </label>
 
-                            <select
-                                id="id_posyandu"
-                                name="id_posyandu"
-                                required
-                                class="h-12 w-full cursor-pointer rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-blue-200"
-                            >
-                                <option value="" disabled {{ $idPosyandu == '' ? 'selected' : '' }}>
-                                    Pilih wilayah tugas
-                                </option>
+                            {{-- INPUT MULTI-SELECT --}}
+                            <div
+                                class="flex min-h-12 w-full items-center gap-2 rounded-xl border border-slate-200 bg-[#F2F3FF] px-3 py-2 transition focus-within:ring-2 focus-within:ring-blue-200">
+                                <div id="wilayah-selected-tags" class="flex min-h-8 flex-1 flex-wrap items-center gap-2">
+                                    <span class="text-sm text-slate-400" id="wilayah-placeholder">
+                                        Pilih Posyandu
+                                    </span>
+                                </div>
 
-                                @foreach ($posyanduList as $item)
-                                    <option
-                                        value="{{ $item->id_posyandu }}"
-                                        {{ (string) $idPosyandu === (string) $item->id_posyandu ? 'selected' : '' }}
-                                    >
-                                        {{ $item->nama_posyandu }}
-                                    </option>
-                                @endforeach
-                            </select>
+                                <button type="button" id="wilayah-dropdown-button" aria-label="Buka daftar Posyandu"
+                                    aria-expanded="false"
+                                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white">
+                                    <svg id="wilayah-dropdown-icon" class="h-5 w-5 transition-transform" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="m19 9-7 7-7-7" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            {{-- DAFTAR POSYANDU --}}
+                            <div id="wilayah-dropdown-list"
+                                class="absolute z-30 mt-2 hidden max-h-64 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+                                @forelse ($posyanduList as $item)
+                                    <label
+                                        class="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 transition hover:bg-blue-50">
+                                        <input type="checkbox" name="id_posyandu[]" value="{{ $item->id_posyandu }}"
+                                            data-label="{{ $item->nama_posyandu }}"
+                                            class="wilayah-checkbox h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                            {{ in_array((string) $item->id_posyandu, $idPosyanduTerpilih, true) ? 'checked' : '' }}>
+
+                                        <span class="text-sm text-slate-700">
+                                            {{ $item->nama_posyandu }}
+                                        </span>
+                                    </label>
+                                @empty
+                                    <p class="px-3 py-4 text-sm text-slate-500">
+                                        Belum ada data Posyandu.
+                                    </p>
+                                @endforelse
+                            </div>
 
                             <p class="mt-2 text-xs leading-5 text-slate-500">
-                                Wilayah tugas digunakan untuk menentukan area pelayanan bidan.
+                                Kamu dapat memilih lebih dari satu Posyandu.
                             </p>
+
+                            @error('id_posyandu')
+                                <p class="mt-2 text-sm text-red-500">{{ $message }}</p>
+                            @enderror
                         </div>
                     </section>
 
                     {{-- JADWAL PELAYANAN --}}
                     <section class="space-y-4 border-t border-slate-100 pt-6">
                         @php
-                            $hariMap = [1=>'Senin',2=>'Selasa',3=>'Rabu',4=>'Kamis',5=>'Jumat',6=>'Sabtu',7=>'Minggu'];
+                            $hariMap = [
+                                1 => 'Senin',
+                                2 => 'Selasa',
+                                3 => 'Rabu',
+                                4 => 'Kamis',
+                                5 => 'Jumat',
+                                6 => 'Sabtu',
+                                7 => 'Minggu',
+                            ];
+
                             $jadwalRows = old('jadwal');
 
                             if (!is_array($jadwalRows)) {
                                 $jadwalRows = isset($jadwalBidan)
-                                    ? $jadwalBidan->map(fn($j)=>[
-                                        'hari'=>$j->hari,
-                                        'jam_mulai'=>substr($j->jam_mulai,0,5),
-                                        'jam_selesai'=>substr($j->jam_selesai,0,5)
+                                    ? $jadwalBidan->map(fn($j) => [
+                                        'hari' => $j->hari,
+                                        'jam_mulai' => substr($j->jam_mulai, 0, 5),
+                                        'jam_selesai' => substr($j->jam_selesai, 0, 5),
                                     ])->values()->all()
                                     : [];
                             }
 
                             if (empty($jadwalRows) && !$isEdit) {
-                                $jadwalRows = [['hari'=>1,'jam_mulai'=>'08:00','jam_selesai'=>'11:00']];
+                                $jadwalRows = [
+                                    [
+                                        'hari' => 1,
+                                        'jam_mulai' => '08:00',
+                                        'jam_selesai' => '11:00',
+                                    ]
+                                ];
                             }
                         @endphp
 
@@ -347,30 +373,25 @@
                                 </p>
                             </div>
 
-                            <button
-                                type="button"
-                                id="add-jadwal-row"
-                                class="inline-flex items-center rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-[#155DFC] hover:bg-blue-100"
-                            >
+                            <button type="button" id="add-jadwal-row"
+                                class="inline-flex items-center rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-[#155DFC] hover:bg-blue-100">
                                 Tambah Jadwal
                             </button>
                         </div>
 
                         <div id="jadwal-rows" class="space-y-3">
-                            @foreach($jadwalRows as $i => $row)
-                                <div class="jadwal-row grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-3 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
+                            @foreach ($jadwalRows as $i => $row)
+                                <div
+                                    class="jadwal-row grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-3 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
                                     <div>
                                         <label class="mb-1 block text-xs font-semibold text-slate-600">
                                             Hari
                                         </label>
 
-                                        <select
-                                            name="jadwal[{{ $i }}][hari]"
-                                            class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm"
-                                            required
-                                        >
-                                            @foreach($hariMap as $val=>$label)
-                                                <option value="{{ $val }}" {{ (int)($row['hari']??0)===$val?'selected':'' }}>
+                                        <select name="jadwal[{{ $i }}][hari]"
+                                            class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm" required>
+                                            @foreach ($hariMap as $val => $label)
+                                                <option value="{{ $val }}" {{ (int) ($row['hari'] ?? 0) === $val ? 'selected' : '' }}>
                                                     {{ $label }}
                                                 </option>
                                             @endforeach
@@ -382,13 +403,9 @@
                                             Jam Mulai
                                         </label>
 
-                                        <input
-                                            type="time"
-                                            name="jadwal[{{ $i }}][jam_mulai]"
+                                        <input type="time" name="jadwal[{{ $i }}][jam_mulai]"
                                             value="{{ $row['jam_mulai'] ?? '' }}"
-                                            class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm"
-                                            required
-                                        >
+                                            class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm" required>
                                     </div>
 
                                     <div>
@@ -396,20 +413,14 @@
                                             Jam Selesai
                                         </label>
 
-                                        <input
-                                            type="time"
-                                            name="jadwal[{{ $i }}][jam_selesai]"
+                                        <input type="time" name="jadwal[{{ $i }}][jam_selesai]"
                                             value="{{ $row['jam_selesai'] ?? '' }}"
-                                            class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm"
-                                            required
-                                        >
+                                            class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm" required>
                                     </div>
 
                                     <div class="flex md:justify-end">
-                                        <button
-                                            type="button"
-                                            class="remove-jadwal-row h-11 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                                        >
+                                        <button type="button"
+                                            class="remove-jadwal-row h-11 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50">
                                             Hapus
                                         </button>
                                     </div>
@@ -418,18 +429,16 @@
                         </div>
 
                         <template id="jadwal-row-template">
-                            <div class="jadwal-row grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-3 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
+                            <div
+                                class="jadwal-row grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-3 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
                                 <div>
                                     <label class="mb-1 block text-xs font-semibold text-slate-600">
                                         Hari
                                     </label>
 
-                                    <select
-                                        data-name="hari"
-                                        class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm"
-                                        required
-                                    >
-                                        @foreach($hariMap as $val=>$label)
+                                    <select data-name="hari" class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm"
+                                        required>
+                                        @foreach ($hariMap as $val => $label)
                                             <option value="{{ $val }}">{{ $label }}</option>
                                         @endforeach
                                     </select>
@@ -440,12 +449,8 @@
                                         Jam Mulai
                                     </label>
 
-                                    <input
-                                        type="time"
-                                        data-name="jam_mulai"
-                                        class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm"
-                                        required
-                                    >
+                                    <input type="time" data-name="jam_mulai"
+                                        class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm" required>
                                 </div>
 
                                 <div>
@@ -453,19 +458,13 @@
                                         Jam Selesai
                                     </label>
 
-                                    <input
-                                        type="time"
-                                        data-name="jam_selesai"
-                                        class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm"
-                                        required
-                                    >
+                                    <input type="time" data-name="jam_selesai"
+                                        class="h-11 w-full rounded-xl bg-[#F2F3FF] px-3 text-sm" required>
                                 </div>
 
                                 <div class="flex md:justify-end">
-                                    <button
-                                        type="button"
-                                        class="remove-jadwal-row h-11 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                                    >
+                                    <button type="button"
+                                        class="remove-jadwal-row h-11 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50">
                                         Hapus
                                     </button>
                                 </div>
@@ -475,21 +474,12 @@
 
                     {{-- PEMBERITAHUAN SISTEM --}}
                     <div class="flex gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-5 w-5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                stroke-width="1.8"
-                                aria-hidden="true"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    d="M12 8v4m0 4h.01M10.3 3.9l-7 12.1A2 2 0 005 19h14a2 2 0 001.7-3l-7-12.1a2 2 0 00-3.4 0z"
-                                />
+                        <div
+                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 8v4m0 4h.01M10.3 3.9l-7 12.1A2 2 0 005 19h14a2 2 0 001.7-3l-7-12.1a2 2 0 00-3.4 0z" />
                             </svg>
                         </div>
 
@@ -513,28 +503,18 @@
                 </div>
 
                 {{-- FOOTER FORM --}}
-                <div class="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-5 sm:flex-row sm:justify-end sm:px-7 lg:px-8">
+                <div
+                    class="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-5 sm:flex-row sm:justify-end sm:px-7 lg:px-8">
 
-                    <a
-                        href="{{ route('superadmin.pengguna.index') }}"
-                        class="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-200"
-                    >
+                    <a href="{{ route('superadmin.pengguna.index') }}"
+                        class="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-200">
                         Batal
                     </a>
 
-                    <button
-                        type="submit"
-                        class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#155DFC] px-6 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2"
-                    >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-4 w-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            aria-hidden="true"
-                        >
+                    <button type="submit"
+                        class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#155DFC] px-6 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
 
@@ -548,6 +528,8 @@
     @push('scripts')
         <script>
             document.addEventListener('DOMContentLoaded', function () {
+
+                // NORMALISASI USERNAME
                 const usernameInput = document.getElementById('username');
 
                 if (usernameInput) {
@@ -555,7 +537,120 @@
                         this.value = this.value.replace(/[^a-z0-9._]/g, '');
                     });
                 }
+// NORMALISASI NIP
+const nipInput = document.getElementById('nip');
 
+if (nipInput) {
+    nipInput.addEventListener('input', function () {
+        this.value = this.value.replace(/\D/g, '').slice(0, 18);
+    });
+}
+                // MULTI-SELECT WILAYAH TUGAS
+                const wilayahContainer = document.getElementById('wilayah-multiselect');
+                const wilayahButton = document.getElementById('wilayah-dropdown-button');
+                const wilayahList = document.getElementById('wilayah-dropdown-list');
+                const wilayahTags = document.getElementById('wilayah-selected-tags');
+                const wilayahIcon = document.getElementById('wilayah-dropdown-icon');
+                const wilayahCheckboxes = document.querySelectorAll('.wilayah-checkbox');
+
+                function renderWilayahTerpilih() {
+                    wilayahTags.innerHTML = '';
+
+                    const checkboxTerpilih = Array.from(wilayahCheckboxes)
+                        .filter(checkbox => checkbox.checked);
+
+                    if (checkboxTerpilih.length === 0) {
+                        const placeholder = document.createElement('span');
+
+                        placeholder.className = 'text-sm text-slate-400';
+                        placeholder.textContent = 'Pilih Posyandu';
+
+                        wilayahTags.appendChild(placeholder);
+
+                        return;
+                    }
+
+                    checkboxTerpilih.forEach(checkbox => {
+                        const tag = document.createElement('span');
+
+                        tag.className = 'inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm';
+
+                        const nama = document.createElement('span');
+                        nama.textContent = checkbox.dataset.label;
+
+                        const hapus = document.createElement('button');
+
+                        hapus.type = 'button';
+                        hapus.dataset.removeValue = checkbox.value;
+                        hapus.setAttribute('aria-label', 'Hapus ' + checkbox.dataset.label);
+                        hapus.className = 'flex h-4 w-4 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 hover:text-red-500';
+                        hapus.textContent = '×';
+
+                        tag.appendChild(nama);
+                        tag.appendChild(hapus);
+
+                        wilayahTags.appendChild(tag);
+                    });
+                }
+
+                function bukaDropdown() {
+                    wilayahList.classList.remove('hidden');
+                    wilayahButton.setAttribute('aria-expanded', 'true');
+                    wilayahIcon.classList.add('rotate-180');
+                }
+
+                function tutupDropdown() {
+                    wilayahList.classList.add('hidden');
+                    wilayahButton.setAttribute('aria-expanded', 'false');
+                    wilayahIcon.classList.remove('rotate-180');
+                }
+
+                if (wilayahContainer && wilayahButton && wilayahList && wilayahTags) {
+
+                    // BUKA DAN TUTUP DROPDOWN
+                    wilayahButton.addEventListener('click', function () {
+                        const dropdownTerbuka = !wilayahList.classList.contains('hidden');
+
+                        if (dropdownTerbuka) {
+                            tutupDropdown();
+                        } else {
+                            bukaDropdown();
+                        }
+                    });
+
+                    // PERUBAHAN CHECKBOX
+                    wilayahCheckboxes.forEach(checkbox => {
+                        checkbox.addEventListener('change', renderWilayahTerpilih);
+                    });
+
+                    // HAPUS CHIP
+                    wilayahTags.addEventListener('click', function (event) {
+                        const tombolHapus = event.target.closest('[data-remove-value]');
+
+                        if (!tombolHapus) return;
+
+                        const checkbox = Array.from(wilayahCheckboxes).find(
+                            item => item.value === tombolHapus.dataset.removeValue
+                        );
+
+                        if (checkbox) {
+                            checkbox.checked = false;
+                            renderWilayahTerpilih();
+                        }
+                    });
+
+                    // TUTUP JIKA KLIK DI LUAR DROPDOWN
+                    document.addEventListener('click', function (event) {
+                        if (!wilayahContainer.contains(event.target)) {
+                            tutupDropdown();
+                        }
+                    });
+
+                    // TAMPILKAN PILIHAN AWAL
+                    renderWilayahTerpilih();
+                }
+
+                // JADWAL PELAYANAN
                 const rows = document.getElementById('jadwal-rows');
                 const addBtn = document.getElementById('add-jadwal-row');
                 const tpl = document.getElementById('jadwal-row-template');
@@ -576,14 +671,17 @@
                     });
                 }
 
-                addBtn.addEventListener('click', () => {
+                // TAMBAH JADWAL
+                addBtn.addEventListener('click', function () {
                     const node = tpl.content.firstElementChild.cloneNode(true);
+
                     rows.appendChild(node);
                     reindex();
                 });
 
-                rows.addEventListener('click', (e) => {
-                    const btn = e.target.closest('.remove-jadwal-row');
+                // HAPUS JADWAL
+                rows.addEventListener('click', function (event) {
+                    const btn = event.target.closest('.remove-jadwal-row');
 
                     if (!btn) return;
 

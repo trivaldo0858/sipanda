@@ -190,8 +190,8 @@
                                 <tr class="transition-colors hover:bg-blue-50/40">
 
                                     {{-- INFORMASI BIDAN --}}
-                                    <td class="px-5 py-4 sm:px-6">
-                                        <div class="flex items-center gap-3">
+                                    <td class="align-top px-5 py-4 sm:px-6">
+                                        <div class="flex items-start gap-3">
                                             <div class="flex h-10 w-10 shrink-0
                                                                     items-center justify-center
                                                                     rounded-full bg-indigo-50
@@ -212,27 +212,33 @@
                                     </td>
 
                                     {{-- POSYANDU PENDAMPING --}}
-                                    <td class="px-5 py-4 sm:px-6">
-                                        @if($item->posyandu)
-                                            <p class="text-sm font-semibold leading-5 text-slate-800">
-                                                {{ $item->posyandu->nama_posyandu }}
-                                            </p>
+<td class="px-5 py-4 sm:px-6">
+    @if($item->bidan && $item->bidan->posyandu->isNotEmpty())
+        <div class="space-y-2">
+            @foreach($item->bidan->posyandu as $posyandu)
+                <div>
+                    <p class="text-sm font-semibold leading-5 text-slate-800">
+                        {{ $posyandu->nama_posyandu }}
+                    </p>
 
-                                            @if($item->posyandu->desa_kelurahan ?? false)
-                                                <p class="mt-1 text-xs text-slate-500">
-                                                    {{ $item->posyandu->desa_kelurahan }}
-                                                </p>
-                                            @elseif($item->posyandu->kecamatan ?? false)
-                                                <p class="mt-1 text-xs text-slate-500">
-                                                    Kec. {{ $item->posyandu->kecamatan }}
-                                                </p>
-                                            @endif
-                                        @else
-                                            <span class="text-sm italic text-slate-400">
-                                                Belum ditentukan
-                                            </span>
-                                        @endif
-                                    </td>
+                    @if($posyandu->desa_kelurahan)
+                        <p class="mt-1 text-xs text-slate-500">
+                            {{ $posyandu->desa_kelurahan }}
+                        </p>
+                    @elseif($posyandu->kecamatan)
+                        <p class="mt-1 text-xs text-slate-500">
+                            Kec. {{ $posyandu->kecamatan }}
+                        </p>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    @else
+        <span class="text-sm italic text-slate-400">
+            Belum ditentukan
+        </span>
+    @endif
+</td>
 
                                     {{-- AKSI --}}
                                     <td class="px-5 py-4 sm:px-6">

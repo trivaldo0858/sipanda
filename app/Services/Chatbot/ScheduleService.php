@@ -16,7 +16,9 @@ class ScheduleService
             return null;
         }
 
-        return Bidan::where('id_posyandu', $anak->id_posyandu)->first();
+        return Bidan::whereHas('posyandu', function ($query) use ($anak) {
+            $query->where('posyandu.id_posyandu', $anak->id_posyandu);
+        })->first();
     }
 
     public function isDalamJamPelayanan(Bidan $bidan, ?Carbon $now = null): bool

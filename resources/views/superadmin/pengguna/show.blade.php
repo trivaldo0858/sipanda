@@ -49,8 +49,7 @@
 
                     <div class="min-w-0 flex-1">
                         <h2 class="break-words text-lg font-bold leading-7 text-slate-800">
-                            {{ $pengguna_single->bidan?->nama_bidan
-        ?? $pengguna_single->username }}
+                            {{ $pengguna_single->bidan?->nama_bidan ?? $pengguna_single->username }}
                         </h2>
 
                         <p class="mt-1 text-sm text-slate-500">
@@ -102,30 +101,21 @@
                         </p>
                     </div>
 
-                    {{-- POSYANDU --}}
-                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                        <p class="text-xs font-medium text-slate-500">
-                            Posyandu Pendamping
-                        </p>
-
-                        <p class="mt-2 break-words text-sm font-semibold leading-6 text-slate-800">
-                            {{ $pengguna_single->posyandu?->nama_posyandu ?? 'Belum ditentukan' }}
-                        </p>
-                    </div>
-
-                    {{-- NIP --}}
+                    {{-- NIP BIDAN --}}
                     <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
                         <p class="text-xs font-medium text-slate-500">
                             NIP Bidan
                         </p>
 
                         <p class="mt-2 break-words text-sm font-semibold leading-6 text-slate-800">
-                            {{ $pengguna_single->bidan?->nip ?? '-' }}
+                            {{ $pengguna_single->bidan?->nip && !str_starts_with($pengguna_single->bidan->nip, 'NIP-')
+        ? $pengguna_single->bidan->nip
+        : '-' }}
                         </p>
                     </div>
 
                     {{-- NOMOR TELEPON --}}
-                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-4 sm:col-span-2">
+                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
                         <p class="text-xs font-medium text-slate-500">
                             Nomor Telepon
                         </p>
@@ -133,6 +123,44 @@
                         <p class="mt-2 break-words text-sm font-semibold leading-6 text-slate-800">
                             {{ $pengguna_single->bidan?->no_telp ?? '-' }}
                         </p>
+                    </div>
+
+                    {{-- ALAMAT PRAKTIK --}}
+                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-4 sm:col-span-2">
+                        <p class="text-xs font-medium text-slate-500">
+                            Alamat Praktik Bidan
+                        </p>
+
+                        <p class="mt-2 whitespace-pre-line break-words text-sm font-semibold leading-6 text-slate-800">
+                            {{ filled($pengguna_single->bidan?->alamat_praktik)
+        ? $pengguna_single->bidan->alamat_praktik
+        : '-' }}
+                        </p>
+                    </div>
+
+                    {{-- POSYANDU PENDAMPING --}}
+                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-4 sm:col-span-2">
+                        <p class="text-xs font-medium text-slate-500">
+                            Posyandu Pendamping
+                        </p>
+
+                        <div class="mt-2 space-y-2">
+                            @forelse($pengguna_single->bidan?->posyandu ?? [] as $posyandu)
+                                <div>
+                                    <p class="break-words text-sm font-semibold leading-6 text-slate-800">
+                                        {{ $posyandu->nama_posyandu }}
+                                    </p>
+
+                                    <p class="text-xs text-slate-500">
+                                        {{ $posyandu->desa_kelurahan ?? $posyandu->kecamatan ?? '-' }}
+                                    </p>
+                                </div>
+                            @empty
+                                <p class="text-sm font-semibold text-slate-800">
+                                    Belum ditentukan
+                                </p>
+                            @endforelse
+                        </div>
                     </div>
 
                 </div>

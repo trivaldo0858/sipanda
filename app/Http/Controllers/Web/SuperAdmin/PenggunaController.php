@@ -17,12 +17,16 @@ class PenggunaController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Pengguna::with(['bidan', 'posyandu'])
-            ->where('role', 'Bidan');
+        $query = Pengguna::with([
+            'bidan.posyandu',
+            'posyanduAktif',
+        ])->where('role', 'Bidan');
 
-        // Filter berdasarkan Posyandu.
+        // Filter berdasarkan seluruh wilayah tugas Bidan.
         if ($request->filled('id_posyandu')) {
-            $query->where('id_posyandu', $request->id_posyandu);
+            $query->whereHas('bidan.posyandu', function ($q) use ($request) {
+                $q->where('posyandu.id_posyandu', $request->id_posyandu);
+            });
         }
 
         // Pencarian berdasarkan username atau nama Bidan.
@@ -65,9 +69,12 @@ class PenggunaController extends Controller
 
         return view('superadmin.pengguna.form', [
             'posyanduList' => $posyanduList,
+            'wilayahTugasBidan' => [],
             'pengguna_single' => null,
         ]);
     }
+
+
 
     public function store(Request $request)
     {
@@ -87,51 +94,100 @@ class PenggunaController extends Controller
                 'confirmed',
             ],
             'nama' => 'required|string|max:255',
-            'nip' => 'nullable|string|max:50|unique:bidan,nip',
-            'id_posyandu' => 'required|exists:posyandu,id_posyandu',
+            'nip' => [
+                'nullable',
+                'regex:/^[0-9]{18}$/',
+                'unique:bidan,nip',
+            ],
+            'id_posyandu' => ['required', 'array', 'min:1'],
+            'id_posyandu.*' => [
+                'required',
+                'integer',
+                'distinct',
+                'exists:posyandu,id_posyandu',
+            ],
             'no_telp' => 'nullable|string|max:20',
+            'alamat_praktik' => 'required|string|max:2000',
             'jadwal' => ['required', 'array', 'min:1'],
             'jadwal.*.hari' => ['required', 'integer', 'between:1,7'],
             'jadwal.*.jam_mulai' => ['required', 'date_format:H:i'],
             'jadwal.*.jam_selesai' => ['required', 'date_format:H:i'],
         ], [
             'username.regex' => 'Username hanya boleh menggunakan huruf kecil, angka, titik, dan garis bawah tanpa spasi.',
+            'id_posyandu.required' => 'Pilih minimal satu wilayah tugas.',
+            'id_posyandu.min' => 'Pilih minimal satu wilayah tugas.',
             'jadwal.required' => 'Jadwal pelayanan Bidan wajib diisi.',
             'jadwal.min' => 'Minimal satu jadwal pelayanan harus diisi.',
             'password.min' => 'Password harus terdiri dari minimal 8 karakter.',
             'password.regex' => 'Password harus mengandung kombinasi huruf dan angka.',
             'password.confirmed' => 'Konfirmasi password tidak sesuai.',
+            'nip.regex' => 'NIP harus terdiri dari tepat 18 digit angka.',
+            'alamat_praktik.required' => 'Alamat praktik Bidan wajib diisi.',
+            'alamat_praktik.max' => 'Alamat praktik maksimal 2000 karakter.',
         ]);
 
-        // validasi jam selesai > mulai
-        foreach ($data['jadwal'] as $idx => $row) {
-            if (($row['jam_selesai'] ?? '') <= ($row['jam_mulai'] ?? '')) {
-                return back()->withErrors(['jadwal' => 'Jam selesai harus lebih besar dari jam mulai.'])->withInput();
+        $posyanduIds = array_map('intval', $data['id_posyandu']);
+
+        foreach ($data['jadwal'] as $row) {
+            if ($row['jam_selesai'] <= $row['jam_mulai']) {
+                return back()
+                    ->withErrors([
+                        'jadwal' => 'Jam selesai harus lebih besar dari jam mulai.',
+                    ])
+                    ->withInput();
             }
         }
 
-        DB::transaction(function () use ($data) {
+        DB::transaction(function () use ($data, $posyanduIds) {
+            $posyanduList = Posyandu::whereIn('id_posyandu', $posyanduIds)
+                ->lockForUpdate()
+                ->get();
+
+            if ($posyanduList->count() !== count($posyanduIds)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'id_posyandu' => 'Sebagian Posyandu tidak ditemukan.',
+                ]);
+            }
+
+            $posyanduTerpakai = $posyanduList
+                ->whereNotNull('id_bidan');
+
+            if ($posyanduTerpakai->isNotEmpty()) {
+                $namaPosyandu = $posyanduTerpakai
+                    ->pluck('nama_posyandu')
+                    ->implode(', ');
+
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'id_posyandu' => "Posyandu berikut sudah memiliki Bidan: {$namaPosyandu}.",
+                ]);
+            }
+
             $user = Pengguna::create([
                 'username' => $data['username'],
                 'password' => Hash::make($data['password']),
                 'role' => 'Bidan',
-                'id_posyandu' => $data['id_posyandu'],
-                'id_posyandu_aktif' => $data['id_posyandu'],
+                'id_posyandu' => null,
+                'id_posyandu_aktif' => null,
             ]);
 
             $nip = $data['nip'] ?: ('NIP-' . uniqid());
+
             Bidan::create([
                 'nip' => $nip,
                 'id_user' => $user->id_user,
-                'id_posyandu' => $data['id_posyandu'],
                 'nama_bidan' => $data['nama'],
                 'no_telp' => $data['no_telp'] ?? null,
+                'alamat_praktik' => $data['alamat_praktik'] ?? null,
             ]);
+
+            Posyandu::whereIn('id_posyandu', $posyanduIds)
+                ->update([
+                    'id_bidan' => $nip,
+                ]);
 
             foreach ($data['jadwal'] as $row) {
                 JadwalPelayananBidan::create([
                     'nip_bidan' => $nip,
-                    'id_posyandu' => $data['id_posyandu'],
                     'hari' => (int) $row['hari'],
                     'jam_mulai' => $row['jam_mulai'],
                     'jam_selesai' => $row['jam_selesai'],
@@ -144,9 +200,14 @@ class PenggunaController extends Controller
             ->with('success', 'Akun Bidan berhasil dibuat.');
     }
 
+
+
     public function show($id)
     {
-        $pengguna_single = Pengguna::with(['bidan', 'posyandu'])
+        $pengguna_single = Pengguna::with([
+            'bidan.posyandu',
+            'posyanduAktif',
+        ])
             ->where('role', 'Bidan')
             ->findOrFail($id);
 
@@ -155,11 +216,16 @@ class PenggunaController extends Controller
 
     public function edit($id)
     {
-        $pengguna_single = Pengguna::with(['bidan', 'posyandu'])
+        $pengguna_single = Pengguna::with(['bidan.posyandu'])
             ->where('role', 'Bidan')
             ->findOrFail($id);
 
         $posyanduList = Posyandu::orderBy('nama_posyandu')->get();
+
+        $wilayahTugasBidan = $pengguna_single->bidan?->posyandu
+            ->pluck('id_posyandu')
+            ->all() ?? [];
+
         $jadwalBidan = $pengguna_single->bidan
             ? JadwalPelayananBidan::where('nip_bidan', $pengguna_single->bidan->nip)->get()
             : collect();
@@ -167,9 +233,12 @@ class PenggunaController extends Controller
         return view('superadmin.pengguna.form', compact(
             'pengguna_single',
             'posyanduList',
+            'wilayahTugasBidan',
             'jadwalBidan'
         ));
     }
+
+
 
     public function update(Request $request, $id)
     {
@@ -177,6 +246,9 @@ class PenggunaController extends Controller
             ->where('role', 'Bidan')
             ->findOrFail($id);
 
+        $bidan = $pengguna->bidan;
+
+        abort_unless($bidan, 404, 'Data Bidan tidak ditemukan.');
 
         $data = $request->validate([
             'username' => [
@@ -195,34 +267,90 @@ class PenggunaController extends Controller
                 'confirmed',
             ],
             'nama' => 'required|string|max:255',
-            'id_posyandu' => 'required|exists:posyandu,id_posyandu',
+            'nip' => [
+                'nullable',
+                'regex:/^[0-9]{18}$/',
+                Rule::unique('bidan', 'nip')->ignore($bidan->nip, 'nip'),
+            ],
+            'id_posyandu' => ['required', 'array', 'min:1'],
+            'id_posyandu.*' => [
+                'required',
+                'integer',
+                'distinct',
+                'exists:posyandu,id_posyandu',
+            ],
             'no_telp' => 'nullable|string|max:20',
+            'alamat_praktik' => 'required|string|max:2000',
             'jadwal' => ['nullable', 'array'],
             'jadwal.*.hari' => ['required_with:jadwal', 'integer', 'between:1,7'],
             'jadwal.*.jam_mulai' => ['required_with:jadwal', 'date_format:H:i'],
             'jadwal.*.jam_selesai' => ['required_with:jadwal', 'date_format:H:i'],
         ], [
             'username.regex' => 'Username hanya boleh menggunakan huruf kecil, angka, titik, dan garis bawah tanpa spasi.',
+            'id_posyandu.required' => 'Pilih minimal satu wilayah tugas.',
+            'id_posyandu.min' => 'Pilih minimal satu wilayah tugas.',
             'password.min' => 'Password harus terdiri dari minimal 8 karakter.',
             'password.regex' => 'Password harus mengandung kombinasi huruf dan angka.',
             'password.confirmed' => 'Konfirmasi password tidak sesuai.',
+            'nip.regex' => 'NIP harus terdiri dari tepat 18 digit angka.',
+            'nip.unique' => 'NIP tersebut sudah digunakan oleh Bidan lain.',
+            'alamat_praktik.required' => 'Alamat praktik Bidan wajib diisi.',
+            'alamat_praktik.max' => 'Alamat praktik maksimal 2000 karakter.',
         ]);
 
+        $posyanduIds = array_map('intval', $data['id_posyandu']);
+        $nipBaru = $data['nip'] ?: (
+            str_starts_with($bidan->nip, 'NIP-')
+            ? $bidan->nip
+            : 'NIP-' . uniqid()
+        );
 
         $jadwalRows = array_values(array_filter($data['jadwal'] ?? [], function ($row) {
-            return !empty($row['jam_mulai']) && !empty($row['jam_selesai']) && !empty($row['hari']);
+            return !empty($row['jam_mulai'])
+                && !empty($row['jam_selesai'])
+                && !empty($row['hari']);
         }));
+
         foreach ($jadwalRows as $row) {
-            if (($row['jam_selesai'] ?? '') <= ($row['jam_mulai'] ?? '')) {
-                return back()->withErrors(['jadwal' => 'Jam selesai harus lebih besar dari jam mulai.'])->withInput();
+            if ($row['jam_selesai'] <= $row['jam_mulai']) {
+                return back()
+                    ->withErrors([
+                        'jadwal' => 'Jam selesai harus lebih besar dari jam mulai.',
+                    ])
+                    ->withInput();
             }
         }
 
-        DB::transaction(function () use ($data, $pengguna, $jadwalRows) {
+        DB::transaction(function () use ($data, $pengguna, $bidan, $posyanduIds, $jadwalRows, $nipBaru) {
+            $posyanduList = Posyandu::whereIn('id_posyandu', $posyanduIds)
+                ->lockForUpdate()
+                ->get();
+
+            if ($posyanduList->count() !== count($posyanduIds)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'id_posyandu' => 'Sebagian Posyandu tidak ditemukan.',
+                ]);
+            }
+
+            $posyanduTerpakai = $posyanduList->filter(function ($posyandu) use ($bidan) {
+                return $posyandu->id_bidan !== null
+                    && $posyandu->id_bidan !== $bidan->nip;
+            });
+
+            if ($posyanduTerpakai->isNotEmpty()) {
+                $namaPosyandu = $posyanduTerpakai
+                    ->pluck('nama_posyandu')
+                    ->implode(', ');
+
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'id_posyandu' => "Posyandu berikut sudah dimiliki Bidan lain: {$namaPosyandu}.",
+                ]);
+            }
+
             $userData = [
                 'username' => $data['username'],
-                'id_posyandu' => $data['id_posyandu'],
-                'id_posyandu_aktif' => $data['id_posyandu'],
+                'id_posyandu' => null,
+                'id_posyandu_aktif' => null,
             ];
 
             if (!empty($data['password'])) {
@@ -231,32 +359,41 @@ class PenggunaController extends Controller
 
             $pengguna->update($userData);
 
-            if ($pengguna->bidan) {
-                $pengguna->bidan->update([
-                    'nama_bidan' => $data['nama'],
-                    'id_posyandu' => $data['id_posyandu'],
-                    'no_telp' => $data['no_telp'] ?? null,
-                ]);
+            $bidan->update([
+                'nip' => $nipBaru,
+                'nama_bidan' => $data['nama'],
+                'no_telp' => $data['no_telp'] ?? null,
+                'alamat_praktik' => $data['alamat_praktik'] ?? null,
+            ]);
 
-                if (!empty($jadwalRows)) {
-                    JadwalPelayananBidan::where('nip_bidan', $pengguna->bidan->nip)->delete();
-                    foreach ($jadwalRows as $row) {
-                        JadwalPelayananBidan::create([
-                            'nip_bidan' => $pengguna->bidan->nip,
-                            'id_posyandu' => $data['id_posyandu'],
-                            'hari' => (int) $row['hari'],
-                            'jam_mulai' => $row['jam_mulai'],
-                            'jam_selesai' => $row['jam_selesai'],
-                        ]);
-                    }
+            // Lepaskan Posyandu yang tidak lagi menjadi wilayah tugas Bidan.
+            Posyandu::where('id_bidan', $nipBaru)
+                ->whereNotIn('id_posyandu', $posyanduIds)
+                ->update(['id_bidan' => null]);
+
+            // Tetapkan seluruh wilayah tugas yang dipilih kepada Bidan.
+            Posyandu::whereIn('id_posyandu', $posyanduIds)
+                ->update(['id_bidan' => $nipBaru]);
+
+            if (!empty($jadwalRows)) {
+                JadwalPelayananBidan::where('nip_bidan', $nipBaru)->delete();
+
+                foreach ($jadwalRows as $row) {
+                    JadwalPelayananBidan::create([
+                        'nip_bidan' => $nipBaru,
+                        'hari' => (int) $row['hari'],
+                        'jam_mulai' => $row['jam_mulai'],
+                        'jam_selesai' => $row['jam_selesai'],
+                    ]);
                 }
             }
         });
 
         return redirect()
             ->route('superadmin.pengguna.index')
-            ->with('success', 'Akun Bidan berhasil diperbarui.');
+            ->with('success', 'Data Bidan berhasil diperbarui.');
     }
+
 
     public function destroy($id)
     {
@@ -274,6 +411,9 @@ class PenggunaController extends Controller
 
                 // Hapus profil Bidan terlebih dahulu jika tersedia.
                 if ($bidan) {
+                    Posyandu::where('id_bidan', $bidan->nip)
+                        ->update(['id_bidan' => null]);
+
                     $bidan->delete();
                 }
 

@@ -16,6 +16,7 @@ class Bidan extends Model
         'id_user',
         'nama_bidan',
         'no_telp',
+        'alamat_praktik',
     ];
 
     public function pengguna()
