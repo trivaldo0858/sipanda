@@ -13,7 +13,58 @@
             ? $tanggalLahir->diff($tanggalSekarang)
             : null;
 
-        $jadwal = ($jadwalTerdekat ?? collect())->first();
+        $jadwalPosyandu = ($jadwalTerdekat ?? collect())->first();
+        $jadwalImunisasi = ($jadwalImunisasiTerdekat ?? collect())->first();
+
+        $jadwal = null;
+
+        if ($jadwalPosyandu && $jadwalImunisasi) {
+            $tanggalPosyandu = \Carbon\Carbon::parse(
+                $jadwalPosyandu->tgl_kegiatan
+            );
+
+            $tanggalImunisasi = \Carbon\Carbon::parse(
+                $jadwalImunisasi->tanggal_jadwal
+            );
+
+            $jadwal = $tanggalImunisasi->lte($tanggalPosyandu)
+                ? (object) [
+                    'jenis' => 'Imunisasi',
+                    'tgl_kegiatan' => $jadwalImunisasi->tanggal_jadwal,
+                    'agenda' => 'Imunisasi ' . $jadwalImunisasi->nama_vaksin
+                        . ' dosis ' . $jadwalImunisasi->urutan_dosis,
+                    'lokasi' => $jadwalImunisasi->alamat_praktik,
+                    'waktu_tampilan' => $jadwalImunisasi->waktu,
+                ]
+                : (object) [
+                    'jenis' => 'Posyandu',
+                    'tgl_kegiatan' => $jadwalPosyandu->tgl_kegiatan,
+                    'agenda' => $jadwalPosyandu->agenda,
+                    'lokasi' => $jadwalPosyandu->lokasi,
+                    'waktu_tampilan' => $jadwalPosyandu->waktu
+                        ? \Carbon\Carbon::parse($jadwalPosyandu->waktu)->format('H:i')
+                        : null,
+                ];
+        } elseif ($jadwalImunisasi) {
+            $jadwal = (object) [
+                'jenis' => 'Imunisasi',
+                'tgl_kegiatan' => $jadwalImunisasi->tanggal_jadwal,
+                'agenda' => 'Imunisasi ' . $jadwalImunisasi->nama_vaksin
+                    . ' dosis ' . $jadwalImunisasi->urutan_dosis,
+                'lokasi' => $jadwalImunisasi->alamat_praktik,
+                'waktu_tampilan' => $jadwalImunisasi->waktu,
+            ];
+        } elseif ($jadwalPosyandu) {
+            $jadwal = (object) [
+                'jenis' => 'Posyandu',
+                'tgl_kegiatan' => $jadwalPosyandu->tgl_kegiatan,
+                'agenda' => $jadwalPosyandu->agenda,
+                'lokasi' => $jadwalPosyandu->lokasi,
+                'waktu_tampilan' => $jadwalPosyandu->waktu
+                    ? \Carbon\Carbon::parse($jadwalPosyandu->waktu)->format('H:i')
+                    : null,
+            ];
+        }
         $pemeriksaan = $pemeriksaanTerakhir ?? null;
 
         $awalBulan = $tanggalSekarang->copy()->startOfMonth();
@@ -57,7 +108,8 @@
             ];
         }
 
-        foreach ($jadwalImunisasiKalender as $itemImunisasi) {
+
+        foreach ($daftarJadwalImunisasi as $itemImunisasi) {
             $tanggalImunisasi = $itemImunisasi->tanggal_jadwal ?? null;
 
             if (!$tanggalImunisasi) {
@@ -71,11 +123,13 @@
             $eventKalender[] = [
                 'tanggal' => $tanggalImunisasi,
                 'jenis' => 'Imunisasi',
-                'nama' => trim('Imunisasi ' . ($itemImunisasi->nama_vaksin ?? '')),
-                'waktu' => null,
-                'lokasi' => null,
-                'keterangan' => 'Dosis ' . ($itemImunisasi->urutan_dosis ?? '-')
-                    . (!empty($itemImunisasi->status) ? ' · ' . $itemImunisasi->status : ''),
+                'nama' => trim(
+                    'Imunisasi ' . ($itemImunisasi->nama_vaksin ?? '')
+                    . ' dosis ' . ($itemImunisasi->urutan_dosis ?? '-')
+                ),
+                'waktu' => $itemImunisasi->waktu ?? null,
+                'lokasi' => $itemImunisasi->alamat_praktik ?? null,
+                'keterangan' => $itemImunisasi->status ?? null,
             ];
         }
     @endphp
@@ -137,11 +191,11 @@
                             <!-- Panel indikator analog -->
                             <path
                                 d="M7 7.5
-                                                                                                                                                                                                                                                                                                                                         C7 5.6 9.2 4.7 12 4.7
-                                                                                                                                                                                                                                                                                                                                         C14.8 4.7 17 5.6 17 7.5
-                                                                                                                                                                                                                                                                                                                                         L15.8 10
-                                                                                                                                                                                                                                                                                                                                         C13.3 10.8 10.7 10.8 8.2 10
-                                                                                                                                                                                                                                                                                                                                         Z" />
+                                                                                                                                                                                                                                                                                                                                                                                                                             C7 5.6 9.2 4.7 12 4.7
+                                                                                                                                                                                                                                                                                                                                                                                                                             C14.8 4.7 17 5.6 17 7.5
+                                                                                                                                                                                                                                                                                                                                                                                                                             L15.8 10
+                                                                                                                                                                                                                                                                                                                                                                                                                             C13.3 10.8 10.7 10.8 8.2 10
+                                                                                                                                                                                                                                                                                                                                                                                                                             Z" />
 
                             <!-- Jarum penunjuk -->
                             <path d="M12 9.7 L10.2 6.8" />
@@ -1039,8 +1093,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                           CHATBOT FLOATING BUTTON & POPUP
-                                                                                                                                                                        ========================================= */
+                                                                                                                                                                                                                                                                                                                                                   CHATBOT FLOATING BUTTON & POPUP
+                                                                                                                                                                                                                                                                                                                                                ========================================= */
 
                 .dashboard-chatbot-widget {
                     position: fixed;
@@ -1052,24 +1106,44 @@
                 .dashboard-chatbot-button {
                     position: relative;
                     display: flex;
-                    width: 56px;
-                    height: 56px;
+                    width: 64px;
+                    height: 64px;
                     align-items: center;
                     justify-content: center;
-                    border: 0;
-                    border-radius: 999px;
-                    background: #155DFC;
-                    color: #FFFFFF;
+                    padding: 0;
+                    border: none;
+                    border-radius: 0;
+                    background: transparent;
+                    box-shadow: none;
                     cursor: pointer;
-                    box-shadow: 0 8px 22px rgba(21, 93, 252, .24);
-                    transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease;
+                    transition: transform .2s ease;
                     -webkit-tap-highlight-color: transparent;
+                    overflow: visible;
                 }
 
                 .dashboard-chatbot-button:hover {
-                    background: #104BCB;
-                    box-shadow: 0 10px 26px rgba(21, 93, 252, .3);
-                    transform: translateY(-2px);
+                    background: transparent;
+                    box-shadow: none;
+                    transform: scale(1.06);
+                }
+
+                .dashboard-chatbot-button:focus,
+                .dashboard-chatbot-button:focus-visible {
+                    outline: none;
+                    box-shadow: none;
+                }
+
+                .dashboard-chatbot-button img {
+                    display: block;
+                    width: 64px;
+                    height: 64px;
+                    padding: 0;
+                    object-fit: contain;
+                    pointer-events: none;
+                }
+
+                .dashboard-chatbot-button:focus-visible::before {
+                    background: url('/assets/Friendly Posyandu Health Robot.png') center / contain no-repeat;
                 }
 
                 .dashboard-chatbot-button:focus-visible,
@@ -1116,20 +1190,20 @@
                     z-index: 1;
                     display: flex;
                     flex-direction: column;
-                    width: min(420px, calc(100% - 48px));
-                    height: min(680px, calc(100% - 48px));
+                    width: min(440px, calc(100% - 48px));
+                    height: min(700px, calc(100% - 48px));
                     max-height: calc(100% - 48px);
-                    min-height: min(420px, calc(100% - 48px));
+                    min-height: min(440px, calc(100% - 48px));
                     overflow: hidden;
                     box-sizing: border-box;
-                    border: 1px solid #DCE7F8;
-                    border-radius: 22px;
+                    border: 1px solid #E2E8F0;
+                    border-radius: 20px;
                     background: #FFFFFF;
-                    box-shadow: 0 22px 55px rgba(15, 23, 42, .18), 0 4px 14px rgba(15, 23, 42, .08);
+                    box-shadow: 0 10px 30px rgba(15, 23, 42, .12), 0 2px 8px rgba(15, 23, 42, .08);
                     transform: translateY(12px) scale(.98);
                     transform-origin: right bottom;
                     opacity: 0;
-                    transition: transform .22s ease, opacity .22s ease;
+                    transition: transform .25s ease, opacity .25s ease;
                 }
 
                 .dashboard-chatbot-overlay.is-open .dashboard-chatbot-panel {
@@ -1147,26 +1221,34 @@
                     padding: 16px 18px;
                     background: #155DFC;
                     color: #FFFFFF;
+                    border-bottom: 1px solid #E2E8F0;
                 }
 
                 .dashboard-chatbot-brand {
                     display: flex;
                     min-width: 0;
                     align-items: center;
-                    gap: 12px;
+                    gap: 10px;
                 }
 
                 .dashboard-chatbot-avatar {
                     display: flex;
-                    width: 42px;
-                    height: 42px;
-                    flex: 0 0 42px;
+                    width: 40px;
+                    height: 40px;
+                    flex: 0 0 40px;
                     align-items: center;
                     justify-content: center;
-                    border: 1px solid rgba(255, 255, 255, .28);
-                    border-radius: 13px;
-                    background: rgba(255, 255, 255, .16);
-                    color: #FFFFFF;
+                    border: none;
+                    border-radius: 0;
+                    background: transparent;
+                    overflow: hidden;
+                }
+
+                .dashboard-chatbot-avatar img {
+                    display: block;
+                    width: 100%;
+                    height: 100%;
+                    object-fit: contain;
                 }
 
                 .dashboard-chatbot-brand-title {
@@ -1174,7 +1256,7 @@
                     overflow: hidden;
                     color: #FFFFFF;
                     font-size: 14px;
-                    font-weight: 800;
+                    font-weight: 700;
                     line-height: 1.35;
                     text-overflow: ellipsis;
                     white-space: nowrap;
@@ -1183,8 +1265,8 @@
                 .dashboard-chatbot-brand-subtitle {
                     margin: 3px 0 0;
                     overflow: hidden;
-                    color: #DBEAFE;
-                    font-size: 11px;
+                    color: #BDD7FF;
+                    font-size: 10px;
                     font-weight: 500;
                     line-height: 1.4;
                     text-overflow: ellipsis;
@@ -1207,7 +1289,7 @@
                     justify-content: center;
                     flex: 0 0 38px;
                     border: 0;
-                    border-radius: 11px;
+                    border-radius: 10px;
                     background: rgba(255, 255, 255, .14);
                     color: #FFFFFF;
                     cursor: pointer;
@@ -1218,6 +1300,12 @@
                 .dashboard-chatbot-close:hover,
                 .dashboard-chatbot-icon-button:hover {
                     background: rgba(255, 255, 255, .25);
+                }
+
+                .dashboard-chatbot-close svg,
+                .dashboard-chatbot-icon-button svg {
+                    width: 18px;
+                    height: 18px;
                 }
 
                 .dashboard-chatbot-search-bar {
@@ -1479,18 +1567,19 @@
                 .dashboard-chatbot-typing-indicator {
                     display: inline-flex;
                     align-items: center;
-                    gap: 8px;
-                    padding: 9px 11px;
-                    border: 1px solid #DCE7F8;
-                    border-radius: 12px 12px 12px 4px;
-                    background: #FFFFFF;
+                    gap: 6px;
+                    padding: 8px 10px;
+                    border-radius: 12px 12px 8px 8px;
+                    background: #F0F4F8;
                     color: #64748B;
                     font-size: 11px;
+                    line-height: 1.4;
                 }
 
                 .dashboard-chatbot-typing-dots {
                     display: inline-flex;
                     gap: 3px;
+                    align-items: center;
                 }
 
                 .dashboard-chatbot-typing-dots span {
@@ -1498,7 +1587,7 @@
                     width: 5px;
                     height: 5px;
                     border-radius: 999px;
-                    background: #155DFC;
+                    background: #1E40AF;
                     animation: chatbot-bounce 1s infinite ease-in-out;
                 }
 
@@ -1528,7 +1617,7 @@
                 .dashboard-chatbot-quick,
                 .dashboard-chatbot-contact {
                     flex: 0 0 auto;
-                    border-top: 1px solid #E8EEF7;
+                    border-top: 1px solid #E2E8F0;
                     background: #FFFFFF;
                 }
 
@@ -1558,10 +1647,10 @@
                     min-width: 0;
                     min-height: 40px;
                     padding: 8px 10px;
-                    border: 1px solid #CFE0FF;
+                    border: 1px solid #E2E8F0;
                     border-radius: 10px;
-                    background: #F4F8FF;
-                    color: #155DFC;
+                    background: #F8FAFD;
+                    color: #1E40AF;
                     cursor: pointer;
                     font-family: inherit;
                     font-size: 11px;
@@ -1572,8 +1661,8 @@
                 }
 
                 .dashboard-chatbot-quick-button:hover {
-                    border-color: #AFCBFF;
-                    background: #EAF2FF;
+                    border-color: #CBD5E1;
+                    background: #F1F5F9;
                 }
 
                 .dashboard-chatbot-contact-inner {
@@ -1587,7 +1676,7 @@
                 .dashboard-chatbot-contact-inner .chatbot-contact-status {
                     flex: 1 1 150px;
                     min-width: 0;
-                    color: #475569;
+                    color: #64748B;
                     font-size: 11px;
                     line-height: 1.5;
                 }
@@ -1609,12 +1698,12 @@
 
                 .dashboard-chatbot-contact-action {
                     border: 0;
-                    background: #155DFC;
+                    background: #1E40AF;
                     color: #FFFFFF;
                 }
 
                 .dashboard-chatbot-contact-action:hover {
-                    background: #104BCB;
+                    background: #1E3A8A;
                 }
 
                 .dashboard-chatbot-contact-action.is-disabled,
@@ -1627,7 +1716,7 @@
                 .dashboard-chatbot-contact-secondary {
                     border: 1px solid #D9E2EF;
                     background: #FFFFFF;
-                    color: #475569;
+                    color: #64748B;
                 }
 
                 .dashboard-chatbot-contact-secondary.is-danger {
@@ -1648,25 +1737,25 @@
                     flex: 0 0 auto;
                     min-height: 0;
                     padding: 11px 14px max(12px, env(safe-area-inset-bottom));
-                    border-top: 1px solid #DCE5F1;
+                    border-top: 1px solid #E2E8F0;
                     background: #FFFFFF;
                 }
 
                 .dashboard-chatbot-form {
                     display: flex;
                     align-items: flex-end;
-                    gap: 8px;
+                    gap: 6px;
                 }
 
                 .dashboard-chatbot-photo {
                     display: flex;
-                    width: 42px;
-                    height: 42px;
-                    flex: 0 0 42px;
+                    width: 40px;
+                    height: 40px;
+                    flex: 0 0 40px;
                     align-items: center;
                     justify-content: center;
-                    border: 1px solid #D9E2EF;
-                    border-radius: 11px;
+                    border: 1px solid #E2E8F0;
+                    border-radius: 10px;
                     color: #64748B;
                     cursor: pointer;
                     transition: background-color .18s ease, color .18s ease;
@@ -1674,23 +1763,23 @@
 
                 .dashboard-chatbot-photo:hover {
                     background: #F8FAFC;
-                    color: #155DFC;
+                    color: #1E40AF;
                 }
 
                 .dashboard-chatbot-input {
-                    width: 100%;
+                    flex: 1 1 auto;
                     min-width: 0;
-                    min-height: 42px;
+                    min-height: 44px;
                     max-height: 120px;
                     resize: none;
                     padding: 10px 12px;
-                    border: 1px solid #D9E2EF;
-                    border-radius: 11px;
-                    background: #F8FAFC;
+                    border: 1px solid #E2E8F0;
+                    border-radius: 12px;
+                    background: #FFFFFF;
                     color: #334155;
                     font-family: inherit;
-                    font-size: 12px;
-                    line-height: 1.6;
+                    font-size: 13px;
+                    line-height: 1.5;
                     overflow-x: hidden;
                 }
 
@@ -1700,21 +1789,21 @@
 
                 .dashboard-chatbot-send {
                     display: flex;
-                    width: 42px;
-                    height: 42px;
-                    flex: 0 0 42px;
+                    width: 44px;
+                    height: 44px;
+                    flex: 0 0 44px;
                     align-items: center;
                     justify-content: center;
                     border: 0;
                     border-radius: 11px;
-                    background: #155DFC;
+                    background: #1E40AF;
                     color: #FFFFFF;
                     cursor: pointer;
                     transition: background-color .18s ease, opacity .18s ease;
                 }
 
                 .dashboard-chatbot-send:hover {
-                    background: #104BCB;
+                    background: #1E3A8A;
                 }
 
                 .dashboard-chatbot-send:disabled {
@@ -1723,7 +1812,7 @@
                 }
 
                 .dashboard-chatbot-hint {
-                    margin: 7px 0 0;
+                    margin: 6px 0 0;
                     color: #94A3B8;
                     font-size: 10px;
                     line-height: 1.4;
@@ -1734,8 +1823,8 @@
                     .dashboard-chatbot-panel {
                         right: 16px;
                         bottom: 16px;
-                        width: min(420px, calc(100% - 32px));
-                        height: min(680px, calc(100% - 32px));
+                        width: min(440px, calc(100% - 32px));
+                        height: min(700px, calc(100% - 32px));
                         max-height: calc(100% - 32px);
                     }
                 }
@@ -1821,8 +1910,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                               WELCOME SECTION
-                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       WELCOME SECTION
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
 
                 .dashboard-welcome h1 {
                     margin: 0;
@@ -1842,8 +1931,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                               SECTION HEADING
-                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       SECTION HEADING
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
 
                 .dashboard-section-heading {
                     display: flex;
@@ -1883,8 +1972,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                               METRIC CARDS
-                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       METRIC CARDS
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
 
                 .dashboard-metric-card {
                     display: flex;
@@ -1960,8 +2049,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                   BOTTOM DASHBOARD GRID
-                                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           BOTTOM DASHBOARD GRID
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ========================================= */
 
                 .dashboard-bottom-grid {
                     display: grid;
@@ -1999,8 +2088,8 @@
 
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                       DASHBOARD CLEAN DESIGN
-                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               DASHBOARD CLEAN DESIGN
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-page {
                     width: 100%;
@@ -2125,8 +2214,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                    PREDIKSI RISIKO STUNTING
-                                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            PREDIKSI RISIKO STUNTING
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ========================================= */
 
                 .dashboard-prediction-card {
                     overflow: hidden;
@@ -2594,8 +2683,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                           JADWAL TERDEKAT
-                                                                                                                                                                        ========================================= */
+                                                                                                                                                                                                                                                                                                                                                   JADWAL TERDEKAT
+                                                                                                                                                                                                                                                                                                                                                ========================================= */
 
                 .dashboard-schedule-card {
                     display: flex;
@@ -2882,6 +2971,17 @@
                         font-size: 13px;
                     }
                 }
+
+                #chatbot-unread-dot {
+                    width: 12px !important;
+                    height: 12px !important;
+                    min-width: 12px;
+                    min-height: 12px;
+                    aspect-ratio: 1 / 1;
+                    border-radius: 50% !important;
+                    box-sizing: border-box;
+                    display: block;
+                }
             </style>
 
         @endpush
@@ -3076,7 +3176,7 @@
                                     </p>
 
                                     <h3 class="dashboard-schedule-card-title">
-                                        Jadwal Posyandu Mendatang
+                                        Jadwal {{ $jadwal->jenis }} Mendatang
                                     </h3>
                                 </div>
                             </div>
@@ -3158,7 +3258,7 @@
                                         </div>
                                     @endif
 
-                                    @if (!empty($jadwal->waktu))
+                                    @if (!empty($jadwal->waktu_tampilan))
                                         <div class="dashboard-schedule-detail">
                                             <span class="dashboard-schedule-detail-icon" aria-hidden="true">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
@@ -3175,7 +3275,7 @@
                                                 </dt>
 
                                                 <dd class="dashboard-schedule-detail-value dashboard-schedule-detail-value--nowrap">
-                                                    {{ \Carbon\Carbon::parse($jadwal->waktu)->format('H:i') }}
+                                                    {{ $jadwal->waktu_tampilan }}
                                                 </dd>
                                             </div>
                                         </div>
@@ -3215,13 +3315,11 @@
             <button type="button" id="chatbot-toggle" class="dashboard-chatbot-button" aria-label="Buka Asisten Posyandu-In"
                 aria-expanded="false" aria-controls="chatbot-panel" aria-haspopup="dialog" title="Asisten Posyandu-In">
                 <span id="chatbot-unread-dot" class="hidden" aria-hidden="true"
-                    style="position:absolute;top:6px;right:6px;width:10px;height:10px;background:#EF4444;border:2px solid #fff;border-radius:999px;"></span>
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-[26px] w-[26px]" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
-                    aria-hidden="true">
-                    <path
-                        d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z" />
-                    <path d="M8 11h8M8 14h5" />
+                    style="position:absolute;top:6px;right:6px;width:10px;height:10px;background:#EF4444;border:2px solid #fff;border-radius:999px z-index: 2;"></span>
+                <img src="{{ asset('assets/Friendly Posyandu Health Robot.png') }}" alt="" aria-hidden="true">
+                <path
+                    d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z" />
+                <path d="M8 11h8M8 14h5" />
                 </svg>
             </button>
 
@@ -3233,14 +3331,7 @@
                     <div class="dashboard-chatbot-header">
                         <div class="dashboard-chatbot-brand">
                             <div class="dashboard-chatbot-avatar" aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 3a7 7 0 0 0-7 7v3a3 3 0 0 0 3 3h1v-5H7" />
-                                    <path d="M12 3a7 7 0 0 1 7 7v3a3 3 0 0 1-3 3h-1v-5h3" />
-                                    <path d="M9 19h6" />
-                                    <path d="M12 16v3" />
-                                    <path d="M10 9h4m-2-2v4" />
-                                </svg>
+                                <img src="{{ asset('assets/Friendly Posyandu Health Robot.png') }}" alt="">
                             </div>
 
                             <div class="min-w-0">
@@ -3372,8 +3463,8 @@
                                     <path d="m21 15-5-5L5 21" />
                                 </svg>
                             </label>
-                            <textarea id="chat-input" rows="1" placeholder="Tulis pertanyaan Anda..."
-                                class="dashboard-chatbot-input" style="height:42px; overflow-y:hidden;"></textarea>
+                            <textarea id="chat-input" rows="1" placeholder="Tulis pesan Anda..."
+                                class="dashboard-chatbot-input" style="height:44px; overflow-y:hidden;"></textarea>
                             <button type="submit" id="chat-send" class="dashboard-chatbot-send" aria-label="Kirim pesan">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -3609,9 +3700,9 @@
 
                 if (!questions.length) {
                     historyList.innerHTML = `
-                                        <p class="dashboard-chatbot-history-empty">
-                                            Belum ada riwayat pertanyaan.
-                                        </p>`;
+                                                                                                                            <p class="dashboard-chatbot-history-empty">
+                                                                                                                                Belum ada riwayat pertanyaan.
+                                                                                                                            </p>`;
                     return;
                 }
 
@@ -3627,16 +3718,16 @@
                         : '';
 
                     return `
-                                        <button type="button"
-                                            data-history-id="${m.id}"
-                                            class="dashboard-chatbot-history-item w-full rounded-xl border border-slate-100 bg-slate-50 p-3 text-left hover:bg-blue-50 hover:border-blue-100 transition">
-                                            <p class="text-xs font-medium text-slate-700 line-clamp-2">
-                                                ${escapeHtml(m.isi)}
-                                            </p>
-                                            <span class="mt-1 block text-[10px] text-slate-400">
-                                                ${escapeHtml(date)}
-                                            </span>
-                                        </button>`;
+                                                                                                                            <button type="button"
+                                                                                                                                data-history-id="${m.id}"
+                                                                                                                                class="dashboard-chatbot-history-item w-full rounded-xl border border-slate-100 bg-slate-50 p-3 text-left hover:bg-blue-50 hover:border-blue-100 transition">
+                                                                                                                                <p class="text-xs font-medium text-slate-700 line-clamp-2">
+                                                                                                                                    ${escapeHtml(m.isi)}
+                                                                                                                                </p>
+                                                                                                                                <span class="mt-1 block text-[10px] text-slate-400">
+                                                                                                                                    ${escapeHtml(date)}
+                                                                                                                                </span>
+                                                                                                                            </button>`;
                 }).join('');
             }
 

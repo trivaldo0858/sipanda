@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Anak;
 use App\Models\KonsultasiBidan;
 use App\Models\LampiranPesan;
-use App\Models\Notifikasi;
 use App\Models\PesanPercakapan;
 use App\Services\Chatbot\ChatbotService;
 use App\Services\Chatbot\ConsultationService;
@@ -151,18 +150,6 @@ class OrangTuaChatController extends Controller
             $now = now();
             $percakapan->update(['last_activity_at' => $now]);
             $active->update(['last_activity_at' => $now]);
-
-            // Notifikasi dashboard ke bidan
-            $bidan = $active->bidan;
-            if ($bidan && $bidan->pengguna) {
-                Notifikasi::create([
-                    'id_user' => $bidan->pengguna->id_user,
-                    'pesan' => 'Pesan baru dari orang tua pada konsultasi Live Chat.',
-                    'tgl_kirim' => now(),
-                    'status' => 'Belum Dibaca',
-                    'jenis_notif' => 'Umum',
-                ]);
-            }
 
             return $msg->load('lampiran');
         });

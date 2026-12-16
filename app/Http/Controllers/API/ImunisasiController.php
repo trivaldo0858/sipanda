@@ -80,7 +80,6 @@ class ImunisasiController extends Controller
         $vaksin = $imunisasi->jenisVaksin;
 
         Notifikasi::create([
-            'id_user' => Notifikasi::resolveRecipientId($anak->nik_anak),
             'nik_anak' => $anak->nik_anak,
             'pesan' => "Imunisasi {$vaksin->nama_vaksin} telah diberikan kepada {$anak->nama_anak}.",
             'tgl_kirim' => now(),

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\JadwalPosyandu;
 use App\Models\Notifikasi;
-use App\Models\Pengguna;
+use App\Models\Anak;
 use Illuminate\Http\Request;
 
 class JadwalPosyanduController extends Controller
@@ -51,14 +51,11 @@ class JadwalPosyanduController extends Controller
             'agenda',
         ]));
 
-        // Broadcast notifikasi ke semua pengguna posyandu
-        $orangTuaUsers = Pengguna::where('id_posyandu', $jadwal->id_posyandu)
-            ->whereIn('role', ['Bidan', 'Posyandu'])
-            ->get();
+        // Kirim notifikasi jadwal kepada seluruh anak di Posyandu
+        $anakList = Anak::where('id_posyandu', $jadwal->id_posyandu)->get();
 
-        $notifikasi = $orangTuaUsers->map(fn($u) => [
-            'id_user' => $u->id_user,
-            'nik_anak' => null,
+        $notifikasi = $anakList->map(fn($anak) => [
+            'nik_anak' => $anak->nik_anak,
             'pesan' => "Jadwal posyandu baru: {$jadwal->tgl_kegiatan->format('d/m/Y')} di {$jadwal->lokasi}.",
             'tgl_kirim' => now(),
             'status' => 'Belum Dibaca',

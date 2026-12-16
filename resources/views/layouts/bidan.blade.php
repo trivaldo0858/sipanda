@@ -192,6 +192,18 @@
         #appShell.sidebar-collapsed #sidebar nav .group::after {
             display: none;
         }
+
+        /* Badge saat sidebar diperkecil */
+        #appShell.sidebar-collapsed #sidebar .consultation-notification-badge {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            min-width: 0.5rem;
+            width: 0.5rem;
+            height: 0.5rem;
+            padding: 0;
+            font-size: 0;
+        }
     </style>
     @stack('styles')
 </head>
@@ -296,6 +308,13 @@
                         </svg>
 
                         <span class="nav-label font-bold text-sm">Konsultasi</span>
+
+                        @if(($jumlahNotifikasiKonsultasi ?? 0) > 0)
+                            <span
+                                class="consultation-notification-badge ml-auto min-w-5 h-5 px-1.5 flex items-center justify-center rounded-full bg-red-500 text-white text-xs font-bold">
+                                {{ $jumlahNotifikasiKonsultasi > 99 ? '99+' : $jumlahNotifikasiKonsultasi }}
+                            </span>
+                        @endif
                     </a>
                 </div>
 

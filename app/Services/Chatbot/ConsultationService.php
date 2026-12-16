@@ -3,7 +3,6 @@
 namespace App\Services\Chatbot;
 
 use App\Models\KonsultasiBidan;
-use App\Models\Notifikasi;
 use App\Models\Pengguna;
 use App\Models\Percakapan;
 use App\Models\PesanPercakapan;
@@ -82,18 +81,11 @@ class ConsultationService
 
     private function notifyBidanNewRequest($bidan, string $namaAnak): void
     {
-        $user = Pengguna::where('id_user', $bidan->id_user)->first();
-        if ($user) {
-            Notifikasi::create([
-                'id_user' => $user->id_user,
-                'pesan' => 'Ada pengajuan Live Chat baru dari orang tua ' . $namaAnak . '.',
-                'tgl_kirim' => now(),
-                'status' => 'Belum Dibaca',
-                'jenis_notif' => 'Umum',
-            ]);
-        }
         if (!empty($bidan->no_telp)) {
-            $this->whatsapp->notifyBidan($bidan->no_telp, 'Posyandu-In: Ada pengajuan Live Chat baru dari orang tua. Silakan buka dashboard Bidan.');
+            $this->whatsapp->notifyBidan(
+                $bidan->no_telp,
+                'Posyandu-In: Ada pengajuan Live Chat baru dari orang tua. Silakan buka dashboard Bidan.'
+            );
         }
     }
 

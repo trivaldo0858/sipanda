@@ -16,7 +16,6 @@ class JadwalImunisasi extends Model
         'urutan_dosis',
         'usia_hari',
         'usia_bulan',
-        'khusus_wilayah_endemis',
         'catatan',
     ];
 
@@ -26,7 +25,6 @@ class JadwalImunisasi extends Model
             'urutan_dosis' => 'integer',
             'usia_hari' => 'integer',
             'usia_bulan' => 'integer',
-            'khusus_wilayah_endemis' => 'boolean',
         ];
     }
 

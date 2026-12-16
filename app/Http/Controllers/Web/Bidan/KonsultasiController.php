@@ -43,14 +43,14 @@ class KonsultasiController extends Controller
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $konsultasi->percakapan_id)
             ->orderBy('id')->get();
-        $chatMessages = $messages->map(fn ($message) => [
+        $chatMessages = $messages->map(fn($message) => [
             'id' => $message->id,
             'pengirim' => $message->pengirim,
             'isi' => $message->isi,
             'sumber' => $message->sumber ?? [],
             'tipe_pesan' => $message->tipe_pesan,
             'created_at' => optional($message->created_at)->toIso8601String(),
-            'lampiran' => $message->lampiran->map(fn ($attachment) => [
+            'lampiran' => $message->lampiran->map(fn($attachment) => [
                 'id' => $attachment->id,
                 'nama_asli' => $attachment->nama_asli,
                 'mime_type' => $attachment->mime_type,
@@ -110,22 +110,28 @@ class KonsultasiController extends Controller
             $konsultasi->update(['last_activity_at' => $now]);
             $konsultasi->percakapan->update(['last_activity_at' => $now]);
 
-            // Notifikasi dashboard untuk orang tua - orang tua login berbasis sesi tanpa id_user.
-            // Simpan sebagai notifikasi umum jika ada relasi; fallback: tidak ada akun pengguna orang tua.
-            // Sesuai mekanisme yang ada, dashboard orang tua akan polling pesan baru (titik notifikasi).
+            Notifikasi::create([
+                'nik_anak' => $konsultasi->nik_anak,
+                'pesan' => 'Bidan mengirim pesan baru pada konsultasi.',
+                'tgl_kirim' => now(),
+                'status' => 'Belum Dibaca',
+                'jenis_notif' => 'Pesan Bidan',
+            ]);
             return $msg->load('lampiran');
         });
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => [
-                'id' => $msg->id,
-                'pengirim' => $msg->pengirim,
-                'isi' => $msg->isi,
-                'sumber' => [],
-                'tipe_pesan' => $msg->tipe_pesan,
-                'created_at' => optional($msg->created_at)->toIso8601String(),
-                'lampiran' => [],
-            ]]);
+            return response()->json([
+                'message' => [
+                    'id' => $msg->id,
+                    'pengirim' => $msg->pengirim,
+                    'isi' => $msg->isi,
+                    'sumber' => [],
+                    'tipe_pesan' => $msg->tipe_pesan,
+                    'created_at' => optional($msg->created_at)->toIso8601String(),
+                    'lampiran' => [],
+                ]
+            ]);
         }
 
         return back();
@@ -149,23 +155,27 @@ class KonsultasiController extends Controller
         $after = (int) $request->query('after', 0);
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $konsultasi->percakapan_id)
-            ->when($after > 0, fn ($q) => $q->where('id', '>', $after))
+            ->when($after > 0, fn($q) => $q->where('id', '>', $after))
             ->orderBy('id')->limit(200)->get();
         PesanPercakapan::where('percakapan_id', $konsultasi->percakapan_id)
             ->whereNull('dibaca_bidan_at')->update(['dibaca_bidan_at' => now()]);
 
-        return response()->json(['messages' => $messages->map(fn ($m) => [
-            'id' => $m->id,
-            'pengirim' => $m->pengirim,
-            'isi' => $m->isi,
-            'sumber' => $m->sumber ?? [],
-            'tipe_pesan' => $m->tipe_pesan,
-            'created_at' => optional($m->created_at)->toIso8601String(),
-            'lampiran' => $m->lampiran->map(fn ($l) => [
-                'id' => $l->id, 'nama_asli' => $l->nama_asli, 'mime_type' => $l->mime_type,
-                'url' => route('chat.attachment', ['id' => $l->id], false),
-            ])->all(),
-        ])->values()]);
+        return response()->json([
+            'messages' => $messages->map(fn($m) => [
+                'id' => $m->id,
+                'pengirim' => $m->pengirim,
+                'isi' => $m->isi,
+                'sumber' => $m->sumber ?? [],
+                'tipe_pesan' => $m->tipe_pesan,
+                'created_at' => optional($m->created_at)->toIso8601String(),
+                'lampiran' => $m->lampiran->map(fn($l) => [
+                    'id' => $l->id,
+                    'nama_asli' => $l->nama_asli,
+                    'mime_type' => $l->mime_type,
+                    'url' => route('chat.attachment', ['id' => $l->id], false),
+                ])->all(),
+            ])->values()
+        ]);
     }
 
     private function prediksiTerbaru(Anak $anak): array

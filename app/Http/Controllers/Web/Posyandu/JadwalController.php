@@ -43,7 +43,7 @@ class JadwalController extends Controller
             ->get();
         $schedulesByDate = $schedules->groupBy(fn($schedule) => $schedule->tgl_kegiatan->toDateString());
         $imunisasiByDate = Imunisasi::query()
-            ->whereHas('anak', fn ($query) => $query->where('id_posyandu', $idPosyandu))
+            ->whereHas('anak', fn($query) => $query->where('id_posyandu', $idPosyandu))
             ->whereBetween('tgl_pemberian', [$monthStart->toDateString(), $monthEnd->toDateString()])
             ->select('tgl_pemberian')
             ->selectRaw('COUNT(*) AS total')
@@ -93,8 +93,10 @@ class JadwalController extends Controller
             ->orderBy('tgl_kegiatan')
             ->limit(5)
             ->get();
-        $unreadNotifications = Notifikasi::where('id_user', $user->id_user)
-            ->where('status', 'Belum Dibaca')
+        $unreadNotifications = Notifikasi::where('status', 'Belum Dibaca')
+            ->whereHas('anak', function ($query) use ($idPosyandu) {
+                $query->where('id_posyandu', $idPosyandu);
+            })
             ->count();
 
         $bidan = Bidan::where('id_posyandu', $idPosyandu)->orderBy('nama_bidan')->get(['nip', 'nama_bidan']);

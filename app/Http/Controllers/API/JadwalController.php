@@ -20,7 +20,7 @@ class JadwalController extends Controller
      */
     public function index(Request $request)
     {
-        $user       = $request->user();
+        $user = $request->user();
         $idPosyandu = $user?->getPosyanduAktifId()
             ?? $user?->id_posyandu
             ?? $request->input('id_posyandu');
@@ -34,14 +34,14 @@ class JadwalController extends Controller
         if ($request->filled('filter')) {
             match ($request->filter) {
                 'upcoming' => $query->where('tgl_kegiatan', '>=', today()),
-                'past'     => $query->where('tgl_kegiatan', '<', today()),
-                default    => null,
+                'past' => $query->where('tgl_kegiatan', '<', today()),
+                default => null,
             };
         }
 
         return response()->json([
             'success' => true,
-            'data'    => $query->orderBy('tgl_kegiatan', 'asc')->paginate(15),
+            'data' => $query->orderBy('tgl_kegiatan', 'asc')->paginate(15),
         ]);
     }
 
@@ -52,17 +52,17 @@ class JadwalController extends Controller
     {
         $request->validate([
             'tgl_kegiatan' => 'required|date|after_or_equal:today',
-            'lokasi'       => 'required|string|max:255',
-            'agenda'       => 'nullable|string',
-            'id_posyandu'  => 'sometimes|required|integer|exists:posyandu,id_posyandu',
+            'lokasi' => 'required|string|max:255',
+            'agenda' => 'nullable|string',
+            'id_posyandu' => 'sometimes|required|integer|exists:posyandu,id_posyandu',
         ]);
 
-        $user       = $request->user();
+        $user = $request->user();
         $idPosyandu = $user?->getPosyanduAktifId()
             ?? $user?->id_posyandu
             ?? $request->input('id_posyandu');
 
-        if (! $idPosyandu) {
+        if (!$idPosyandu) {
             return response()->json([
                 'success' => false,
                 'message' => 'ID Posyandu tidak ditemukan pada akun atau permintaan.',
@@ -70,16 +70,16 @@ class JadwalController extends Controller
         }
 
         $jadwalAttributes = [
-            'id_posyandu'  => $idPosyandu,
+            'id_posyandu' => $idPosyandu,
             'tgl_kegiatan' => $request->tgl_kegiatan,
-            'lokasi'       => $request->lokasi,
-            'agenda'       => $request->agenda,
+            'lokasi' => $request->lokasi,
+            'agenda' => $request->agenda,
         ];
 
         if (Schema::hasColumn('jadwal_posyandu', 'id_kader')) {
             $idKader = $this->resolveKaderId($user, $idPosyandu);
 
-            if (! $idKader) {
+            if (!$idKader) {
                 return response()->json([
                     'success' => false,
                     'message' => 'ID Kader tidak ditemukan untuk jadwal ini.',
@@ -97,7 +97,7 @@ class JadwalController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Jadwal berhasil dibuat dan notifikasi dikirim.',
-            'data'    => $jadwal->load('posyandu'),
+            'data' => $jadwal->load('posyandu'),
         ], 201);
     }
 
@@ -110,7 +110,7 @@ class JadwalController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $jadwal,
+            'data' => $jadwal,
         ]);
     }
 
@@ -123,8 +123,8 @@ class JadwalController extends Controller
 
         $request->validate([
             'tgl_kegiatan' => 'sometimes|date',
-            'lokasi'       => 'sometimes|string|max:255',
-            'agenda'       => 'nullable|string',
+            'lokasi' => 'sometimes|string|max:255',
+            'agenda' => 'nullable|string',
         ]);
 
         $jadwal->update($request->only(['tgl_kegiatan', 'lokasi', 'agenda']));
@@ -132,7 +132,7 @@ class JadwalController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Jadwal berhasil diperbarui.',
-            'data'    => $jadwal->fresh('posyandu'),
+            'data' => $jadwal->fresh('posyandu'),
         ]);
     }
 
@@ -149,41 +149,31 @@ class JadwalController extends Controller
         ]);
     }
 
-private function kirimNotifikasiJadwal(JadwalPosyandu $jadwal, ?int $idPosyandu): void
+    private function kirimNotifikasiJadwal(JadwalPosyandu $jadwal, ?int $idPosyandu): void
     {
-        if (! $idPosyandu) return;
+        if (!$idPosyandu) {
+            return;
+        }
 
-        // Ambil semua anak di posyandu beserta nama orang tua
-        $anakList = Anak::where('id_posyandu', $idPosyandu)
-            ->whereNotNull('nama_ayah')
-            ->get();
+        $anakList = Anak::where('id_posyandu', $idPosyandu)->get();
 
-        // Ambil pengguna posyandu yang terdaftar untuk notifikasi
-        $posyanduUsers = Pengguna::where('id_posyandu', $idPosyandu)
-            ->whereIn('role', ['SuperAdmin', 'Bidan', 'Posyandu'])
-            ->get();
-
-        $tgl    = $jadwal->tgl_kegiatan->format('d/m/Y');
+        $tgl = $jadwal->tgl_kegiatan->format('d/m/Y');
         $notifs = collect();
 
-        // Buat notifikasi untuk setiap anak (menggunakan nama ayah/ibu dari data anak)
         foreach ($anakList as $anak) {
             $notifs->push([
-                'id_user'     => Notifikasi::resolveRecipientId($anak->nik_anak)
-                    ?? $posyanduUsers->first()?->id_user
-                    ?? Auth::id(),
-                'nik_anak'    => $anak->nik_anak,
-                'pesan'       => "Jadwal Posyandu: {$tgl} di {$jadwal->lokasi}."
-                               . ($jadwal->agenda ? " Agenda: {$jadwal->agenda}" : ''),
-                'tgl_kirim'   => now(),
-                'status'      => 'Belum Dibaca',
+                'nik_anak' => $anak->nik_anak,
+                'pesan' => "Jadwal Posyandu: {$tgl} di {$jadwal->lokasi}."
+                    . ($jadwal->agenda ? " Agenda: {$jadwal->agenda}" : ''),
+                'tgl_kirim' => now(),
+                'status' => 'Belum Dibaca',
                 'jenis_notif' => 'Posyandu',
-                'created_at'  => now(),
-                'updated_at'  => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
         }
 
-        if (! empty($notifs)) {
+        if ($notifs->isNotEmpty()) {
             Notifikasi::insert($notifs->toArray());
         }
     }

@@ -95,7 +95,6 @@ class AnakController extends Controller
             ]);
 
             Notifikasi::create([
-                'id_user' => Notifikasi::resolveRecipientId($anak->nik_anak),
                 'nik_anak' => $anak->nik_anak,
                 'pesan' => "Selamat! Data {$anak->nama_anak} telah terdaftar di Posyandu. Anda dapat login menggunakan NIK anak dan tanggal lahir.",
                 'tgl_kirim' => now(),
