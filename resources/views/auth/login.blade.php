@@ -132,13 +132,25 @@
                     </div>
                 @endif
 
-                <button type="submit"
+                
+<button id="loginButton" type="submit"
     class="w-full bg-blue-600 text-white py-5 rounded-2xl
            font-bold shadow-lg shadow-blue-200 hover:bg-blue-700
            hover:scale-[1.02] active:scale-[0.98]
-           transition-all duration-300 text-base">
-    Masuk
+           transition-all duration-300 text-base
+           flex items-center justify-center gap-3">
+
+    <svg id="loginSpinner" class="hidden animate-spin h-5 w-5 text-white"
+        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10"
+            stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+    </svg>
+
+    <span id="loginButtonText">Masuk</span>
 </button>
+
             </form>
         </div>
     </div>
@@ -204,5 +216,22 @@
         });
 
         pilihRole('Bidan');
+    
+
+const loginButton = document.getElementById('loginButton');
+const loginSpinner = document.getElementById('loginSpinner');
+const loginButtonText = document.getElementById('loginButtonText');
+
+form.addEventListener('submit', function () {
+    if (!form.checkValidity()) return;
+
+    loginButton.disabled = true;
+    loginButton.classList.add('opacity-70', 'cursor-not-allowed');
+    loginButton.classList.remove('hover:scale-[1.02]');
+
+    loginSpinner.classList.remove('hidden');
+    loginButtonText.textContent = 'Memproses...';
+});
     </script>
+
 @endsection

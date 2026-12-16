@@ -9,7 +9,8 @@
 @section('content')
     <div class="space-y-8">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div class="bg-white p-7 rounded-[2.5rem] shadow-[0_8px_24px_rgba(15,23,42,0.08)] border border-slate-50 flex items-center justify-between">
+            <div
+                class="bg-white p-7 rounded-[2.5rem] shadow-[0_8px_24px_rgba(15,23,42,0.08)] border border-slate-50 flex items-center justify-between">
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[2px] mb-1">
                         Total Balita
@@ -20,7 +21,8 @@
                 </div>
 
                 <div class="w-16 h-16 bg-blue-50 rounded-3xl flex items-center justify-center text-primary shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
                         <circle cx="9" cy="7" r="4" />
                         <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
@@ -29,7 +31,8 @@
                 </div>
             </div>
 
-            <div class="bg-white p-7 rounded-[2.5rem] shadow-[0_8px_24px_rgba(15,23,42,0.08)] border border-slate-50 flex items-center justify-between">
+            <div
+                class="bg-white p-7 rounded-[2.5rem] shadow-[0_8px_24px_rgba(15,23,42,0.08)] border border-slate-50 flex items-center justify-between">
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[2px] mb-1">
                         Unit Posyandu
@@ -40,14 +43,16 @@
                 </div>
 
                 <div class="w-16 h-16 bg-blue-50 rounded-3xl flex items-center justify-center text-primary shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
                         <circle cx="12" cy="10" r="3" />
                     </svg>
                 </div>
             </div>
 
-            <div class="bg-white p-6 rounded-[2.5rem] shadow-[0_8px_24px_rgba(15,23,42,0.08)] border border-slate-50 flex items-center justify-between">
+            <div
+                class="bg-white p-6 rounded-[2.5rem] shadow-[0_8px_24px_rgba(15,23,42,0.08)] border border-slate-50 flex items-center justify-between">
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[2px] mb-1">
                         Total Bidan
@@ -58,8 +63,10 @@
                 </div>
 
                 <div class="w-16 h-16 bg-blue-50 rounded-3xl flex items-center justify-center text-primary shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path
+                            d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
                     </svg>
                 </div>
             </div>
@@ -119,12 +126,10 @@
                         </span>
                     </div>
 
-                    <button
-                        type="button"
-                        onclick="refreshMap()"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary hover:bg-blue-700 text-white rounded-full text-sm font-semibold transition duration-200 shadow-sm"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <button type="button" onclick="refreshMap()"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary hover:bg-blue-700 text-white rounded-full text-sm font-semibold transition duration-200 shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4" />
                             <path d="M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4" />
                         </svg>
@@ -138,8 +143,8 @@
 
     <style>
         /* ========================================
-           MARKER POSYANDU
-        ======================================== */
+                   MARKER POSYANDU
+                ======================================== */
 
         .custom-marker {
             background: transparent !important;
@@ -220,8 +225,8 @@
         }
 
         /* ========================================
-           POPUP POSYANDU
-        ======================================== */
+                   POPUP POSYANDU
+                ======================================== */
 
         .leaflet-popup-content-wrapper {
             padding: 0 !important;
@@ -383,8 +388,8 @@
         }
 
         /* ========================================
-           POPUP DESA
-        ======================================== */
+                   POPUP DESA
+                ======================================== */
 
         .desa-popup {
             width: 300px;
@@ -523,8 +528,8 @@
         }
 
         /* ========================================
-           WARNA RISIKO
-        ======================================== */
+                   WARNA RISIKO
+                ======================================== */
 
         .marker-circle.risk-high {
             background: #DC2626;
@@ -543,8 +548,8 @@
         }
 
         /* ========================================
-           LEGENDA PETA
-        ======================================== */
+                   LEGENDA PETA
+                ======================================== */
 
         .map-legend {
             position: absolute;
@@ -600,8 +605,8 @@
         }
 
         /* ========================================
-           MARKER DONAT DESA
-        ======================================== */
+                   MARKER DONAT DESA
+                ======================================== */
 
         .village-donut-marker {
             background: transparent;
@@ -668,11 +673,7 @@
 
         const map = L.map('map').setView([-6.3276, 108.3247], 11);
 
-        const villageCluster = L.markerClusterGroup({
-            showCoverageOnHover: false,
-            spiderfyOnMaxZoom: true,
-            maxClusterRadius: 50
-        });
+        const villageCluster = L.layerGroup();
 
         const villageLayer = L.layerGroup();
         const posyanduLayer = L.layerGroup();
@@ -742,21 +743,21 @@
 
             const background = total > 0
                 ? `conic-gradient(
-                    #16A34A 0% ${persenRendah}%,
-                    #EAB308 ${persenRendah}% ${persenRendah + persenSedang}%,
-                    #DC2626 ${persenRendah + persenSedang}% 100%
-                )`
+                            #16A34A 0% ${persenRendah}%,
+                            #EAB308 ${persenRendah}% ${persenRendah + persenSedang}%,
+                            #DC2626 ${persenRendah + persenSedang}% 100%
+                        )`
                 : '#9CA3AF';
 
             return L.divIcon({
                 className: 'village-donut-marker',
                 html: `
-                    <div class="village-donut" style="background: ${background};">
-                        <div class="village-donut-center">
-                            ${dataRisk.posyandu_count || 0}
-                        </div>
-                    </div>
-                `,
+                            <div class="village-donut" style="background: ${background};">
+                                <div class="village-donut-center">
+                                    ${dataRisk.posyandu_count || 0}
+                                </div>
+                            </div>
+                        `,
                 iconSize: [48, 48],
                 iconAnchor: [24, 24]
             });
@@ -782,81 +783,81 @@
             });
 
             marker.bindPopup(`
-                <div class="desa-popup">
-                    <div class="desa-popup-header">
-                        <div class="desa-popup-title">
-                            <span class="popup-dot"></span>
-                            ${dataRisk.nama_desa || 'Nama Desa'}
+                        <div class="desa-popup">
+                            <div class="desa-popup-header">
+                                <div class="desa-popup-title">
+                                    <span class="popup-dot"></span>
+                                    ${dataRisk.nama_desa || 'Nama Desa'}
+                                </div>
+
+                                <div class="desa-popup-location">
+                                    Kecamatan ${dataRisk.kecamatan || '-'}
+                                </div>
+                            </div>
+
+                            <div class="desa-popup-stats">
+                                <div class="desa-stat-card">
+                                    <div class="desa-stat-label">
+                                        Jumlah Posyandu
+                                    </div>
+
+                                    <div class="desa-stat-value">
+                                        ${dataRisk.posyandu_count || 0}
+                                    </div>
+
+                                    <div class="desa-stat-unit">
+                                        Unit Posyandu
+                                    </div>
+                                </div>
+
+                                <div class="desa-stat-card">
+                                    <div class="desa-stat-label">
+                                        Jumlah Anak
+                                    </div>
+
+                                    <div class="desa-stat-value">
+                                        ${dataRisk.total_anak_valid || 0}
+                                    </div>
+
+                                    <div class="desa-stat-unit">
+                                        Anak Terdata
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="desa-risk-section">
+                                <div class="desa-risk-heading">
+                                    Distribusi Risiko Anak
+                                </div>
+
+                                <div class="desa-risk-list">
+                                    <div class="desa-risk-item">
+                                        <span class="desa-risk-indicator risk-low"></span>
+                                        <span class="desa-risk-name">Rendah</span>
+                                        <strong class="desa-risk-value">
+                                            ${dataRisk.count_rendah || 0}
+                                        </strong>
+                                    </div>
+
+                                    <div class="desa-risk-item">
+                                        <span class="desa-risk-indicator risk-medium"></span>
+                                        <span class="desa-risk-name">Sedang</span>
+                                        <strong class="desa-risk-value">
+                                            ${dataRisk.count_sedang || 0}
+                                        </strong>
+                                    </div>
+
+                                    <div class="desa-risk-item">
+                                        <span class="desa-risk-indicator risk-high"></span>
+                                        <span class="desa-risk-name">Tinggi</span>
+                                        <strong class="desa-risk-value">
+                                            ${dataRisk.count_tinggi || 0}
+                                        </strong>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-
-                        <div class="desa-popup-location">
-                            Kecamatan ${dataRisk.kecamatan || '-'}
-                        </div>
-                    </div>
-
-                    <div class="desa-popup-stats">
-                        <div class="desa-stat-card">
-                            <div class="desa-stat-label">
-                                Jumlah Posyandu
-                            </div>
-
-                            <div class="desa-stat-value">
-                                ${dataRisk.posyandu_count || 0}
-                            </div>
-
-                            <div class="desa-stat-unit">
-                                Unit Posyandu
-                            </div>
-                        </div>
-
-                        <div class="desa-stat-card">
-                            <div class="desa-stat-label">
-                                Jumlah Anak
-                            </div>
-
-                            <div class="desa-stat-value">
-                                ${dataRisk.total_anak_valid || 0}
-                            </div>
-
-                            <div class="desa-stat-unit">
-                                Anak Terdata
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="desa-risk-section">
-                        <div class="desa-risk-heading">
-                            Distribusi Risiko Anak
-                        </div>
-
-                        <div class="desa-risk-list">
-                            <div class="desa-risk-item">
-                                <span class="desa-risk-indicator risk-low"></span>
-                                <span class="desa-risk-name">Rendah</span>
-                                <strong class="desa-risk-value">
-                                    ${dataRisk.count_rendah || 0}
-                                </strong>
-                            </div>
-
-                            <div class="desa-risk-item">
-                                <span class="desa-risk-indicator risk-medium"></span>
-                                <span class="desa-risk-name">Sedang</span>
-                                <strong class="desa-risk-value">
-                                    ${dataRisk.count_sedang || 0}
-                                </strong>
-                            </div>
-
-                            <div class="desa-risk-item">
-                                <span class="desa-risk-indicator risk-high"></span>
-                                <span class="desa-risk-name">Tinggi</span>
-                                <strong class="desa-risk-value">
-                                    ${dataRisk.count_tinggi || 0}
-                                </strong>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `, {
+                    `, {
                 closeButton: true,
                 closeOnClick: false,
                 autoClose: true,
@@ -878,48 +879,48 @@
             const warna = getWarnaRisk(dataRisk.risk_level);
 
             const popupContent = `
-                <div class="desa-popup">
-                    <div class="desa-popup-header">
-                        <div class="desa-popup-title">
-                            ${dataRisk.nama_desa || 'Unknown'}
-                        </div>
+                        <div class="desa-popup">
+                            <div class="desa-popup-header">
+                                <div class="desa-popup-title">
+                                    ${dataRisk.nama_desa || 'Unknown'}
+                                </div>
 
-                        <div class="desa-popup-location">
-                            Kecamatan ${dataRisk.kecamatan || '-'}
-                        </div>
-                    </div>
+                                <div class="desa-popup-location">
+                                    Kecamatan ${dataRisk.kecamatan || '-'}
+                                </div>
+                            </div>
 
-                    <div class="desa-popup-stats">
-                        <div class="desa-stat-card">
-                            <div class="desa-stat-label">Anak Valid</div>
-                            <div class="desa-stat-value">
-                                ${dataRisk.total_anak_valid || 0}
+                            <div class="desa-popup-stats">
+                                <div class="desa-stat-card">
+                                    <div class="desa-stat-label">Anak Valid</div>
+                                    <div class="desa-stat-value">
+                                        ${dataRisk.total_anak_valid || 0}
+                                    </div>
+                                </div>
+
+                                <div class="desa-stat-card">
+                                    <div class="desa-stat-label">Risiko Rendah</div>
+                                    <div class="desa-stat-value">
+                                        ${dataRisk.count_rendah || 0}
+                                    </div>
+                                </div>
+
+                                <div class="desa-stat-card">
+                                    <div class="desa-stat-label">Risiko Sedang</div>
+                                    <div class="desa-stat-value">
+                                        ${dataRisk.count_sedang || 0}
+                                    </div>
+                                </div>
+
+                                <div class="desa-stat-card">
+                                    <div class="desa-stat-label">Risiko Tinggi</div>
+                                    <div class="desa-stat-value">
+                                        ${dataRisk.count_tinggi || 0}
+                                    </div>
+                                </div>
                             </div>
                         </div>
-
-                        <div class="desa-stat-card">
-                            <div class="desa-stat-label">Risiko Rendah</div>
-                            <div class="desa-stat-value">
-                                ${dataRisk.count_rendah || 0}
-                            </div>
-                        </div>
-
-                        <div class="desa-stat-card">
-                            <div class="desa-stat-label">Risiko Sedang</div>
-                            <div class="desa-stat-value">
-                                ${dataRisk.count_sedang || 0}
-                            </div>
-                        </div>
-
-                        <div class="desa-stat-card">
-                            <div class="desa-stat-label">Risiko Tinggi</div>
-                            <div class="desa-stat-value">
-                                ${dataRisk.count_tinggi || 0}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
+                    `;
 
             if (window.desaPolygons && window.desaPolygons[fitur.id]) {
                 map.removeLayer(window.desaPolygons[fitur.id]);
@@ -981,22 +982,22 @@
         const posyanduIcon = L.divIcon({
             className: 'custom-marker',
             html: `
-                <div class="marker-circle">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="white"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                    >
-                        <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/>
-                        <circle cx="12" cy="10" r="3"/>
-                    </svg>
-                </div>
-            `,
+                        <div class="marker-circle">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="white"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/>
+                                <circle cx="12" cy="10" r="3"/>
+                            </svg>
+                        </div>
+                    `,
             iconSize: [40, 40],
             iconAnchor: [20, 20],
             popupAnchor: [0, -20]
@@ -1037,105 +1038,105 @@
             });
 
             marker.bindPopup(`
-                <div class="posyandu-popup">
-                    <div class="popup-title">
-                        <span class="popup-dot"></span>
-                        ${posyandu.nama_posyandu ?? '-'}
-                    </div>
+                        <div class="posyandu-popup">
+                            <div class="popup-title">
+                                <span class="popup-dot"></span>
+                                ${posyandu.nama_posyandu ?? '-'}
+                            </div>
 
-                    <div class="popup-location">
-                        ${posyandu.desa_kelurahan ?? '-'},
-                        Kec. ${posyandu.kecamatan ?? '-'}
-                    </div>
+                            <div class="popup-location">
+                                ${posyandu.desa_kelurahan ?? '-'},
+                                Kec. ${posyandu.kecamatan ?? '-'}
+                            </div>
 
-                    <div class="popup-address">
-                        <div class="popup-label">
-                            <svg
-                                width="12"
-                                height="12"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
+                            <div class="popup-address">
+                                <div class="popup-label">
+                                    <svg
+                                        width="12"
+                                        height="12"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+                                        <circle cx="12" cy="10" r="2.5"></circle>
+                                    </svg>
+
+                                    <span>ALAMAT POSYANDU</span>
+                                </div>
+
+                                <div class="popup-address-text">
+                                    ${posyandu.alamat ?? '-'}
+                                </div>
+                            </div>
+
+                            <div class="popup-balita">
+                                <div class="popup-icon">
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <circle cx="12" cy="8" r="3"></circle>
+                                        <path d="M5 20c0-3.3 3.1-6 7-6s7 2.7 7 6"></path>
+                                    </svg>
+                                </div>
+
+                                <div>
+                                    <div class="popup-small-label">
+                                        Balita Terdaftar
+                                    </div>
+
+                                    <div class="popup-balita-number">
+                                        ${posyandu.total_balita ?? 0} Balita
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="popup-bidan">
+                                <div class="popup-icon">
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <circle cx="12" cy="8" r="3"></circle>
+                                        <path d="M5 20c0-3.3 3.1-6 7-6s7 2.7 7 6"></path>
+                                    </svg>
+                                </div>
+
+                                <div>
+                                    <div class="popup-small-label">
+                                        Bidan Pendamping
+                                    </div>
+
+                                    <div class="popup-bidan-name">
+                                        ${posyandu.bidan?.[0]?.nama_bidan ?? 'Belum ditentukan'}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <a
+                                href="/superadmin/posyandu/${posyandu.id_posyandu}"
+                                class="popup-detail-button"
                             >
-                                <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path>
-                                <circle cx="12" cy="10" r="2.5"></circle>
-                            </svg>
-
-                            <span>ALAMAT POSYANDU</span>
+                                Lihat detail Posyandu
+                            </a>
                         </div>
-
-                        <div class="popup-address-text">
-                            ${posyandu.alamat ?? '-'}
-                        </div>
-                    </div>
-
-                    <div class="popup-balita">
-                        <div class="popup-icon">
-                            <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <circle cx="12" cy="8" r="3"></circle>
-                                <path d="M5 20c0-3.3 3.1-6 7-6s7 2.7 7 6"></path>
-                            </svg>
-                        </div>
-
-                        <div>
-                            <div class="popup-small-label">
-                                Balita Terdaftar
-                            </div>
-
-                            <div class="popup-balita-number">
-                                ${posyandu.total_balita ?? 0} Balita
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="popup-bidan">
-                        <div class="popup-icon">
-                            <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <circle cx="12" cy="8" r="3"></circle>
-                                <path d="M5 20c0-3.3 3.1-6 7-6s7 2.7 7 6"></path>
-                            </svg>
-                        </div>
-
-                        <div>
-                            <div class="popup-small-label">
-                                Bidan Pendamping
-                            </div>
-
-                            <div class="popup-bidan-name">
-                                ${posyandu.bidan?.[0]?.nama_bidan ?? 'Belum ditentukan'}
-                            </div>
-                        </div>
-                    </div>
-
-                    <a
-                        href="/superadmin/posyandu/${posyandu.id_posyandu}"
-                        class="popup-detail-button"
-                    >
-                        Lihat detail Posyandu
-                    </a>
-                </div>
-            `, {
+                    `, {
                 closeButton: true,
                 closeOnClick: false,
                 autoClose: true,
