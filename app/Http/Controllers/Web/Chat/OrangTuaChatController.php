@@ -155,13 +155,17 @@ class OrangTuaChatController extends Controller
             // Notifikasi dashboard ke bidan
             $bidan = $active->bidan;
             if ($bidan && $bidan->pengguna) {
-                Notifikasi::create([
-                    'id_user' => $bidan->pengguna->id_user,
-                    'pesan' => 'Pesan baru dari orang tua pada konsultasi Live Chat.',
-                    'tgl_kirim' => now(),
-                    'status' => 'Belum Dibaca',
-                    'jenis_notif' => 'Umum',
-                ]);
+                try {
+                    Notifikasi::create([
+                        'id_user' => $bidan->pengguna->id_user,
+                        'pesan' => 'Pesan baru dari orang tua pada konsultasi Live Chat.',
+                        'tgl_kirim' => now(),
+                        'status' => 'Belum Dibaca',
+                        'jenis_notif' => 'Umum',
+                    ]);
+                } catch (\Throwable $e) {
+                    // Skema notifikasi bisa tidak mendukung notifikasi user-bidan.
+                }
             }
 
             return $msg->load('lampiran');

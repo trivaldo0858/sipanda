@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\API\AnakController;
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\BidanKonsultasiController;
 use App\Http\Controllers\API\ChatbotController;
 use App\Http\Controllers\API\DashboardController;
 use App\Http\Controllers\API\ImunisasiController;
@@ -44,6 +45,22 @@ Route::prefix('v1')->group(function () {
 
         // ── Dashboard ─────────────────────────────────────────────────
         Route::get('dashboard', [DashboardController::class, 'index']);
+
+        // ── Bidan — Posyandu binaan & Live Chat ──────────────────────
+        Route::middleware('role:Bidan')->prefix('bidan')->group(function () {
+            Route::get('posyandu', [PosyanduController::class, 'bidanPosyandu']);
+
+            Route::get('konsultasi', [BidanKonsultasiController::class, 'index']);
+            Route::get('konsultasi/{id}', [BidanKonsultasiController::class, 'show']);
+            Route::post('konsultasi/{id}/accept', [BidanKonsultasiController::class, 'accept']);
+            Route::post('konsultasi/{id}/send', [BidanKonsultasiController::class, 'send']);
+            Route::post('konsultasi/{id}/end', [BidanKonsultasiController::class, 'end']);
+            Route::get('konsultasi/{id}/messages', [BidanKonsultasiController::class, 'messages']);
+            Route::get(
+                'konsultasi/{id}/attachment/{attachmentId}',
+                [BidanKonsultasiController::class, 'attachment']
+            );
+        });
 
         // ── Chatbot Orang Tua — reuse service dan tabel website ─────────
         Route::middleware('role:OrangTua')
