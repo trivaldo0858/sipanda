@@ -73,20 +73,8 @@ class ConsultationService
                 'dibaca_orang_tua_at' => now(),
             ]);
 
-            $this->notifyBidanNewRequest($bidan, $anak->nama_anak);
-
             return $konsultasi->fresh();
         });
-    }
-
-    private function notifyBidanNewRequest($bidan, string $namaAnak): void
-    {
-        if (!empty($bidan->no_telp)) {
-            $this->whatsapp->notifyBidan(
-                $bidan->no_telp,
-                'Posyandu-In: Ada pengajuan Live Chat baru dari orang tua. Silakan buka dashboard Bidan.'
-            );
-        }
     }
 
     public function accept(KonsultasiBidan $konsultasi, Pengguna $bidanUser): KonsultasiBidan

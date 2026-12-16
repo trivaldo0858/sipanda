@@ -150,7 +150,6 @@ class OrangTuaChatController extends Controller
             $now = now();
             $percakapan->update(['last_activity_at' => $now]);
             $active->update(['last_activity_at' => $now]);
-
             return $msg->load('lampiran');
         });
 

@@ -115,15 +115,29 @@ class DashboardController extends Controller
     // ── Dashboard Bidan ───────────────────────────────────────────────
     private function dashboardBidan($user)
     {
-        $idPosyandu = $user->getPosyanduAktifId();
+        $bidan = $user->bidan;
 
-        if (!$idPosyandu) {
-            abort(403, 'Akun Bidan belum memiliki Posyandu aktif.');
+        abort_unless($bidan, 403, 'Profil Bidan belum terhubung dengan akun.');
+
+        // Bidan bisa memiliki beberapa Posyandu binaan (web: semua binaan).
+        // Jangan bergantung pada "posyandu aktif" akun, karena penugasan Bidan
+        // ada pada relasi posyandu->id_bidan.
+        $idPosyanduBinaan = $bidan->posyandu()->pluck('id_posyandu');
+
+        $idPosyandu = $user->getPosyanduAktifId()
+            ?? $idPosyanduBinaan->first();
+
+        if ($idPosyanduBinaan->isEmpty() && !$idPosyandu) {
+            abort(403, 'Akun Bidan belum memiliki Posyandu binaan.');
         }
 
-        $nip = $user->bidan?->nip;
+        if ($idPosyanduBinaan->isEmpty() && $idPosyandu) {
+            $idPosyanduBinaan = collect([$idPosyandu]);
+        }
 
-        // Hitung balita unik berdasarkan pemeriksaan di posyandu ini
+        $nip = $bidan->nip;
+
+        // Ringkasan bulan ini (berdasarkan Posyandu aktif/pertama binaan).
         $totalAnak = Pemeriksaan::where('id_posyandu', $idPosyandu)
             ->distinct('nik_anak')
             ->count('nik_anak');
@@ -139,11 +153,15 @@ class DashboardController extends Controller
                 ->whereYear('tgl_pemberian', now()->year)
                 ->count()
             : 0;
-        $balitaPerluImunisasi = $this->hitungAnakPerluImunisasi($idPosyandu);
-        $jadwalTerdekat = JadwalPosyandu::where('id_posyandu', $idPosyandu)
-            ->where('tgl_kegiatan', '>=', today())
-            ->orderBy('tgl_kegiatan')
-            ->first();
+        $balitaPerluImunisasi = $idPosyandu
+            ? $this->hitungAnakPerluImunisasi((int) $idPosyandu)
+            : 0;
+        $jadwalTerdekat = $idPosyandu
+            ? JadwalPosyandu::where('id_posyandu', $idPosyandu)
+                ->where('tgl_kegiatan', '>=', today())
+                ->orderBy('tgl_kegiatan')
+                ->first()
+            : null;
 
         $aktivitasImunisasi = $nip
             ? Imunisasi::where('nip_bidan', $nip)
@@ -159,6 +177,66 @@ class DashboardController extends Controller
                 ])
             : [];
 
+        // ── Ringkasan seluruh Posyandu binaan (selaras web Bidan) ─────
+
+        $totalPosyanduBinaan = $idPosyanduBinaan->count();
+        $totalAnakBinaan = Anak::whereIn('id_posyandu', $idPosyanduBinaan)
+            ->count();
+        $totalPemeriksaanBinaan = Pemeriksaan::whereIn(
+            'id_posyandu',
+            $idPosyanduBinaan
+        )->count();
+        $totalImunisasiBinaan = Imunisasi::whereHas(
+            'anak',
+            fn($query) => $query->whereIn('id_posyandu', $idPosyanduBinaan)
+        )->count();
+
+        // Kolom status_validasi tidak ada pada tabel pemeriksaan di skema ini.
+        $pemeriksaanMenungguValidasi = 0;
+
+        // Gabungan aktivitas pemeriksaan & imunisasi terbaru.
+        $aktivitasPemeriksaan = Pemeriksaan::with(['anak', 'posyandu'])
+            ->whereIn('id_posyandu', $idPosyanduBinaan)
+            ->get()
+            ->map(fn($pemeriksaan) => [
+                'jenis' => 'Pemeriksaan',
+                'nik_anak' => $pemeriksaan->nik_anak,
+                'nama_anak' => $pemeriksaan->anak?->nama_anak ?? '-',
+                'keterangan' => 'Pemeriksaan kesehatan',
+                'lokasi' => $pemeriksaan->posyandu?->nama_posyandu ?? '-',
+                'tanggal' => optional($pemeriksaan->tgl_periksa)
+                    ->toIso8601String(),
+            ]);
+
+        $aktivitasImunisasiBinaan = Imunisasi::with([
+            'anak.posyandu',
+            'jenisVaksin',
+        ])
+            ->whereHas(
+                'anak',
+                fn($query) => $query->whereIn('id_posyandu', $idPosyanduBinaan)
+            )
+            ->get()
+            ->map(fn($imunisasi) => [
+                'jenis' => 'Imunisasi',
+                'nik_anak' => $imunisasi->nik_anak,
+                'nama_anak' => $imunisasi->anak?->nama_anak ?? '-',
+                'keterangan' => ($imunisasi->jenisVaksin?->nama_vaksin
+                    ?? 'Imunisasi')
+                    . ($imunisasi->urutan_dosis
+                        ? ' - Dosis ' . $imunisasi->urutan_dosis
+                        : ''),
+                'lokasi' => $imunisasi->anak?->posyandu?->nama_posyandu ?? '-',
+                'tanggal' => optional($imunisasi->tgl_pemberian)
+                    ->toIso8601String(),
+            ]);
+
+        $aktivitasTerbaru = $aktivitasPemeriksaan
+            ->concat($aktivitasImunisasiBinaan)
+            ->sortByDesc('tanggal')
+            ->take(5)
+            ->values();
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -172,12 +250,19 @@ class DashboardController extends Controller
                 'total_pemeriksaan_bulan' => $totalPemeriksaan,
                 'balita_perlu_imunisasi' => $balitaPerluImunisasi,
                 'imunisasi_bulan_ini' => $totalImunisasi,
+                'pemeriksaan_menunggu_validasi' => $pemeriksaanMenungguValidasi,
                 'jadwal_terdekat' => $jadwalTerdekat ? [
                     'id_jadwal' => $jadwalTerdekat->id_jadwal,
                     'tgl_kegiatan' => $jadwalTerdekat->tgl_kegiatan->format('Y-m-d'),
                     'lokasi' => $jadwalTerdekat->lokasi,
                 ] : null,
                 'aktivitas_imunisasi' => $aktivitasImunisasi,
+                // Ringkasan seluruh Posyandu binaan.
+                'total_posyandu' => $totalPosyanduBinaan,
+                'total_anak_binaan' => $totalAnakBinaan,
+                'total_pemeriksaan_binaan' => $totalPemeriksaanBinaan,
+                'total_imunisasi_binaan' => $totalImunisasiBinaan,
+                'aktivitas_terbaru' => $aktivitasTerbaru,
             ],
         ]);
     }

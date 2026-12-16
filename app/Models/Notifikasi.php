@@ -20,7 +20,6 @@ class Notifikasi extends Model
     protected $casts = [
         'tgl_kirim' => 'datetime',
     ];
-
     public function anak()
     {
         return $this->belongsTo(Anak::class, 'nik_anak', 'nik_anak');

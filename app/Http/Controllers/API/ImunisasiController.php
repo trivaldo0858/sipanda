@@ -20,22 +20,55 @@ class ImunisasiController extends Controller
     {
         $user = $request->user();
 
-        $query = Imunisasi::with(['anak', 'bidan', 'jenisVaksin']);
+        $query = Imunisasi::with(['anak.posyandu', 'bidan', 'jenisVaksin']);
 
         if ($user instanceof Anak) {
             // Akun Anak hanya dapat melihat imunisasinya sendiri.
             $query->where('nik_anak', $user->nik_anak);
         } else {
-            // Akun staf menggunakan Posyandu aktif.
-            $idPosyandu = $user->getPosyanduAktifId()
-                ?? $user->id_posyandu;
+            if ($user->isBidan()) {
+                $idPosyanduBinaan = $user->bidan
+                    ? $user->bidan->posyandu()->pluck('id_posyandu')
+                    : collect();
 
-            if ($idPosyandu) {
-                $query->where('id_posyandu', $idPosyandu);
+                $idPosyandu = $request->filled('id_posyandu')
+                    && $idPosyanduBinaan->contains((int) $request->id_posyandu)
+                    ? (int) $request->id_posyandu
+                    : null;
+
+                $query->whereHas('anak', function ($q) use (
+                    $idPosyanduBinaan,
+                    $idPosyandu
+                ) {
+                    if ($idPosyandu) {
+                        $q->where('id_posyandu', $idPosyandu);
+                    } else {
+                        $q->whereIn('id_posyandu', $idPosyanduBinaan);
+                    }
+                });
+            } else {
+                // Akun Posyandu menggunakan Posyandu aktif.
+                $idPosyandu = $user->getPosyanduAktifId()
+                    ?? $user->id_posyandu;
+
+                if ($idPosyandu) {
+                    $query->whereHas(
+                        'anak',
+                        fn($q) => $q->where('id_posyandu', $idPosyandu)
+                    );
+                }
             }
 
             if ($request->filled('nik_anak')) {
                 $query->where('nik_anak', $request->nik_anak);
+            }
+
+            if ($request->filled('search')) {
+                $search = $request->search;
+                $query->whereHas('anak', function ($q) use ($search) {
+                    $q->where('nama_anak', 'like', "%{$search}%")
+                        ->orWhere('nik_anak', 'like', "%{$search}%");
+                });
             }
         }
 
@@ -61,17 +94,33 @@ class ImunisasiController extends Controller
         $request->validate([
             'nik_anak' => 'required|exists:anak,nik_anak',
             'id_vaksin' => 'required|exists:jenis_vaksin,id_vaksin',
-            'tgl_pemberian' => 'required|date',
+            'urutan_dosis' => 'nullable|integer|min:1|max:255',
+            'tgl_pemberian' => 'required|date|before_or_equal:today',
             'catatan' => 'nullable|string',
         ]);
 
         $user = $request->user();
         $bidan = $user->bidan;
 
+        // Pastikan anak berada pada Posyandu binaan Bidan.
+        if ($bidan) {
+            $idPosyanduBinaan = $bidan->posyandu()->pluck('id_posyandu');
+            $anakValid = Anak::where('nik_anak', $request->nik_anak)
+                ->whereIn('id_posyandu', $idPosyanduBinaan)
+                ->exists();
+
+            abort_unless(
+                $anakValid,
+                403,
+                'Anak tidak terdaftar pada Posyandu wilayah tugas Anda.'
+            );
+        }
+
         $imunisasi = Imunisasi::create([
             'nik_anak' => $request->nik_anak,
             'nip_bidan' => $bidan?->nip,
             'id_vaksin' => $request->id_vaksin,
+            'urutan_dosis' => $request->urutan_dosis,
             'tgl_pemberian' => $request->tgl_pemberian,
         ]);
 
@@ -100,10 +149,9 @@ class ImunisasiController extends Controller
     public function show($id)
     {
         $imunisasi = Imunisasi::with([
-            'anak',
+            'anak.posyandu',
             'bidan',
             'jenisVaksin',
-            'posyandu',
         ])->findOrFail($id);
 
         return response()->json([
@@ -121,14 +169,14 @@ class ImunisasiController extends Controller
 
         $request->validate([
             'id_vaksin' => 'sometimes|exists:jenis_vaksin,id_vaksin',
-            'tgl_pemberian' => 'sometimes|date',
-            'catatan' => 'nullable|string',
+            'urutan_dosis' => 'nullable|integer|min:1|max:255',
+            'tgl_pemberian' => 'sometimes|date|before_or_equal:today',
         ]);
 
         $imunisasi->update($request->only([
             'id_vaksin',
+            'urutan_dosis',
             'tgl_pemberian',
-            'catatan',
         ]));
 
         return response()->json([
@@ -183,10 +231,11 @@ class ImunisasiController extends Controller
             ->get()
             ->map(fn($i) => [
                 'id_imunisasi' => $i->id_imunisasi,
-                'nama_vaksin' => $i->jenisVaksin->nama_vaksin,
+                'nik_anak' => $i->nik_anak,
+                'nama_vaksin' => $i->jenisVaksin?->nama_vaksin,
+                'urutan_dosis' => $i->urutan_dosis,
                 'tgl_pemberian' => $i->tgl_pemberian->format('Y-m-d'),
                 'nama_bidan' => $i->bidan?->nama_bidan,
-                'catatan' => $i->catatan,
             ]);
 
         return response()->json([

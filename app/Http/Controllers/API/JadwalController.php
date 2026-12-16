@@ -27,7 +27,17 @@ class JadwalController extends Controller
 
         $query = JadwalPosyandu::with('posyandu');
 
-        if ($idPosyandu) {
+        if ($user && method_exists($user, 'isBidan') && $user->isBidan()) {
+            $idPosyanduBinaan = $user->bidan
+                ? $user->bidan->posyandu()->pluck('id_posyandu')
+                : collect();
+
+            if ($idPosyanduBinaan->isNotEmpty()) {
+                $query->whereIn('id_posyandu', $idPosyanduBinaan);
+            } elseif ($idPosyandu) {
+                $query->where('id_posyandu', $idPosyandu);
+            }
+        } elseif ($idPosyandu) {
             $query->where('id_posyandu', $idPosyandu);
         }
 

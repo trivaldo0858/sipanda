@@ -211,7 +211,20 @@ class ChatbotController extends Controller
             $now = now();
             $percakapan->update(['last_activity_at' => $now]);
             $active->update(['last_activity_at' => $now]);
-
+            $bidan = $active->bidan;
+            if ($bidan && $bidan->pengguna) {
+                try {
+                    Notifikasi::create([
+                        'id_user' => $bidan->pengguna->id_user,
+                        'pesan' => 'Pesan baru dari orang tua pada konsultasi Live Chat.',
+                        'tgl_kirim' => now(),
+                        'status' => 'Belum Dibaca',
+                        'jenis_notif' => 'Umum',
+                    ]);
+                } catch (\Throwable $e) {
+                    // Skema notifikasi bisa tidak mendukung notifikasi user-bidan.
+                }
+            }
             return $message->load('lampiran');
         });
 
