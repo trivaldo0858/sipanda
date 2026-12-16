@@ -26,8 +26,19 @@ class Notifikasi extends Model
     protected static function booted(): void
     {
         static::creating(function (self $notifikasi): void {
-            if (empty($notifikasi->id_user)) {
-                $notifikasi->id_user = self::resolveRecipientId($notifikasi->nik_anak);
+            // Skema notifikasi SIPANDA memakai nik_anak (tanpa kolom id_user).
+            // Jangan menyisipkan id_user agar kompatibel dengan DB aktual.
+            if (! array_key_exists('id_user', $notifikasi->getAttributes())) {
+                return;
+            }
+
+            // Jika kolom id_user memang tidak ada di tabel, buang atributnya.
+            try {
+                if (! \Illuminate\Support\Facades\Schema::hasColumn($notifikasi->getTable(), 'id_user')) {
+                    unset($notifikasi->attributes['id_user']);
+                }
+            } catch (\Throwable $e) {
+                unset($notifikasi->attributes['id_user']);
             }
         });
     }

@@ -27,7 +27,18 @@ class PemeriksaanController extends Controller
 
         if ($user instanceof Anak) {
             $query->where('nik_anak', $user->nik_anak);
-        } elseif ($user->isPosyandu() || $user->isBidan()) {
+        } elseif ($user->isBidan()) {
+            $idPosyanduBinaan = $user->bidan
+                ? $user->bidan->posyandu()->pluck('id_posyandu')
+                : collect();
+
+            if ($request->filled('id_posyandu')
+                && $idPosyanduBinaan->contains((int) $request->id_posyandu)) {
+                $query->where('id_posyandu', (int) $request->id_posyandu);
+            } else {
+                $query->whereIn('id_posyandu', $idPosyanduBinaan);
+            }
+        } elseif ($user->isPosyandu()) {
             $idPosyandu = $user->getPosyanduAktifId();
 
             abort_if(!$idPosyandu, 403, 'Posyandu aktif tidak ditemukan.');
@@ -99,7 +110,6 @@ class PemeriksaanController extends Controller
             ]);
 
             Notifikasi::create([
-                'id_user' => Notifikasi::resolveRecipientId($anak->nik_anak),
                 'nik_anak' => $anak->nik_anak,
                 'pesan' => "Pemeriksaan {$anak->nama_anak} pada "
                     . $pemeriksaan->tgl_periksa->format('d/m/Y')
@@ -138,7 +148,13 @@ class PemeriksaanController extends Controller
 
         if ($user instanceof Anak) {
             $query->where('nik_anak', $user->nik_anak);
-        } elseif ($user->isPosyandu() || $user->isBidan()) {
+        } elseif ($user->isBidan()) {
+            $idPosyanduBinaan = $user->bidan
+                ? $user->bidan->posyandu()->pluck('id_posyandu')
+                : collect();
+
+            $query->whereIn('id_posyandu', $idPosyanduBinaan);
+        } elseif ($user->isPosyandu()) {
             $idPosyandu = $user->getPosyanduAktifId();
 
             abort_if(!$idPosyandu, 403, 'Posyandu aktif tidak ditemukan.');

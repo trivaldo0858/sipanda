@@ -22,7 +22,15 @@ class AnakController extends Controller
         if ($user instanceof Anak) {
             $query = Anak::where('nik_anak', $user->nik_anak)
                 ->with('posyandu');
-        } elseif ($user->isPosyandu() || $user->isBidan()) {
+        } elseif ($user->isBidan()) {
+            // Bidan melihat seluruh Posyandu binaannya.
+            $idPosyandu = $user->bidan
+                ? $user->bidan->posyandu()->pluck('id_posyandu')
+                : collect();
+
+            $query = Anak::with('posyandu')
+                ->whereIn('id_posyandu', $idPosyandu);
+        } elseif ($user->isPosyandu()) {
             $idPosyandu = $user->getPosyanduAktifId();
 
             abort_if(!$idPosyandu, 403, 'Posyandu aktif tidak ditemukan.');
@@ -31,6 +39,10 @@ class AnakController extends Controller
                 ->where('id_posyandu', $idPosyandu);
         } else {
             abort(403, 'Akses data anak ditolak.');
+        }
+
+        if ($request->filled('id_posyandu')) {
+            $query->where('id_posyandu', $request->id_posyandu);
         }
 
         if ($request->filled('search')) {
@@ -95,7 +107,6 @@ class AnakController extends Controller
             ]);
 
             Notifikasi::create([
-                'id_user' => Notifikasi::resolveRecipientId($anak->nik_anak),
                 'nik_anak' => $anak->nik_anak,
                 'pesan' => "Selamat! Data {$anak->nama_anak} telah terdaftar di Posyandu. Anda dapat login menggunakan NIK anak dan tanggal lahir.",
                 'tgl_kirim' => now(),
@@ -130,7 +141,13 @@ class AnakController extends Controller
 
         if ($user instanceof Anak) {
             $query->where('nik_anak', $user->nik_anak);
-        } elseif ($user->isPosyandu() || $user->isBidan()) {
+        } elseif ($user->isBidan()) {
+            $idPosyandu = $user->bidan
+                ? $user->bidan->posyandu()->pluck('id_posyandu')
+                : collect();
+
+            $query->whereIn('id_posyandu', $idPosyandu);
+        } elseif ($user->isPosyandu()) {
             $idPosyandu = $user->getPosyanduAktifId();
 
             abort_if(!$idPosyandu, 403, 'Posyandu aktif tidak ditemukan.');
@@ -231,7 +248,14 @@ class AnakController extends Controller
         if ($user instanceof Anak) {
             $anak = Anak::where('nik_anak', $user->nik_anak)
                 ->findOrFail($nik);
-        } elseif ($user->isPosyandu() || $user->isBidan()) {
+        } elseif ($user->isBidan()) {
+            $idPosyandu = $user->bidan
+                ? $user->bidan->posyandu()->pluck('id_posyandu')
+                : collect();
+
+            $anak = Anak::whereIn('id_posyandu', $idPosyandu)
+                ->findOrFail($nik);
+        } elseif ($user->isPosyandu()) {
             $idPosyandu = $user->getPosyanduAktifId();
 
             abort_if(!$idPosyandu, 403, 'Posyandu aktif tidak ditemukan.');

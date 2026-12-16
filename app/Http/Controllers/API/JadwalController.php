@@ -27,7 +27,17 @@ class JadwalController extends Controller
 
         $query = JadwalPosyandu::with('posyandu');
 
-        if ($idPosyandu) {
+        if ($user && method_exists($user, 'isBidan') && $user->isBidan()) {
+            $idPosyanduBinaan = $user->bidan
+                ? $user->bidan->posyandu()->pluck('id_posyandu')
+                : collect();
+
+            if ($idPosyanduBinaan->isNotEmpty()) {
+                $query->whereIn('id_posyandu', $idPosyanduBinaan);
+            } elseif ($idPosyandu) {
+                $query->where('id_posyandu', $idPosyandu);
+            }
+        } elseif ($idPosyandu) {
             $query->where('id_posyandu', $idPosyandu);
         }
 
@@ -169,9 +179,6 @@ private function kirimNotifikasiJadwal(JadwalPosyandu $jadwal, ?int $idPosyandu)
         // Buat notifikasi untuk setiap anak (menggunakan nama ayah/ibu dari data anak)
         foreach ($anakList as $anak) {
             $notifs->push([
-                'id_user'     => Notifikasi::resolveRecipientId($anak->nik_anak)
-                    ?? $posyanduUsers->first()?->id_user
-                    ?? Auth::id(),
                 'nik_anak'    => $anak->nik_anak,
                 'pesan'       => "Jadwal Posyandu: {$tgl} di {$jadwal->lokasi}."
                                . ($jadwal->agenda ? " Agenda: {$jadwal->agenda}" : ''),

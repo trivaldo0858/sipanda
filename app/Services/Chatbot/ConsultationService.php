@@ -84,16 +84,25 @@ class ConsultationService
     {
         $user = Pengguna::where('id_user', $bidan->id_user)->first();
         if ($user) {
-            Notifikasi::create([
-                'id_user' => $user->id_user,
-                'pesan' => 'Ada pengajuan Live Chat baru dari orang tua ' . $namaAnak . '.',
-                'tgl_kirim' => now(),
-                'status' => 'Belum Dibaca',
-                'jenis_notif' => 'Umum',
-            ]);
+            try {
+                Notifikasi::create([
+                    'id_user' => $user->id_user,
+                    'pesan' => 'Ada pengajuan Live Chat baru dari orang tua ' . $namaAnak . '.',
+                    'tgl_kirim' => now(),
+                    'status' => 'Belum Dibaca',
+                    'jenis_notif' => 'Umum',
+                ]);
+            } catch (\Throwable $e) {
+                // Skema notifikasi bisa berbasis nik_anak (tanpa id_user).
+                // Jangan gagalkan pengajuan konsultasi hanya karena notifikasi.
+            }
         }
         if (!empty($bidan->no_telp)) {
-            $this->whatsapp->notifyBidan($bidan->no_telp, 'Posyandu-In: Ada pengajuan Live Chat baru dari orang tua. Silakan buka dashboard Bidan.');
+            try {
+                $this->whatsapp->notifyBidan($bidan->no_telp, 'Posyandu-In: Ada pengajuan Live Chat baru dari orang tua. Silakan buka dashboard Bidan.');
+            } catch (\Throwable $e) {
+                // Notifikasi WhatsApp bersifat opsional.
+            }
         }
     }
 

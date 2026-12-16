@@ -24,12 +24,46 @@ class PosyanduController extends Controller
         ]);
     }
 
+    /**
+     * Daftar Posyandu binaan Bidan yang sedang login.
+     */
+    public function bidanPosyandu(Request $request)
+    {
+        $bidan = $request->user()?->bidan;
+
+        abort_unless($bidan, 403, 'Profil Bidan belum terhubung dengan akun.');
+
+        $posyandu = $bidan->posyandu()
+            ->select(
+                'id_posyandu',
+                'nama_posyandu',
+                'desa_kelurahan',
+                'kecamatan',
+                'kabupaten_kota',
+                'alamat'
+            )
+            ->orderBy('nama_posyandu')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $posyandu,
+        ]);
+    }
+
     public function profil(Request $request)
     {
         $user = $request->user();
         $idPosyandu = $user?->getPosyanduAktifId()
             ?? $user?->id_posyandu
             ?? $request->input('id_posyandu');
+
+        // Fallback untuk Bidan: gunakan Posyandu binaan bila posyandu aktif kosong.
+        if (!$idPosyandu && $user && method_exists($user, 'isBidan') && $user->isBidan()) {
+            $idPosyandu = $user->bidan?->posyandu()->value('id_posyandu');
+        }
+
+        abort_if(!$idPosyandu, 403, 'Posyandu tidak ditemukan untuk akun ini.');
 
         $posyandu = Posyandu::withCount(['anak', 'bidan'])
             ->findOrFail($idPosyandu);
