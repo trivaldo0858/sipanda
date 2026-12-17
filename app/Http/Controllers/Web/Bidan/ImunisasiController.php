@@ -40,12 +40,13 @@ class ImunisasiController extends Controller
     public function index(Request $request)
     {
         $bidan = $this->getBidan($request);
+        $idPosyandu = $bidan->posyandu()->pluck('posyandu.id_posyandu');
 
         $query = Imunisasi::with([
             'anak',
             'jenisVaksin',
-        ])->whereHas('anak', function ($q) use ($request) {
-            $q->where('id_posyandu', $request->user()->id_posyandu);
+        ])->whereHas('anak', function ($q) use ($idPosyandu) {
+            $q->whereIn('id_posyandu', $idPosyandu);
         });
 
         if ($request->filled('search')) {
@@ -64,7 +65,7 @@ class ImunisasiController extends Controller
 
         $totalImunisasi = Imunisasi::whereHas(
             'anak',
-            fn($q) => $q->where('id_posyandu', $request->user()->id_posyandu)
+            fn($q) => $q->whereIn('id_posyandu', $idPosyandu)
         )->count();
 
         return view('bidan.imunisasi.index', compact(
@@ -170,8 +171,9 @@ class ImunisasiController extends Controller
     public function show(Request $request, $id)
     {
         $bidan = $this->getBidan($request);
+        $idPosyandu = $bidan->posyandu()->pluck('posyandu.id_posyandu');
 
-        $imunisasi = $this->getImunisasiQuery($request->user()->id_posyandu)
+        $imunisasi = $this->getImunisasiQuery($idPosyandu)
             ->with(['anak', 'jenisVaksin', 'bidan'])
             ->findOrFail($id);
 
@@ -184,11 +186,12 @@ class ImunisasiController extends Controller
     public function edit(Request $request, $id)
     {
         $bidan = $this->getBidan($request);
+        $idPosyandu = $bidan->posyandu()->pluck('posyandu.id_posyandu');
 
-        $imunisasi = $this->getImunisasiQuery($request->user()->id_posyandu)
+        $imunisasi = $this->getImunisasiQuery($idPosyandu)
             ->findOrFail($id);
 
-        $anak = Anak::where('id_posyandu', $request->user()->id_posyandu)
+        $anak = Anak::whereIn('id_posyandu', $idPosyandu)
             ->orderBy('nama_anak')
             ->get();
 
@@ -207,15 +210,16 @@ class ImunisasiController extends Controller
     public function update(Request $request, $id)
     {
         $bidan = $this->getBidan($request);
+        $idPosyandu = $bidan->posyandu()->pluck('posyandu.id_posyandu');
 
-        $imunisasi = $this->getImunisasiQuery($request->user()->id_posyandu)
+        $imunisasi = $this->getImunisasiQuery($idPosyandu)
             ->findOrFail($id);
 
         $validated = $request->validate([
             'nik_anak' => [
                 'required',
                 Rule::exists('anak', 'nik_anak')
-                    ->where('id_posyandu', $request->user()->id_posyandu),
+                    ->whereIn('id_posyandu', $idPosyandu),
             ],
             'id_vaksin' => [
                 'required',
@@ -241,8 +245,9 @@ class ImunisasiController extends Controller
     public function destroy(Request $request, $id)
     {
         $bidan = $this->getBidan($request);
+        $idPosyandu = $bidan->posyandu()->pluck('posyandu.id_posyandu');
 
-        $imunisasi = $this->getImunisasiQuery($request->user()->id_posyandu)
+        $imunisasi = $this->getImunisasiQuery($idPosyandu)
             ->findOrFail($id);
 
         $imunisasi->delete();
@@ -253,12 +258,12 @@ class ImunisasiController extends Controller
     }
 
     /**
-     * Query imunisasi yang dibatasi berdasarkan Posyandu.
+     * Query imunisasi yang dibatasi berdasarkan Posyandu binaan Bidan.
      */
     private function getImunisasiQuery($idPosyandu)
     {
         return Imunisasi::whereHas('anak', function ($q) use ($idPosyandu) {
-            $q->where('id_posyandu', $idPosyandu);
+            $q->whereIn('id_posyandu', $idPosyandu);
         });
     }
 }
