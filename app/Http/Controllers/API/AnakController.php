@@ -81,7 +81,7 @@ class AnakController extends Controller
             'nama_anak' => 'required|string|max:100',
             'tgl_lahir' => 'required|date',
             'jenis_kelamin' => 'required|in:L,P',
-            'nama_ayah' => 'nullable|string|max:100',
+            'nama_ayah' => 'required|string|max:100',
             'nama_ibu' => 'required|string|max:100',
             'alamat' => 'nullable|string|max:255',
         ]);
@@ -193,7 +193,7 @@ class AnakController extends Controller
             'nama_anak' => 'sometimes|required|string|max:100',
             'tgl_lahir' => 'sometimes|required|date',
             'jenis_kelamin' => 'sometimes|required|in:L,P',
-            'nama_ayah' => 'sometimes|nullable|string|max:100',
+            'nama_ayah' => 'sometimes|required|string|max:100',
             'nama_ibu' => 'sometimes|required|string|max:100',
             'alamat' => 'sometimes|nullable|string|max:255',
         ]);
