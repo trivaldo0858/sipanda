@@ -3,6 +3,7 @@
 namespace App\Services\Chatbot;
 
 use App\Models\Anak;
+use App\Services\Chatbot\AI\ChildDataPrivacyGuard;
 use App\Models\Pemeriksaan;
 use App\Models\Percakapan;
 use App\Models\PesanPercakapan;
@@ -20,6 +21,7 @@ class ChatbotService
         private AIProviderService $ai,
         private KnowledgeBaseService $kb,
         private ScheduleService $scheduleService,
+        private ChildDataPrivacyGuard $privacyGuard,
     ) {
     }
 
@@ -27,19 +29,22 @@ class ChatbotService
     {
         $anak = Anak::findOrFail($nikAnak);
 
-        $percakapan = Percakapan::firstOrCreate(
+        return Percakapan::firstOrCreate(
             ['nik_anak' => $nikAnak],
             [
                 'id_posyandu' => $anak->id_posyandu,
                 'last_activity_at' => now(),
             ]
         );
-
-        return $percakapan;
     }
 
-    public function classifyTopic(string $message, ?string $previousTopic = null): ?array
-    {
+    /**
+     * Mengelompokkan pertanyaan ke topik chatbot.
+     */
+    public function classifyTopic(
+        string $message,
+        ?string $previousTopic = null
+    ): ?array {
         $m = mb_strtolower(trim($message));
         $m = preg_replace('/[^\pL\pN\s\/-]/u', ' ', $m);
         $m = preg_replace('/\s+/u', ' ', $m);
@@ -129,7 +134,9 @@ class ChatbotService
 
         foreach ($map as $key => $keywords) {
             foreach ($keywords as $keyword) {
-                $pattern = '/(?<![\pL\pN])' . preg_quote($keyword, '/') . '(?![\pL\pN])/u';
+                $pattern = '/(?<![\pL\pN])'
+                    . preg_quote($keyword, '/')
+                    . '(?![\pL\pN])/u';
 
                 if (preg_match($pattern, $m)) {
                     return [
@@ -140,26 +147,43 @@ class ChatbotService
             }
         }
 
-        if (preg_match('/\b(halo|hai|assalamualaikum|pagi|siang|sore|malam|terima kasih|makasih)\b/u', $m)) {
+        if (
+            preg_match(
+                '/\b(halo|hai|assalamualaikum|pagi|siang|sore|malam|terima kasih|makasih)\b/u',
+                $m
+            )
+        ) {
             return [
                 'key' => 'panduan_aplikasi',
                 'label' => KnowledgeBaseService::TOPICS['panduan_aplikasi'],
             ];
         }
 
-        if ($previousTopic && $this->isFollowUpMessage($m)) {
+        // Hanya pertanyaan lanjutan yang benar-benar merujuk
+        // pada percakapan sebelumnya yang mewarisi topik.
+        if (
+            $previousTopic
+            && $this->isFollowUpMessage($m)
+        ) {
             return [
                 'key' => $previousTopic,
-                'label' => KnowledgeBaseService::TOPICS[$previousTopic] ?? $previousTopic,
+                'label' => KnowledgeBaseService::TOPICS[$previousTopic]
+                    ?? $previousTopic,
             ];
         }
 
         return null;
     }
 
+    /**
+     * Mengambil topik dari pertanyaan orang tua sebelumnya.
+     */
     private function getPreviousTopic(Percakapan $percakapan): ?string
     {
-        $messages = PesanPercakapan::where('percakapan_id', $percakapan->id)
+        $messages = PesanPercakapan::where(
+            'percakapan_id',
+            $percakapan->id
+        )
             ->where('pengirim', 'orang_tua')
             ->latest('id')
             ->limit(10)
@@ -176,33 +200,37 @@ class ChatbotService
         return null;
     }
 
+    /**
+     * Mengenali pertanyaan lanjutan yang ambigu.
+     *
+     * Tidak menggunakan kata umum seperti "berapa" atau "bagaimana"
+     * agar pertanyaan baru tidak salah dianggap sebagai lanjutan.
+     */
     private function isFollowUpMessage(string $message): bool
     {
         $message = mb_strtolower(trim($message));
 
         $patterns = [
-            'bagaimana',
-            'kenapa',
-            'mengapa',
-            'apa manfaatnya',
-            'apa akibatnya',
-            'jelaskan lagi',
-            'jelaskan lebih lanjut',
-            'contohnya',
-            'berapa',
-            'kapan',
-            'lalu bagaimana',
-            'terus bagaimana',
-            'kalau begitu',
-            'hal tersebut',
-            'yang tadi',
-            'itu bagaimana',
-            'apakah begitu',
-            'bagaimana dengan',
+            '/^itu\b/u',
+            '/^hal tersebut\b/u',
+            '/^yang tadi\b/u',
+            '/^bagaimana dengan itu\b/u',
+            '/^apakah itu\b/u',
+            '/^kenapa begitu\b/u',
+            '/^mengapa begitu\b/u',
+            '/^lalu bagaimana\b/u',
+            '/^terus bagaimana\b/u',
+            '/^kalau begitu\b/u',
+            '/^apa maksudnya\b/u',
+            '/^jelaskan lagi\b/u',
+            '/^jelaskan lebih lanjut\b/u',
+            '/^contohnya\b/u',
+            '/^apa contohnya\b/u',
+            '/^apakah benar\b/u',
         ];
 
         foreach ($patterns as $pattern) {
-            if (str_contains($message, $pattern)) {
+            if (preg_match($pattern, $message)) {
                 return true;
             }
         }
@@ -210,43 +238,156 @@ class ChatbotService
         return false;
     }
 
-    private function previousQuestionNeedsChild(Percakapan $percakapan): bool
-    {
-        $messages = PesanPercakapan::where('percakapan_id', $percakapan->id)
+    /**
+     * Memeriksa apakah pertanyaan orang tua terakhir membutuhkan
+     * data pribadi anak.
+     *
+     * Hanya memeriksa pesan orang tua terakhir, bukan seluruh
+     * percakapan lama. Ini mencegah pertanyaan umum ikut terblokir.
+     */
+    private function previousQuestionNeedsChild(
+        Percakapan $percakapan
+    ): bool {
+        $lastMessage = PesanPercakapan::where(
+            'percakapan_id',
+            $percakapan->id
+        )
             ->where('pengirim', 'orang_tua')
             ->latest('id')
-            ->limit(10)
-            ->get();
+            ->first();
 
-        foreach ($messages as $message) {
-            if ($this->ai->needsChildData($message->isi)) {
+        if (!$lastMessage) {
+            return false;
+        }
+
+        return $this->isPersonalChildQuestion(
+            $lastMessage->isi,
+            $percakapan->nik_anak
+        );
+    }
+
+    /**
+     * Memeriksa apakah pertanyaan merujuk pada data anak yang sedang login.
+     */
+
+    private function isPersonalChildQuestion(
+        string $message,
+        string $nikAnak
+    ): bool {
+        // Periksa kebutuhan data pribadi dan pola data sensitif.
+        if (
+            $this->ai->needsChildData($message)
+            || $this->privacyGuard->containsPrivateData($message)
+        ) {
+            return true;
+        }
+
+        $normalizedMessage = mb_strtolower(trim($message));
+
+        // Deteksi pertanyaan usia atau umur anak milik pengguna.
+        $personalAgePatterns = [
+            '/\b(?:berapa\s+)?(?:usia|umur)\b.{0,50}\b(?:anak\s+(?:saya|kami|ku)|anakku)\b/iu',
+            '/\b(?:anak\s+(?:saya|kami|ku)|anakku)\b.{0,50}\b(?:usia|umur|sekarang|berapa)\b/iu',
+        ];
+
+        foreach ($personalAgePatterns as $pattern) {
+            if (preg_match($pattern, $normalizedMessage)) {
                 return true;
             }
+        }
 
-            if ($this->classifyTopic($message->isi)) {
-                return false;
+        // Ambil nama anak dari percakapan yang terautentikasi.
+        $anak = Anak::where('nik_anak', $nikAnak)
+            ->first(['nama_anak']);
+
+        if (!$anak || !$anak->nama_anak) {
+            return false;
+        }
+
+        $normalizedName = mb_strtolower(
+            trim((string) $anak->nama_anak)
+        );
+
+        if ($normalizedName === '') {
+            return false;
+        }
+
+        $namePattern = '/(?<![\pL\pN])'
+            . preg_quote($normalizedName, '/')
+            . '(?![\pL\pN])/u';
+
+        if (!preg_match($namePattern, $normalizedMessage)) {
+            return false;
+        }
+
+        // Nama anak disertai indikator informasi personal.
+        $personalIndicators = [
+            'normal',
+            'berat',
+            'tinggi',
+            'lingkar kepala',
+            'pemeriksaan',
+            'perkembangan',
+            'pertumbuhan',
+            'imunisasi',
+            'stunting',
+            'gizi',
+            'sehat',
+            'sakit',
+            'makan',
+            'jadwal',
+            'hasil',
+            'risiko',
+            'grafik',
+            'status',
+            'sudah',
+            'belum',
+            'terakhir',
+            'usia',
+            'umur',
+            'sekarang',
+        ];
+
+        foreach ($personalIndicators as $indicator) {
+            if (str_contains($normalizedMessage, $indicator)) {
+                return true;
             }
         }
 
         return false;
     }
+
 
     public function handleUserMessage(
         Percakapan $percakapan,
         string $message,
         ?string $attachmentRoute = null
     ): array {
-        $this->kb->ensureSeeded();
-
         $previousTopic = $this->getPreviousTopic($percakapan);
-        $topic = $this->classifyTopic($message, $previousTopic);
-        $needsMedical = $this->ai->needsMedicalReferral($message);
 
-        $needsChild = $this->ai->needsChildData($message)
-            || (
-                $this->isFollowUpMessage($message)
-                && $this->previousQuestionNeedsChild($percakapan)
-            );
+        $topic = $this->classifyTopic(
+            $message,
+            $previousTopic
+        );
+
+        $needsChild = $this->isPersonalChildQuestion(
+            $message,
+            $percakapan->nik_anak
+        );
+
+        // Pertanyaan lanjutan yang ambigu setelah pembahasan
+        // data pribadi anak juga harus ditolak.
+        if (
+            !$needsChild
+            && $this->isFollowUpMessage($message)
+            && $this->previousQuestionNeedsChild($percakapan)
+        ) {
+            $needsChild = true;
+        }
+
+        $needsMedical = $needsChild
+            ? false
+            : $this->ai->needsMedicalReferral($message);
 
         return DB::transaction(function () use ($percakapan, $message, $topic, $needsMedical, $needsChild, $attachmentRoute) {
             $percakapan->refresh();
@@ -268,10 +409,14 @@ class ChatbotService
             ]);
 
             $aktif = $percakapan->konsultasi()
-                ->whereIn('status', ['menunggu', 'sedang_dilayani'])
+                ->whereIn('status', [
+                    'menunggu',
+                    'sedang_dilayani',
+                ])
                 ->latest('id')
                 ->first();
 
+            // Prioritaskan sesi Live Chat yang sedang berjalan.
             if ($aktif && $aktif->status === 'sedang_dilayani') {
                 $reply = 'Saat ini Anda sedang dalam sesi Live Chat dengan Bidan. Silakan kirim pesan melalui percakapan konsultasi yang sedang berlangsung.';
 
@@ -294,8 +439,10 @@ class ChatbotService
                 );
             }
 
-            if (!$topic) {
-                $reply = 'Mohon maaf, saya hanya dapat membantu topik seputar informasi Posyandu, pertumbuhan dan perkembangan anak, stunting, imunisasi, gizi dan MPASI, serta panduan penggunaan aplikasi Posyandu-In. Silakan ajukan pertanyaan terkait topik tersebut, ya.';
+            // Permintaan data pribadi ditolak sebelum pencarian KB
+            // dan sebelum pemanggilan Gemini atau provider lainnya.
+            if ($needsChild) {
+                $reply = 'Maaf, saat ini saya belum dapat mengakses atau menganalisis data pribadi dan riwayat pemeriksaan anak. Silakan periksa informasi tersebut melalui menu pertumbuhan, pemeriksaan, atau imunisasi pada aplikasi Posyandu-In.';
 
                 $aiMsg = PesanPercakapan::create([
                     'percakapan_id' => $percakapan->id,
@@ -305,15 +452,13 @@ class ChatbotService
                     'tipe_pesan' => 'text',
                 ]);
 
-                Notifikasi::create([
-                    'nik_anak' => $percakapan->nik_anak,
-                    'pesan' => 'Chatbot mengirim pesan baru.',
-                    'tgl_kirim' => now(),
-                    'status' => 'Belum Dibaca',
-                    'jenis_notif' => 'Chatbot',
-                ]);
+                $this->createChatbotNotification($percakapan);
 
-                $this->updateSummary($percakapan, $message, $reply);
+                $this->updateSummary(
+                    $percakapan,
+                    $message,
+                    $reply
+                );
 
                 return $this->formatResponse(
                     $percakapan,
@@ -326,34 +471,109 @@ class ChatbotService
                 );
             }
 
-            $docs = $this->kb->search($message, $topic['key'], 3);
+            // Pertanyaan di luar enam topik utama.
+            if (!$topic) {
+                $reply = 'Mohon maaf, saya hanya dapat membantu topik seputar informasi Posyandu, pertumbuhan dan perkembangan anak, stunting, imunisasi, gizi dan MPASI, serta panduan penggunaan aplikasi Posyandu-In. Silakan ajukan pertanyaan terkait topik tersebut, ya.';
 
-            $kbContext = $docs->map(
+                $aiMsg = PesanPercakapan::create([
+                    'percakapan_id' => $percakapan->id,
+                    'pengirim' => 'ai',
+                    'isi' => $reply,
+                    'sumber' => [],
+                    'tipe_pesan' => 'text',
+                ]);
+
+                $this->createChatbotNotification($percakapan);
+
+                $this->updateSummary(
+                    $percakapan,
+                    $message,
+                    $reply
+                );
+
+                return $this->formatResponse(
+                    $percakapan,
+                    $aiMsg,
+                    false,
+                    null,
+                    $aktif,
+                    false,
+                    $attachmentRoute
+                );
+            }
+
+            // Ambil referensi lokal hanya untuk pertanyaan umum.
+            $this->kb->ensureSeeded();
+
+            $docs = $this->kb->search(
+                $message,
+                $topic['key'],
+                3
+            );
+
+            // Saring seluruh metadata dan isi dokumen Knowledge Base
+// sebelum digunakan AI maupun ditampilkan sebagai sumber jawaban.
+            $safeDocs = $docs->filter(function ($doc) {
+                $fields = [
+                    $doc->judul,
+                    $doc->institusi,
+                    $doc->konten,
+                    $doc->ringkasan,
+                    $doc->url_sumber,
+                ];
+
+                foreach ($fields as $field) {
+                    if (
+                        $this->privacyGuard->containsPrivateData(
+                            trim((string) $field)
+                        )
+                    ) {
+                        return false;
+                    }
+                }
+
+                return true;
+            })->values();
+
+            $kbContext = $safeDocs->map(
                 fn($d) => "- {$d->judul} ({$d->institusi}): "
-                    . ($d->ringkasan ?: mb_substr((string) $d->konten, 0, 300))
+                    . ($d->ringkasan ?: mb_substr(
+                        (string) $d->konten,
+                        0,
+                        300
+                    ))
             )->implode("\n");
 
-            $sources = $docs->map(fn($d) => [
+            $sources = $safeDocs->map(fn($d) => [
                 'judul' => $d->judul,
                 'institusi' => $d->institusi,
-                'tanggal_publikasi' => optional($d->tanggal_publikasi)->toDateString(),
+                'tanggal_publikasi' => optional(
+                    $d->tanggal_publikasi
+                )->toDateString(),
                 'url' => $d->url_sumber,
             ])->values()->all();
 
-            $childSummary = $needsChild
-                ? $this->buildChildSummary($percakapan->nik_anak)
-                : null;
+            // Riwayat hanya digunakan setelah dibersihkan.
+            // Ringkasan percakapan tidak dimasukkan.
+            $history = $this->buildAiHistory(
+                $percakapan,
+                $userMsg->id
+            );
 
-            $history = $this->buildAiHistory($percakapan, $userMsg->id);
+            $result = $this->ai->routeAndChat(
+                $message,
+                $history,
+                [
+                    'topic_key' => $topic['key'],
+                    'kb_context' => $kbContext,
+                ]
+            );
 
-            $result = $this->ai->routeAndChat($message, $history, [
-                'topic_key' => $topic['key'],
-                'kb_context' => $kbContext,
-                'child_summary' => $childSummary,
-                'force_child_context' => $needsChild,
-            ]);
+            $reply = (string) ($result['content'] ?? '');
 
-            $reply = $result['content'] ?? '';
+            if (trim($reply) === '') {
+                $reply = 'Maaf, saat ini saya belum dapat memberikan jawaban. Silakan coba kembali atau hubungi Bidan melalui fitur Hubungi Bidan.';
+            }
 
             if ($needsMedical) {
                 $reply .= "\n\nJika keluhan memerlukan penilaian tenaga medis, saya dapat membantu menghubungkan Anda dengan Bidan melalui fitur Hubungi Bidan pada jam pelayanan.";
@@ -371,19 +591,18 @@ class ChatbotService
                 'tipe_pesan' => 'text',
             ]);
 
-            Notifikasi::create([
-                'nik_anak' => $percakapan->nik_anak,
-                'pesan' => 'Chatbot mengirim pesan baru.',
-                'tgl_kirim' => now(),
-                'status' => 'Belum Dibaca',
-                'jenis_notif' => 'Chatbot',
-            ]);
+            $this->createChatbotNotification($percakapan);
 
-            $this->updateSummary($percakapan, $message, $reply);
-
-            $bidan = $this->scheduleService->bidanPendampingUntukAnak(
-                $percakapan->nik_anak
+            $this->updateSummary(
+                $percakapan,
+                $message,
+                $reply
             );
+
+            $bidan = $this->scheduleService
+                ->bidanPendampingUntukAnak(
+                    $percakapan->nik_anak
+                );
 
             $canContact = $bidan
                 ? $this->scheduleService->isDalamJamPelayanan($bidan)
@@ -407,6 +626,25 @@ class ChatbotService
         });
     }
 
+    /**
+     * Membuat notifikasi pesan chatbot.
+     */
+    private function createChatbotNotification(
+        Percakapan $percakapan
+    ): void {
+        Notifikasi::create([
+            'nik_anak' => $percakapan->nik_anak,
+            'pesan' => 'Chatbot mengirim pesan baru.',
+            'tgl_kirim' => now(),
+            'status' => 'Belum Dibaca',
+            'jenis_notif' => 'Chatbot',
+        ]);
+    }
+
+    /**
+     * Metode ini dipertahankan untuk kompatibilitas internal.
+     * Hasilnya tidak boleh dikirim ke Gemini atau provider eksternal.
+     */
     public function buildChildSummary(string $nikAnak): string
     {
         $anak = Anak::with(['posyandu'])
@@ -448,16 +686,18 @@ class ChatbotService
                 $tb = data_get($analisis, 'indikator.TB_U');
 
                 if (is_array($tb) && ($tb['tersedia'] ?? false)) {
-                    $lines[] = 'Status TB/U: ' . ($tb['kategori'] ?? '-');
+                    $lines[] = 'Status TB/U: '
+                        . ($tb['kategori'] ?? '-');
                 }
 
                 $prediksi = $this->latestPredictionSummary($anak);
 
                 if ($prediksi) {
-                    $lines[] = 'Prediksi risiko stunting terbaru: ' . $prediksi;
+                    $lines[] = 'Prediksi risiko stunting terbaru: '
+                        . $prediksi;
                 }
             } catch (\Throwable $e) {
-                // Abaikan kesalahan analisis.
+                // Kesalahan analisis tidak menghentikan chatbot.
             }
         } else {
             $lines[] = 'Belum ada data pemeriksaan.';
@@ -487,7 +727,10 @@ class ChatbotService
             $a1 = $anthro->analyzeAll($anak, $terbaru);
             $a0 = $anthro->analyzeAll($anak, $sebelumnya);
 
-            if (($a1['tersedia'] ?? false) !== true || ($a0['tersedia'] ?? false) !== true) {
+            if (
+                ($a1['tersedia'] ?? false) !== true
+                || ($a0['tersedia'] ?? false) !== true
+            ) {
                 return null;
             }
 
@@ -515,26 +758,24 @@ class ChatbotService
         }
     }
 
+    /**
+     * Membentuk riwayat percakapan tanpa ringkasan pribadi.
+     *
+     * Penyaringan tambahan di AIProviderService tetap dilakukan
+     * sebagai lapisan perlindungan kedua.
+     */
+
     public function buildAiHistory(
         Percakapan $percakapan,
         ?int $excludeMessageId = null
     ): array {
-        $summary = RingkasanKonteksPercakapan::where(
+        $query = PesanPercakapan::where(
             'percakapan_id',
             $percakapan->id
-        )->first();
-
-        $history = [];
-
-        if ($summary && $summary->ringkasan) {
-            $history[] = [
-                'role' => 'assistant',
-                'content' => 'Ringkasan percakapan sebelumnya: ' . $summary->ringkasan,
-            ];
-        }
-
-        $query = PesanPercakapan::where('percakapan_id', $percakapan->id)
-            ->whereIn('pengirim', ['orang_tua', 'ai']);
+        )->whereIn('pengirim', [
+                    'orang_tua',
+                    'ai',
+                ]);
 
         if ($excludeMessageId !== null) {
             $query->where('id', '!=', $excludeMessageId);
@@ -547,18 +788,119 @@ class ChatbotService
             ->reverse()
             ->values();
 
+        $history = [];
+        $pendingUserMessage = null;
+
         foreach ($messages as $msg) {
-            $history[] = [
-                'role' => $msg->pengirim === 'orang_tua'
-                    ? 'user'
-                    : 'assistant',
-                'content' => (string) $msg->isi,
-            ];
+            $content = trim((string) $msg->isi);
+
+            if ($content === '') {
+                continue;
+            }
+
+            if ($msg->pengirim === 'orang_tua') {
+                $pendingUserMessage = $content;
+                continue;
+            }
+
+            if (
+                $msg->pengirim !== 'ai'
+                || $pendingUserMessage === null
+            ) {
+                continue;
+            }
+
+            $userIsPrivate = $this->isPersonalChildQuestion(
+                $pendingUserMessage,
+                $percakapan->nik_anak
+            );
+
+            $assistantIsPrivate = $this->privacyGuard->containsPrivateData(
+                $content
+            ) || $this->containsChildNameSensitiveContent(
+                        $content,
+                        $percakapan->nik_anak
+                    );
+
+            if (!$userIsPrivate && !$assistantIsPrivate) {
+                $history[] = [
+                    'role' => 'user',
+                    'content' => $pendingUserMessage,
+                ];
+
+                $history[] = [
+                    'role' => 'assistant',
+                    'content' => $content,
+                ];
+            }
+
+            $pendingUserMessage = null;
         }
 
         return $history;
     }
 
+    /**
+     * Memeriksa apakah jawaban sebelumnya menyebut nama anak
+     * bersama informasi pribadi atau pemeriksaan.
+     */
+    private function containsChildNameSensitiveContent(
+        string $content,
+        string $nikAnak
+    ): bool {
+        $anak = Anak::where('nik_anak', $nikAnak)
+            ->first(['nama_anak']);
+
+        if (!$anak || !$anak->nama_anak) {
+            return false;
+        }
+
+        $name = mb_strtolower(trim((string) $anak->nama_anak));
+        $text = mb_strtolower($content);
+
+        if ($name === '') {
+            return false;
+        }
+
+        $namePattern = '/(?<![\pL\pN])'
+            . preg_quote($name, '/')
+            . '(?![\pL\pN])/u';
+
+        if (!preg_match($namePattern, $text)) {
+            return false;
+        }
+
+        $sensitiveIndicators = [
+            'berat',
+            'tinggi',
+            'lingkar kepala',
+            'pemeriksaan',
+            'pertumbuhan',
+            'perkembangan',
+            'imunisasi',
+            'stunting',
+            'status gizi',
+            'hasil timbang',
+            'hasil pengukuran',
+            'riwayat',
+            'jadwal anak',
+            'risiko',
+        ];
+
+        foreach ($sensitiveIndicators as $indicator) {
+            if (str_contains($text, $indicator)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
+    /**
+     * Ringkasan tetap disimpan untuk kebutuhan internal aplikasi.
+     * Ringkasan ini tidak diteruskan ke Gemini.
+     */
     private function updateSummary(
         Percakapan $percakapan,
         string $user,
@@ -568,14 +910,20 @@ class ChatbotService
             'percakapan_id' => $percakapan->id,
         ]);
 
-        $prev = $row->ringkasan ? $row->ringkasan . ' ' : '';
+        $prev = $row->ringkasan
+            ? $row->ringkasan . ' '
+            : '';
 
         $snippet = 'Orang tua: '
             . mb_substr($user, 0, 120)
             . ' | Asisten: '
             . mb_substr($ai, 0, 160);
 
-        $row->ringkasan = mb_substr($prev . $snippet, -2000);
+        $row->ringkasan = mb_substr(
+            $prev . $snippet,
+            -2000
+        );
+
         $row->save();
     }
 
@@ -588,13 +936,14 @@ class ChatbotService
         bool $offerContact = false,
         ?string $attachmentRoute = null
     ): array {
-        $showContact = $offerContact || $canContact;
-
         $buttonActive = $canContact && (
             !$konsultasiAktif
             || !in_array(
                 $konsultasiAktif->status,
-                ['menunggu', 'sedang_dilayani'],
+                [
+                    'menunggu',
+                    'sedang_dilayani',
+                ],
                 true
             )
         );
@@ -604,7 +953,12 @@ class ChatbotService
                 'id' => $percakapan->id,
                 'judul' => $percakapan->judul,
             ],
-            'message' => $this->serializeMessage($aiMsg, $attachmentRoute),
+
+            'message' => $this->serializeMessage(
+                $aiMsg,
+                $attachmentRoute
+            ),
+
             'contact_bidan' => [
                 'visible' => true,
                 'active' => $buttonActive,
@@ -612,7 +966,10 @@ class ChatbotService
                 'has_active_consultation' => $konsultasiAktif
                     && in_array(
                         $konsultasiAktif->status,
-                        ['menunggu', 'sedang_dilayani'],
+                        [
+                            'menunggu',
+                            'sedang_dilayani',
+                        ],
                         true
                     ),
                 'active_status' => $konsultasiAktif?->status,
@@ -630,7 +987,10 @@ class ChatbotService
             'isi' => $msg->isi,
             'sumber' => $msg->sumber ?? [],
             'tipe_pesan' => $msg->tipe_pesan,
-            'created_at' => optional($msg->created_at)->toIso8601String(),
+            'created_at' => optional(
+                $msg->created_at
+            )->toIso8601String(),
+
             'lampiran' => $msg->relationLoaded('lampiran')
                 ? $msg->lampiran->map(fn($l) => [
                     'id' => $l->id,

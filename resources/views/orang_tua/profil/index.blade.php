@@ -15,8 +15,8 @@
 @push('styles')
     <style>
         /* =========================================
-                       PROFIL ANAK
-                    ========================================= */
+                                   PROFIL ANAK
+                                ========================================= */
 
         .profil-page {
             display: flex;
@@ -51,8 +51,8 @@
         }
 
         /* =========================================
-                       SECTION HEADING DI LUAR KARTU
-                    ========================================= */
+                                   SECTION HEADING DI LUAR KARTU
+                                ========================================= */
 
         .profil-section {
             display: flex;
@@ -91,8 +91,8 @@
         }
 
         /* =========================================
-                       KARTU
-                    ========================================= */
+                                   KARTU
+                                ========================================= */
 
         .profil-card {
             width: 100%;
@@ -109,8 +109,8 @@
         }
 
         /* =========================================
-                       IDENTITAS ANAK DAN FOTO
-                    ========================================= */
+                                   IDENTITAS ANAK DAN FOTO
+                                ========================================= */
 
         .identity-grid {
             display: flex;
@@ -231,8 +231,8 @@
         }
 
         /* =========================================
-                       INFORMASI ANAK DAN ORANG TUA
-                    ========================================= */
+                                   INFORMASI ANAK DAN ORANG TUA
+                                ========================================= */
 
         .info-grid {
             display: grid;
@@ -265,8 +265,8 @@
         }
 
         /* =========================================
-                       INFORMASI POSYANDU
-                    ========================================= */
+                                   INFORMASI POSYANDU
+                                ========================================= */
 
         .posyandu-details {
             display: flex;
@@ -298,8 +298,8 @@
         }
 
         /* =========================================
-                       PESAN FOTO (Berhasil/Gagal)
-                    ========================================= */
+                                   PESAN FOTO (Berhasil/Gagal)
+                                ========================================= */
 
         .photo-message {
             margin: 0.5rem 0 0;
@@ -335,8 +335,8 @@
         }
 
         /* =========================================
-                       RESPONSIVE
-                    ========================================= */
+                                   RESPONSIVE
+                                ========================================= */
 
         @media (max-width: 767px) {
             .profil-page {
@@ -572,7 +572,12 @@
                             {{ $anak->jenis_kelamin_label ?? '–' }}
                         </span>
                     </div>
-
+                    <div class="info-item">
+                        <span class="label">Alamat</span>
+                        <span class="value">
+                            {{ $anak->alamat ?: 'Belum diisi' }}
+                        </span>
+                    </div>
                 </div>
             </div>
         </section>
@@ -601,12 +606,12 @@
 
                     <div class="info-item">
                         <span class="label">Nama Ayah</span>
-                        <span class="value">{{ $anak->orangTua?->nama_ayah ?: '–' }}</span>
+                        <span class="value">{{ $anak->nama_ayah ?: 'Belum diisi' }}</span>
                     </div>
 
                     <div class="info-item">
                         <span class="label">Nama Ibu</span>
-                        <span class="value">{{ $anak->orangTua?->nama_ibu ?: '–' }}</span>
+                        <span class="value">{{ $anak->nama_ibu ?: 'Belum diisi' }}</span>
                     </div>
 
                 </div>

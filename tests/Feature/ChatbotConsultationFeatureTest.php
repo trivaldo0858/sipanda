@@ -8,20 +8,17 @@ use App\Models\JadwalPelayananBidan;
 use App\Models\KonsultasiBidan;
 use App\Models\LampiranPesan;
 use App\Models\OrangTua;
-use App\Models\Pemeriksaan;
 use App\Models\Pengguna;
 use App\Models\Percakapan;
 use App\Models\PesanPercakapan;
 use App\Models\Posyandu;
 use App\Services\Chatbot\AI\GeminiProvider;
-use App\Services\Chatbot\AI\OllamaProvider;
 use App\Services\Chatbot\ConsultationService;
 use App\Services\Chatbot\ConversationRetentionService;
 use App\Services\Chatbot\KnowledgeBase\KnowledgeBaseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
@@ -108,26 +105,27 @@ class ChatbotConsultationFeatureTest extends TestCase
         return $this->withSession(['orang_tua_nik_anak' => $anak->nik_anak]);
     }
 
-    private function mockAi(?callable $gemini = null, ?callable $ollama = null, bool $ollamaAvailable = true): void
+    private function mockAi(?callable $gemini = null): void
     {
         $geminiMock = Mockery::mock(GeminiProvider::class);
-        $geminiMock->shouldReceive('isAvailable')->andReturn(true)->byDefault();
+
+        $geminiMock->shouldReceive('isAvailable')
+            ->andReturn(true)
+            ->byDefault();
+
         if ($gemini) {
             $gemini($geminiMock);
         } else {
-            $geminiMock->shouldReceive('chat')->andReturn(['content' => 'Jawaban edukasi umum.', 'provider' => 'gemini', 'model' => 'g'])->byDefault();
-        }
-
-        $ollamaMock = Mockery::mock(OllamaProvider::class);
-        $ollamaMock->shouldReceive('isAvailable')->andReturn($ollamaAvailable)->byDefault();
-        if ($ollama) {
-            $ollama($ollamaMock);
-        } else {
-            $ollamaMock->shouldReceive('chat')->andReturn(['content' => 'Jawaban berbasis data anak.', 'provider' => 'ollama', 'model' => 'o'])->byDefault();
+            $geminiMock->shouldReceive('chat')
+                ->andReturn([
+                    'content' => 'Jawaban edukasi umum.',
+                    'provider' => 'gemini',
+                    'model' => 'g',
+                ])
+                ->byDefault();
         }
 
         $this->app->instance(GeminiProvider::class, $geminiMock);
-        $this->app->instance(OllamaProvider::class, $ollamaMock);
     }
 
     public function test_orang_tua_hanya_akses_data_anaknya_sendiri(): void
@@ -164,40 +162,44 @@ class ChatbotConsultationFeatureTest extends TestCase
         $this->assertDatabaseMissing('percakapan', ['nik_anak' => $anak2->nik_anak]);
     }
 
-    public function test_gemini_hanya_untuk_pertanyaan_umum_dan_data_anak_tidak_ke_gemini(): void
+    public function test_gemini_hanya_menerima_pertanyaan_umum(): void
     {
         $b = $this->seedBase();
-        $geminiCalled = false;
-        $ollamaCalled = false;
-        $geminiMock = Mockery::mock(GeminiProvider::class);
-        $geminiMock->shouldReceive('isAvailable')->andReturn(true);
-        $geminiMock->shouldReceive('chat')->andReturnUsing(function ($messages, $context) use (&$geminiCalled, $b) {
-            $geminiCalled = true;
-            $all = json_encode($messages) . json_encode($context);
-            $this->assertStringNotContainsString($b['anak']->nik_anak, $all);
-            $this->assertStringNotContainsString('NIK', $all);
+        $geminiCallCount = 0;
 
-            return ['content' => 'Edukasi umum', 'provider' => 'gemini', 'model' => 'g'];
+        $this->mockAi(function ($gemini) use (&$geminiCallCount) {
+            $gemini->shouldReceive('chat')
+                ->once()
+                ->andReturnUsing(function ($messages, $context) use (&$geminiCallCount) {
+                    $geminiCallCount++;
+
+                    return [
+                        'content' => 'Edukasi umum',
+                        'provider' => 'gemini',
+                        'model' => 'g',
+                    ];
+                });
         });
-        $ollamaMock = Mockery::mock(OllamaProvider::class);
-        $ollamaMock->shouldReceive('isAvailable')->andReturn(true);
-        $ollamaMock->shouldReceive('chat')->andReturnUsing(function ($messages, $context) use (&$ollamaCalled) {
-            $ollamaCalled = true;
 
-            return ['content' => 'Jawab anak', 'provider' => 'ollama', 'model' => 'o'];
-        });
-        $this->app->instance(GeminiProvider::class, $geminiMock);
-        $this->app->instance(OllamaProvider::class, $ollamaMock);
+        $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.send'), [
+                'message' => 'Apa manfaat imunisasi?',
+            ])
+            ->assertOk();
 
-        $this->orangTuaSession($b['anak'])->postJson(route('chat.send'), ['message' => 'Apa manfaat imunisasi?'])->assertOk();
-        $this->assertTrue($geminiCalled, 'Gemini harus dipakai untuk edukasi umum');
-        $this->assertFalse($ollamaCalled, 'Ollama tidak dipakai untuk edukasi umum');
+        $this->assertSame(1, $geminiCallCount);
 
-        $geminiCalled = false;
-        $ollamaCalled = false;
-        $this->orangTuaSession($b['anak'])->postJson(route('chat.send'), ['message' => 'Bagaimana berat badan anak saya?'])->assertOk();
-        $this->assertTrue($ollamaCalled, 'Ollama harus dipakai untuk pertanyaan data anak');
-        $this->assertFalse($geminiCalled, 'Gemini tidak boleh dipakai untuk pertanyaan data anak');
+        $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.send'), [
+                'message' => 'Bagaimana berat badan anak saya?',
+            ])
+            ->assertOk();
+
+        $this->assertSame(
+            1,
+            $geminiCallCount,
+            'Pertanyaan pribadi anak tidak boleh dikirim ke Gemini.'
+        );
     }
 
     public function test_general_follow_up_uses_relevant_conversation_history(): void
@@ -231,100 +233,84 @@ class ChatbotConsultationFeatureTest extends TestCase
         $this->assertSame('Berapa dosisnya?', $followUpMessages[2]['content']);
     }
 
-    public function test_fallback_lokal_ketika_ollama_tidak_tersedia_untuk_data_anak(): void
+    public function test_pertanyaan_data_pribadi_anak_ditolak_tanpa_memanggil_provider(): void
     {
         $b = $this->seedBase();
-        $geminiCalled = false;
-        $geminiMock = Mockery::mock(GeminiProvider::class);
-        $geminiMock->shouldReceive('isAvailable')->andReturn(true);
-        $geminiMock->shouldReceive('chat')->andReturnUsing(function () use (&$geminiCalled) {
-            $geminiCalled = true;
 
-            return ['content' => 'x', 'provider' => 'gemini', 'model' => 'g'];
-        });
-        $ollamaMock = Mockery::mock(OllamaProvider::class);
-        $ollamaMock->shouldReceive('isAvailable')->andReturn(false);
-        $ollamaMock->shouldNotReceive('chat');
-        $this->app->instance(GeminiProvider::class, $geminiMock);
-        $this->app->instance(OllamaProvider::class, $ollamaMock);
-
-        $res = $this->orangTuaSession($b['anak'])->postJson(route('chat.send'), ['message' => 'Bagaimana perkembangan anak saya?']);
-        $res->assertOk();
-        $msg = PesanPercakapan::where('pengirim', 'ai')->latest('id')->first();
-        $this->assertNotNull($msg);
-        $this->assertStringContainsString('basis pengetahuan lokal', $msg->isi);
-        $this->assertFalse($geminiCalled, 'Data anak tidak boleh ke Gemini saat Ollama tidak tersedia');
-    }
-
-    public function test_data_anak_question_sends_child_context_to_ollama(): void
-    {
-        $b = $this->seedBase();
-        config(['chatbot.ai.ollama.model' => 'qwen3:4b']);
-        Pemeriksaan::create([
-            'nik_anak' => $b['anak']->nik_anak,
-            'id_posyandu' => $b['posyandu']->id_posyandu,
-            'tgl_periksa' => '2026-10-05',
-            'berat_badan' => 75.5,
-            'tinggi_badan' => 90.2,
-        ]);
-
-        Http::fake([
-            '*api/tags*' => Http::response(['models' => [['name' => 'qwen3:4b']]], 200),
-            '*api/chat*' => Http::response([
-                'model' => 'qwen3:4b',
-                'message' => ['role' => 'assistant', 'content' => 'Berdasarkan data anak Budi, berat badan 75.5 kg dan tinggi 90.2 cm.'],
-                'done' => true,
-            ], 200),
-        ]);
-
-        $res = $this->orangTuaSession($b['anak'])->postJson(route('chat.send'), [
-            'message' => 'Berdasarkan data pemeriksaan anak saya yang tersimpan di aplikasi, bagaimana kondisi pertumbuhan anak saya? Jelaskan berdasarkan berat badan dan tinggi badan dari pemeriksaan terakhir.',
-        ]);
-        $res->assertOk();
-
-        Http::assertSent(function ($request) {
-            $body = (string) $request->body();
-
-            return str_contains($request->url(), 'api/chat')
-                && str_contains($body, 'qwen3:4b')
-                && str_contains($body, 'Berat badan: 75.5')
-                && (str_contains($body, 'Tinggi\/panjang badan: 90.2') || str_contains($body, 'Tinggi/panjang badan: 90.2'));
+        $this->mockAi(function ($gemini) {
+            $gemini->shouldNotReceive('chat');
         });
 
-        $msg = PesanPercakapan::where('pengirim', 'ai')->latest('id')->first();
-        $this->assertNotNull($msg);
-        $this->assertSame('Berdasarkan data anak Budi, berat badan 75.5 kg dan tinggi 90.2 cm.', $msg->isi);
-        $this->assertSame('ollama', $msg->meta['provider'] ?? null);
-        $this->assertSame('qwen3:4b', $msg->meta['model'] ?? null);
-    }
+        $res = $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.send'), [
+                'message' => 'Bagaimana perkembangan anak saya?',
+            ]);
 
-    public function test_ollama_failure_falls_back_to_local_with_note(): void
-    {
-        $b = $this->seedBase();
-        Pemeriksaan::create([
-            'nik_anak' => $b['anak']->nik_anak,
-            'id_posyandu' => $b['posyandu']->id_posyandu,
-            'tgl_periksa' => '2026-10-05',
-            'berat_badan' => 75.5,
-        ]);
-
-        Http::fake([
-            '*api/tags*' => Http::response(['models' => []], 200),
-            '*api/chat*' => Http::response(['error' => 'server error'], 500),
-        ]);
-
-        $res = $this->orangTuaSession($b['anak'])->postJson(route('chat.send'), [
-            'message' => 'Berdasarkan data pemeriksaan anak saya yang tersimpan di aplikasi, bagaimana kondisi pertumbuhan anak saya?',
-        ]);
         $res->assertOk();
 
-        $msg = PesanPercakapan::where('pengirim', 'ai')->latest('id')->first();
+        $msg = PesanPercakapan::where('pengirim', 'ai')
+            ->latest('id')
+            ->first();
+
         $this->assertNotNull($msg);
-        $this->assertStringContainsString('basis pengetahuan lokal', $msg->isi);
+        $this->assertStringContainsString(
+            'belum dapat',
+            strtolower($msg->isi)
+        );
+    }
+    public function test_data_pemeriksaan_anak_tidak_dikirim_ke_gemini(): void
+    {
+        $b = $this->seedBase();
+
+        $this->mockAi(function ($gemini) {
+            $gemini->shouldNotReceive('chat');
+        });
+
+        $res = $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.send'), [
+                'message' => 'Berat badan: 75.5 kg dan tinggi badan: 90.2 cm. Bagaimana kondisi pemeriksaan anak saya?',
+            ]);
+
+        $res->assertOk();
+
+        $msg = PesanPercakapan::where('pengirim', 'ai')
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($msg);
+        $this->assertStringContainsString(
+            'belum dapat',
+            strtolower($msg->isi)
+        );
+    }
+    public function test_gemini_gagal_untuk_pertanyaan_umum_menggunakan_fallback_lokal(): void
+    {
+        $b = $this->seedBase();
+
+        $this->mockAi(function ($gemini) {
+            $gemini->shouldReceive('chat')
+                ->once()
+                ->andThrow(new \RuntimeException('Gemini unavailable'));
+        });
+
+        $res = $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.send'), [
+                'message' => 'Apa manfaat imunisasi?',
+            ]);
+
+        $res->assertOk();
+
+        $msg = PesanPercakapan::where('pengirim', 'ai')
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($msg);
         $this->assertSame('local', $msg->meta['provider'] ?? null);
-        Http::assertNotSent(fn($request) => str_contains($request->url(), 'generateContent'));
+        $this->assertStringContainsString(
+            'basis pengetahuan lokal',
+            strtolower($msg->isi)
+        );
     }
-
     public function test_knowledge_base_tetap_pakai_versi_lokal_saat_sync_gagal(): void
     {
         $kb = app(KnowledgeBaseService::class);

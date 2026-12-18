@@ -3,18 +3,28 @@
 namespace Tests\Unit;
 
 use App\Services\Chatbot\AI\AIProviderService;
+use App\Services\Chatbot\AI\ChildDataPrivacyGuard;
 use App\Services\Chatbot\AI\GeminiProvider;
 use App\Services\Chatbot\AI\LocalFallbackProvider;
-use App\Services\Chatbot\AI\OllamaProvider;
 use Mockery;
 use Tests\TestCase;
 
 class AIProviderServiceTest extends TestCase
 {
+    private function makeService(
+        GeminiProvider $gemini,
+        LocalFallbackProvider $local
+    ): AIProviderService {
+        return new AIProviderService(
+            $gemini,
+            $local,
+            new ChildDataPrivacyGuard()
+        );
+    }
+
     public function test_gemini_only_receives_latest_question_without_child_history(): void
     {
         $gemini = Mockery::mock(GeminiProvider::class);
-        $ollama = Mockery::mock(OllamaProvider::class);
         $local = Mockery::mock(LocalFallbackProvider::class);
 
         $gemini->shouldReceive('isAvailable')
@@ -48,15 +58,9 @@ class AIProviderServiceTest extends TestCase
                 'model' => 'gemini-test',
             ]);
 
-        $ollama->shouldNotReceive('isAvailable');
-        $ollama->shouldNotReceive('chat');
         $local->shouldNotReceive('chat');
 
-        $service = new AIProviderService(
-            $gemini,
-            $ollama,
-            $local
-        );
+        $service = $this->makeService($gemini, $local);
 
         $history = [
             [
@@ -81,11 +85,9 @@ class AIProviderServiceTest extends TestCase
         $this->assertSame('gemini', $result['provider']);
     }
 
-
-    public function test_gemini_failure_goes_directly_to_local_without_calling_ollama(): void
+    public function test_gemini_failure_goes_directly_to_local(): void
     {
         $gemini = Mockery::mock(GeminiProvider::class);
-        $ollama = Mockery::mock(OllamaProvider::class);
         $local = Mockery::mock(LocalFallbackProvider::class);
 
         $gemini->shouldReceive('isAvailable')
@@ -96,9 +98,6 @@ class AIProviderServiceTest extends TestCase
             ->once()
             ->andThrow(new \RuntimeException('Gemini timeout'));
 
-        $ollama->shouldNotReceive('isAvailable');
-        $ollama->shouldNotReceive('chat');
-
         $local->shouldReceive('chat')
             ->once()
             ->andReturn([
@@ -107,7 +106,7 @@ class AIProviderServiceTest extends TestCase
                 'model' => null,
             ]);
 
-        $service = new AIProviderService($gemini, $ollama, $local);
+        $service = $this->makeService($gemini, $local);
 
         $result = $service->routeAndChat(
             'Apa manfaat imunisasi?',
@@ -118,28 +117,16 @@ class AIProviderServiceTest extends TestCase
         $this->assertSame('local', $result['provider']);
     }
 
-    public function test_child_data_question_never_sends_private_data_to_gemini(): void
+    public function test_child_data_question_is_rejected_without_calling_any_provider(): void
     {
         $gemini = Mockery::mock(GeminiProvider::class);
-        $ollama = Mockery::mock(OllamaProvider::class);
         $local = Mockery::mock(LocalFallbackProvider::class);
 
         $gemini->shouldNotReceive('isAvailable');
         $gemini->shouldNotReceive('chat');
+        $local->shouldNotReceive('chat');
 
-        $ollama->shouldReceive('isAvailable')
-            ->once()
-            ->andReturn(false);
-
-        $local->shouldReceive('chat')
-            ->once()
-            ->andReturn([
-                'content' => 'Layanan analisis data anak belum tersedia.',
-                'provider' => 'local',
-                'model' => null,
-            ]);
-
-        $service = new AIProviderService($gemini, $ollama, $local);
+        $service = $this->makeService($gemini, $local);
 
         $result = $service->routeAndChat(
             'Berapa berat badan anak saya pada pemeriksaan terakhir?',
@@ -150,7 +137,10 @@ class AIProviderServiceTest extends TestCase
             ]
         );
 
-        $this->assertSame('local', $result['provider']);
+        $this->assertSame('system', $result['provider']);
+        $this->assertStringContainsString(
+            'belum dapat mengakses',
+            $result['content']
+        );
     }
-
 }
