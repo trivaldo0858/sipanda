@@ -136,7 +136,7 @@
 
             <div class="p-5 border-b border-gray-200">
                 <h2 class="font-semibold text-gray-800">
-                    Riwayat Pemeriksaan
+                    Riwayat pemeriksaan
                 </h2>
                 <p class="text-sm text-gray-500 mt-1">
                     Catatan pertumbuhan balita berdasarkan pemeriksaan Posyandu.
