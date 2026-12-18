@@ -16,7 +16,7 @@
         </form>
     </div>
 
-    <div class="grid grid-cols-1 gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 gap-5 xl:grid-cols-[360px_minmax(0,1fr)] xl:items-start">
         <div class="space-y-4">
             <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
                 <h2 class="text-sm font-bold uppercase tracking-wide text-slate-500">Informasi Anak</h2>
@@ -59,16 +59,16 @@
             </div>
         </div>
 
-        <div class="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-            <div class="border-b border-slate-100 px-5 py-4">
+        <div class="flex h-[calc(100dvh-13rem)] min-h-[480px] flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm xl:sticky xl:top-4">
+            <div class="shrink-0 border-b border-slate-100 px-5 py-4">
                 <h2 class="font-bold text-slate-800">Percakapan</h2>
                 <p class="mt-1 text-xs text-slate-500">Bidan hanya dapat mengirim pesan teks. Foto dari orang tua dapat dilihat namun tidak dapat diunduh.</p>
             </div>
-            <div id="bidan-chat-messages" class="flex-1 space-y-3 overflow-y-auto bg-slate-50/50 p-4" style="min-height:320px;"></div>
-            <div class="border-t border-slate-100 p-4">
+            <div id="bidan-chat-messages" class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/50 p-4"></div>
+            <div class="shrink-0 border-t border-slate-100 bg-white p-4">
                 <form id="bidan-chat-form" class="flex items-end gap-2">
                     @csrf
-                    <textarea id="bidan-chat-input" rows="2" maxlength="2000" placeholder="Tulis pesan untuk orang tua..." class="flex-1 resize-none rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"></textarea>
+                    <textarea id="bidan-chat-input" rows="2" maxlength="2000" placeholder="Tulis pesan untuk orang tua... (Enter untuk kirim, Shift+Enter baris baru)" class="flex-1 resize-none rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"></textarea>
                     <button type="submit" class="h-11 rounded-xl bg-[#155DFC] px-4 text-sm font-semibold text-white hover:bg-blue-700">Kirim</button>
                 </form>
             </div>
@@ -117,15 +117,38 @@ document.addEventListener('DOMContentLoaded', function(){
     }
     setInterval(poll, 4000);
 
+    input.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){
+            e.preventDefault();
+            if(form.requestSubmit){ form.requestSubmit(); }
+            else { form.dispatchEvent(new Event('submit', {cancelable:true, bubbles:true})); }
+        }
+    });
+
     form.addEventListener('submit', async (e)=>{
         e.preventDefault();
         const text = input.value.trim();
         if(!text) return;
+        const btn = form.querySelector('button[type="submit"]');
+        if(btn) btn.disabled = true;
         try{
             const res = await fetch(sendUrl, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf,'X-Requested-With':'XMLHttpRequest'}, body: JSON.stringify({message:text})});
-            const data = await res.json();
-            if(res.ok && data.message){ messages.push(data.message); lastId = data.message.id; input.value=''; render(); }
-        }catch(e){}
+            const data = await res.json().catch(()=>null);
+            if(res.ok && data && data.message){
+                messages.push(data.message);
+                lastId = data.message.id;
+                input.value='';
+                render();
+            } else {
+                const err = (data && (data.message || (data.errors && Object.values(data.errors).flat()[0]))) || 'Pesan gagal dikirim. Coba lagi.';
+                alert(typeof err === 'string' ? err : 'Pesan gagal dikirim. Coba lagi.');
+            }
+        }catch(e){
+            alert('Pesan gagal dikirim. Periksa koneksi lalu coba lagi.');
+        } finally {
+            if(btn) btn.disabled = false;
+            input.focus();
+        }
     });
 });
 </script>
