@@ -6,19 +6,24 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Run the migrations.
+     * Menambahkan kolom nama_ayah jika belum tersedia.
+     * Kolom tetap nullable untuk menjaga data anak lama.
      */
     public function up(): void
     {
-        Schema::table('anak', function (Blueprint $table) {
-            $table->string('nama_ayah', 255)->nullable(false)->change();
-        });
+        if (!Schema::hasColumn('anak', 'nama_ayah')) {
+            Schema::table('anak', function (Blueprint $table) {
+                $table->string('nama_ayah', 100)->nullable();
+            });
+        }
     }
 
+    /**
+     * Tidak menghapus kolom saat rollback.
+     * Kolom mungkin sudah digunakan oleh data aplikasi.
+     */
     public function down(): void
     {
-        Schema::table('anak', function (Blueprint $table) {
-            $table->string('nama_ayah', 255)->nullable()->change();
-        });
+        // Sengaja tidak menghapus kolom nama_ayah.
     }
 };
