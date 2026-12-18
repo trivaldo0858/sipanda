@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Services\Chatbot\AI\ChildDataPrivacyGuard;
 use App\Services\Chatbot\AI\GeminiProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -20,6 +21,58 @@ class GeminiProviderTest extends TestCase
         ]);
     }
 
+    private function makeProvider(): GeminiProvider
+    {
+        return new GeminiProvider(new ChildDataPrivacyGuard());
+    }
+    public function test_gemini_rejects_free_format_child_measurement(): void
+    {
+        Http::fake();
+
+        try {
+            $this->makeProvider()->chat([
+                [
+                    'role' => 'user',
+                    'content' => 'BB 75,5 kg, TB 90,2 cm, lingkar kepala 45 cm',
+                ],
+            ]);
+
+            $this->fail('Data pemeriksaan anak seharusnya ditolak.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame(
+                'Pesan mengandung atau membutuhkan data pribadi anak.',
+                $e->getMessage()
+            );
+        }
+
+        Http::assertNothingSent();
+    }
+    public function test_gemini_rejects_private_data_in_assistant_history(): void
+    {
+        Http::fake();
+
+        try {
+            $this->makeProvider()->chat([
+                [
+                    'role' => 'user',
+                    'content' => 'Apa manfaat imunisasi?',
+                ],
+                [
+                    'role' => 'assistant',
+                    'content' => 'Nama anak: NAMA_RAHASIA_ANAK',
+                ],
+            ]);
+
+            $this->fail('Riwayat yang mengandung data pribadi seharusnya ditolak.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame(
+                'Pesan mengandung atau membutuhkan data pribadi anak.',
+                $e->getMessage()
+            );
+        }
+
+        Http::assertNothingSent();
+    }
     public function test_gemini_sends_api_key_through_header(): void
     {
         Http::fake([
@@ -36,7 +89,7 @@ class GeminiProviderTest extends TestCase
             ], 200),
         ]);
 
-        $provider = new GeminiProvider();
+        $provider = $this->makeProvider();
 
         $result = $provider->chat([
             ['role' => 'user', 'content' => 'Apa itu imunisasi?'],
@@ -65,6 +118,29 @@ class GeminiProviderTest extends TestCase
         );
     }
 
+    public function test_gemini_rejects_private_question_before_http_request(): void
+    {
+        Http::fake();
+
+        try {
+            $this->makeProvider()->chat([
+                [
+                    'role' => 'user',
+                    'content' => 'Berapa berat badan anak saya?',
+                ],
+            ]);
+
+            $this->fail('Pertanyaan pribadi seharusnya ditolak.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame(
+                'Pesan mengandung atau membutuhkan data pribadi anak.',
+                $e->getMessage()
+            );
+        }
+
+        Http::assertNothingSent();
+    }
+
     public function test_gemini_rejects_empty_response(): void
     {
         Http::fake([
@@ -76,7 +152,7 @@ class GeminiProviderTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Respons Gemini kosong.');
 
-        (new GeminiProvider())->chat([
+        $this->makeProvider()->chat([
             ['role' => 'user', 'content' => 'Apa itu imunisasi?'],
         ]);
     }
@@ -92,7 +168,7 @@ class GeminiProviderTest extends TestCase
             'Gemini HTTP 500: Tidak ada pesan error dari Google.'
         );
 
-        (new GeminiProvider())->chat([
+        $this->makeProvider()->chat([
             ['role' => 'user', 'content' => 'Apa itu imunisasi?'],
         ]);
     }

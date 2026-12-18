@@ -50,7 +50,6 @@ class PerkembanganController extends Controller
         abort_unless($anak, 404);
 
         $riwayatAsc = Pemeriksaan::query()
-            ->with(['bidan', 'posyandu'])
             ->where('nik_anak', $anak->nik_anak)
             ->orderBy('tgl_periksa')
             ->orderBy('id_periksa')
@@ -76,31 +75,29 @@ class PerkembanganController extends Controller
             ? ($statusGiziPeriksa[$pemeriksaanTerakhir->id_periksa] ?? 'Belum tersedia')
             : 'Belum tersedia';
 
-        $chartRows = $riwayatAsc->map(function (Pemeriksaan $pemeriksaan) use ($anak) {
-            $umurBulan = null;
-            if ($anak->tgl_lahir && $pemeriksaan->tgl_periksa) {
-                $interval = Carbon::parse($anak->tgl_lahir)->diff(
-                    Carbon::parse($pemeriksaan->tgl_periksa)
-                );
-                $umurBulan = ($interval->y * 12) + $interval->m;
-            }
 
+        $chartRows = $riwayatAsc->map(function (Pemeriksaan $pemeriksaan) {
             return [
-                'label' => $pemeriksaan->tgl_periksa?->format('d/m/Y') ?? 'Tanggal tidak tersedia',
-                'usia' => $umurBulan !== null ? "{$umurBulan} bln" : '—',
-                'berat' => $pemeriksaan->berat_badan,
-                'tinggi' => $pemeriksaan->tinggi_badan,
-                'lingkarKepala' => $pemeriksaan->lingkar_kepala,
+                'label' => $pemeriksaan->tgl_periksa?->format('d/m/Y') ?? '-',
+                'berat' => $pemeriksaan->berat_badan !== null
+                    ? (float) $pemeriksaan->berat_badan
+                    : null,
+                'tinggi' => $pemeriksaan->tinggi_badan !== null
+                    ? (float) $pemeriksaan->tinggi_badan
+                    : null,
+                'lingkarKepala' => $pemeriksaan->lingkar_kepala !== null
+                    ? (float) $pemeriksaan->lingkar_kepala
+                    : null,
             ];
         });
 
         $chartData = [
             'labels' => $chartRows->pluck('label')->all(),
-            'usia' => $chartRows->pluck('usia')->all(),
             'berat' => $chartRows->pluck('berat')->all(),
             'tinggi' => $chartRows->pluck('tinggi')->all(),
             'lingkarKepala' => $chartRows->pluck('lingkarKepala')->all(),
         ];
+
         $usiaPemeriksaan = $riwayatAsc->mapWithKeys(function (Pemeriksaan $pemeriksaan) use ($anak) {
             if (!$anak->tgl_lahir || !$pemeriksaan->tgl_periksa) {
                 return [$pemeriksaan->id_periksa => null];
