@@ -43,13 +43,14 @@
                 </div>
                 <div>
                     <dt class="text-xs font-semibold text-[#64748B]">Nama ibu</dt>
-                    <dd class="mt-1 text-sm font-medium text-[#0F172A]">{{ $anak->orangTua?->nama_ibu ?: 'Belum tersedia' }}
+                    <dd class="mt-1 text-sm font-medium text-[#0F172A]">
+                        {{ $anak->nama_ibu ?: 'Belum tersedia' }}
                     </dd>
                 </div>
                 <div>
                     <dt class="text-xs font-semibold text-[#64748B]">Nama ayah</dt>
                     <dd class="mt-1 text-sm font-medium text-[#0F172A]">
-                        {{ $anak->orangTua?->nama_ayah ?: 'Belum tersedia' }}
+                        {{ $anak->nama_ayah ?: 'Belum tersedia' }}
                     </dd>
                 </div>
             </dl>

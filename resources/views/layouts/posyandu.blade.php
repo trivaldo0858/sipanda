@@ -296,20 +296,10 @@
                                    ? 'bg-[#EBF3FF] text-[#0A63D8]'
                                    : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600' }}">
 
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="w-5 h-5 shrink-0"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true">
-                            <rect x="3" y="3" width="8" height="8" rx="1.5"/>
-                            <rect x="13" y="3" width="8" height="5" rx="1.5"/>
-                            <rect x="13" y="10" width="8" height="11" rx="1.5"/>
-                            <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                            <polyline points="9 22 9 12 15 12 15 22" />
                         </svg>
 
                         <span class="nav-label font-bold text-sm whitespace-nowrap">
@@ -355,7 +345,7 @@
                         </svg>
 
                         <span class="nav-label font-bold text-sm whitespace-nowrap">
-                            Kelola Data Anak
+                            Data Anak
                         </span>
                     </a>
                 </div>
@@ -397,7 +387,7 @@
                         </svg>
 
                         <span class="nav-label font-bold text-sm whitespace-nowrap">
-                            Input Data Pemeriksaan
+                            Data Pemeriksaan
                         </span>
                     </a>
                 </div>
@@ -439,7 +429,7 @@
                         </svg>
 
                         <span class="nav-label font-bold text-sm whitespace-nowrap">
-                            Kelola Jadwal Posyandu
+                            Jadwal Posyandu
                         </span>
                     </a>
                 </div>
