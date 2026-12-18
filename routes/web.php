@@ -81,7 +81,7 @@ Route::prefix('bidan')
             ->parameters([
                 'imunisasi' => 'id',
             ]);
-            // Konsultasi / Live Chat
+        // Konsultasi / Live Chat
         Route::get('/konsultasi', [KonsultasiController::class, 'index'])
             ->name('konsultasi.index');
 
@@ -193,8 +193,8 @@ Route::prefix('posyandu')
             ])->name('logout');
 
             Route::get('/dashboard', [
-                PosyanduAnakController::class,
-                'dashboard',
+                \App\Http\Controllers\Web\Posyandu\DashboardController::class,
+                'index',
             ])->name('dashboard');
 
             // Data Anak

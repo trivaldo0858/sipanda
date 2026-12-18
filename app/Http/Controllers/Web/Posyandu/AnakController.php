@@ -12,12 +12,11 @@ use DateTimeInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
-use App\Models\Pengguna;
+use Illuminate\Support\Facades\Log;
 
 class AnakController extends Controller
 {
@@ -116,6 +115,7 @@ class AnakController extends Controller
         }
 
         $idPosyandu = $user->id_posyandu;
+
         $anak = Anak::with('posyandu')
             ->where('id_posyandu', $idPosyandu)
             ->where('nik_anak', $nik)
@@ -131,11 +131,15 @@ class AnakController extends Controller
             ->orderByDesc('tgl_pemberian')
             ->get();
 
-        return view('posyandu.anak.show', compact('anak', 'riwayatPemeriksaan', 'riwayatImunisasi'));
+        return view('posyandu.anak.show', compact(
+            'anak',
+            'riwayatPemeriksaan',
+            'riwayatImunisasi'
+        ));
     }
 
-    /**
-     * Menampilkan formulir perubahan data anak pada Posyandu yang aktif.
+    /**`
+     * Menampilkan formulir perubahan data anak.
      */
     public function edit(string $nik)
     {
@@ -153,9 +157,11 @@ class AnakController extends Controller
     }
 
     /**
-     * Mengunduh template Excel untuk data anak dan pemeriksaan.
-     * Template diisi dengan identitas anak dari Posyandu kader yang login.
-     * Kolom pemeriksaan (H-L) dikosongkan untuk diisi setelah pemeriksaan.
+     * Mengunduh template Excel data anak dan pemeriksaan.
+     */
+
+    /**
+     * Mengunduh template Excel data anak dan pemeriksaan.
      */
     public function downloadTemplate()
     {
@@ -167,23 +173,11 @@ class AnakController extends Controller
             'Akun belum terhubung dengan Posyandu.'
         );
 
+        // Kirim model Anak langsung ke Export.
+        // Data pemeriksaan tidak dimasukkan ke template.
         $anakData = Anak::where('id_posyandu', $user->id_posyandu)
             ->orderBy('nama_anak')
-            ->get()
-            ->map(function ($anak) {
-                return [
-                    'nik_anak' => $anak->nik_anak,
-                    'nama_anak' => $anak->nama_anak,
-                    'tgl_lahir' => $anak->tgl_lahir instanceof DateTimeInterface
-                        ? $anak->tgl_lahir->format('Y-m-d')
-                        : (string) ($anak->tgl_lahir ?? ''),
-                    'jenis_kelamin' => $anak->jenis_kelamin,
-                    'nama_ayah' => $anak->nama_ayah,
-                    'nama_ibu' => $anak->nama_ibu,
-                    'alamat' => $anak->alamat,
-                ];
-            })
-            ->all();
+            ->get();
 
         return Excel::download(
             new AnakTemplateExport($anakData),
@@ -191,8 +185,9 @@ class AnakController extends Controller
         );
     }
 
+
     /**
-     * Mengimpor data anak dan pemeriksaan untuk Posyandu yang sedang login.
+     * Mengimpor data anak dan pemeriksaan.
      */
     public function import(Request $request)
     {
@@ -210,40 +205,105 @@ class AnakController extends Controller
             true
         );
 
-        $sheets = Excel::toCollection(new AnakImport, $request->file('file'));
+        $sheets = Excel::toCollection(
+            new AnakImport,
+            $request->file('file')
+        );
+
         $rows = $sheets->first() ?? collect();
 
-        // Konversi rows ke array of arrays for processing
         $rowData = [];
+
         foreach ($rows as $rowIndex => $row) {
-            // Lewita baris contoh pada Excel baris 3 (Collection index 0)
-            // dengan headingRow(2), Collection index 0 adalah Excel baris 3 (contoh),
-            // mulai proses data sebenarnya dari index 1 (Excel baris 4)
-            if ($rowIndex === 0) {
+            $values = $row->toArray();
+            // Normalisasi nama kolom Excel agar kompatibel
+// dengan format heading yang digunakan Laravel Excel.
+            $headerAliases = [
+                'nik_anak' => ['nik_anak', 'nik_anak_16_digit'],
+                'tgl_lahir' => ['tgl_lahir', 'tanggal_lahir'],
+                'tgl_periksa' => ['tgl_periksa', 'tanggal_pemeriksaan'],
+            ];
+
+            foreach ($headerAliases as $target => $aliases) {
+                if (!array_key_exists($target, $values)) {
+                    foreach ($aliases as $alias) {
+                        if (array_key_exists($alias, $values)) {
+                            $values[$target] = $values[$alias];
+                            break;
+                        }
+                    }
+                }
+            }
+            $nikRaw = $values['nik_anak'] ?? null;
+            $nikString = trim((string) ($nikRaw ?? ''));
+
+            Log::debug('Pemeriksaan pembacaan NIK Excel', [
+                'row_index' => $rowIndex,
+                'kolom_tersedia' => array_keys($values),
+                'kolom_nik_ditemukan' => array_key_exists('nik_anak', $values),
+                'tipe_nik' => get_debug_type($nikRaw),
+                'panjang_nik' => strlen($nikString),
+                'nik_valid' => preg_match('/^\d{16}$/', $nikString) === 1,
+                'nik_tersamarkan' => strlen($nikString) >= 4
+                    ? substr($nikString, 0, 2) . '************' . substr($nikString, -2)
+                    : $nikString,
+            ]);
+            $hasValue = collect($values)->contains(
+                fn($value) => $this->hasImportValue($value)
+            );
+
+            if (!$hasValue) {
                 continue;
             }
-            $values = $row->toArray();
+
+            $nik = trim((string) ($values['nik_anak'] ?? ''));
+            $nama = mb_strtoupper(
+                trim((string) ($values['nama_anak'] ?? ''))
+            );
+
+            // Lewati data contoh.
+            if (
+                $nik === '0000000000000000' ||
+                $nama === 'CONTOH ANAK'
+            ) {
+                continue;
+            }
+
             $rowData[$rowIndex] = $values;
         }
 
         $idPosyandu = $request->user()->id_posyandu;
 
-        // Ambil data pendukung dari database
+        // Ambil NIK anak yang sudah terdaftar di Posyandu ini.
         $existingAnakSamePosyandu = Anak::where('id_posyandu', $idPosyandu)
             ->pluck('nik_anak', 'nik_anak')
             ->toArray();
 
-        $existingAnakOtherPosyandu = Anak::whereNotIn('id_posyandu', [$idPosyandu])
+        // Ambil NIK anak yang terdaftar di Posyandu lain.
+        $existingAnakOtherPosyandu = Anak::where(
+            'id_posyandu',
+            '<>',
+            $idPosyandu
+        )
             ->pluck('nik_anak', 'nik_anak')
             ->toArray();
 
+        // Jadwal dibuat dengan tanggal sebagai key.
         $jadwalPosyandu = JadwalPosyandu::where('id_posyandu', $idPosyandu)
             ->get()
-            ->keyBy('id_jadwal')
-            ->tgl_kegiatan
-            ->toArray();
+            ->mapWithKeys(function ($jadwal) {
+                $tanggal = $jadwal->tgl_kegiatan instanceof DateTimeInterface
+                    ? $jadwal->tgl_kegiatan->format('Y-m-d')
+                    : date(
+                        'Y-m-d',
+                        strtotime((string) $jadwal->tgl_kegiatan)
+                    );
 
-        // Validasi dan proses baris sebelum transaksi
+                return [$tanggal => true];
+            })
+            ->all();
+
+        // Validasi dan susun baris yang boleh dieksekusi.
         $processed = $this->validateAndPlanImportRows(
             $rowData,
             $allowExcelDateSerial,
@@ -259,17 +319,27 @@ class AnakController extends Controller
                 ->withErrors(['import' => $processed['error']]);
         }
 
-        if (($processed['created'] ?? 0) + ($processed['updated'] ?? 0) === 0 && !isset($processed['skip_message'])) {
+        $totalValid = ($processed['created'] ?? 0)
+            + ($processed['pemeriksaanCreated'] ?? 0)
+            + ($processed['skipped'] ?? 0);
+
+        if ($totalValid === 0) {
+            $pesan = !empty($processed['errorMessages'])
+                ? implode(' ', $processed['errorMessages'])
+                : 'File tidak berisi data anak yang dapat diproses.';
+
             return redirect()
                 ->route('posyandu.anak.index')
-                ->withErrors([
-                    'import' => 'File tidak berisi data anak. Pastikan baris pertama berisi header template.',
-                ]);
+                ->withErrors(['import' => $pesan]);
         }
 
         try {
-            $counts = DB::transaction(function () use ($processed, $idPosyandu) {
-                return $this->executeImportInTransaction($processed, $idPosyandu);
+            $counts = DB::transaction(function () use ($processed, $idPosyandu, $allowExcelDateSerial) {
+                return $this->executeImportInTransaction(
+                    $processed,
+                    $idPosyandu,
+                    $allowExcelDateSerial
+                );
             });
         } catch (ValidationException $exception) {
             return redirect()
@@ -278,7 +348,6 @@ class AnakController extends Controller
         }
 
         $created = $counts['created'] ?? 0;
-        // $updated dihapus - identitas anak tidak diperbarui dari Excel
         $pemeriksaanCreated = $counts['pemeriksaanCreated'] ?? 0;
         $skipped = $counts['skipped'] ?? 0;
         $rejected = $counts['rejected'] ?? 0;
@@ -286,7 +355,7 @@ class AnakController extends Controller
         $successMessage = "Import berhasil: {$created} anak ditambahkan, {$pemeriksaanCreated} penimbangan disimpan";
 
         if ($skipped > 0) {
-            $successMessage .= ", {$skipped} baris dilewati (pemeriksaan sudah tercatat)";
+            $successMessage .= ", {$skipped} baris dilewati";
         }
 
         if ($rejected > 0) {
@@ -299,8 +368,8 @@ class AnakController extends Controller
     }
 
     /**
-     * Validasi dan rencanakan import rows.
-     * Returns structured data for execution in transaction.
+     * Memvalidasi data dan menyusun daftar baris yang boleh dieksekusi.
+     * Method ini tidak melakukan penyimpanan database.
      */
     private function validateAndPlanImportRows(
         array $rowData,
@@ -311,108 +380,149 @@ class AnakController extends Controller
         array $jadwalPosyandu
     ): array {
         $created = 0;
-        // $updated dihapus - identitas anak tidak diperbarui dari Excel
         $pemeriksaanCreated = 0;
         $skipped = 0;
         $rejected = 0;
+
         $errorMessages = [];
         $problemRows = [];
-        $nikCounts = []; // Untuk mendeteksi NIK ganda dalam file
-        $nikToRows = []; // Mapping NIK ke daftar baris
+        $nikCounts = [];
+        $nikToRows = [];
 
-        // Step 1: Validasi setiap baris dan hitung NIK ganda dalam file
+        // Hanya baris yang lolos validasi dimasukkan ke daftar ini.
+        $validRowData = [];
+
+        /*
+         * STEP 1.
+         * Validasi format NIK dan deteksi NIK ganda.
+         */
         foreach ($rowData as $rowIndex => $values) {
             $rowNumber = $rowIndex + 3;
+
             $nikRaw = $values['nik_anak'] ?? '';
             $nikNormalized = trim((string) $nikRaw);
 
-            // Validasi NIK 16 digit
             if (!preg_match('/^\d{16}$/', $nikNormalized)) {
                 $rejected++;
+
                 $errorMessages[] = "Baris {$rowNumber}: NIK anak harus terdiri dari 16 digit angka.";
                 $problemRows[] = [$rowNumber, 'NIK tidak valid'];
-                // Track NIK untuk deteksi ganda meskipun baris ini ditolak
-                if (!isset($nikCounts[$nikNormalized])) {
-                    $nikCounts[$nikNormalized] = 0;
-                }
-                $nikCounts[$nikNormalized]++;
+
+                $nikCounts[$nikNormalized] = ($nikCounts[$nikNormalized] ?? 0) + 1;
+
                 continue;
             }
 
-            // Track NIK untuk deteksi ganda
-            if (!isset($nikCounts[$nikNormalized])) {
-                $nikCounts[$nikNormalized] = 0;
-            }
-            $nikCounts[$nikNormalized]++;
+            $nikCounts[$nikNormalized] = ($nikCounts[$nikNormalized] ?? 0) + 1;
             $nikToRows[$nikNormalized][] = $rowNumber;
         }
 
-        // Step 2: Jika NIK ada lebih dari 1 kali dalam file, tolak baris-baris tersebut
+        /*
+         * STEP 2.
+         * Tolak semua baris yang memiliki NIK ganda.
+         */
         $niksToReject = [];
+
         foreach ($nikCounts as $nik => $count) {
             if ($count > 1) {
-                foreach ($nikToRows[$nik] as $rowNum) {
+                foreach ($nikToRows[$nik] ?? [] as $rowNum) {
                     $rejected++;
+
                     $errorMessages[] = "Baris {$rowNum}: NIK {$nik} muncul lebih dari sekali dalam file Excel.";
                     $problemRows[] = [$rowNum, 'NIK ganda dalam file'];
+
                     $niksToReject[$nik] = true;
                 }
             }
         }
 
-        // Step 3: Proses setiap baris yang valid
+        /*
+         * STEP 3.
+         * Validasi setiap baris.
+         */
         foreach ($rowData as $rowIndex => $values) {
             $rowNumber = $rowIndex + 3;
+
             $nik = trim((string) ($values['nik_anak'] ?? ''));
 
-            // Lewati baris jika NIK ganda dalam file
-            if (isset($niksToReject[$nik])) {
-                continue; // Sudah tercount di atas
+            if (
+                !preg_match('/^\d{16}$/', $nik) ||
+                isset($niksToReject[$nik])
+            ) {
+                continue;
             }
 
-            $nikNormalized = $nik; // sudah diverifikasi 16 digit
+            $nikNormalized = $nik;
 
-            // Ekstraksi data identitas
+            // Data identitas.
             $nama_anak = trim((string) ($values['nama_anak'] ?? ''));
-            $tgl_lahir = $this->parseExcelDate($values['tgl_lahir'] ?? null, $allowExcelDateSerial);
-            $jenis_kelamin = strtoupper(trim((string) ($values['jenis_kelamin'] ?? '')));
+
+            $tgl_lahir = $this->parseExcelDate(
+                $values['tgl_lahir'] ?? null,
+                $allowExcelDateSerial
+            );
+
+            $jenis_kelamin = strtoupper(
+                trim((string) ($values['jenis_kelamin'] ?? ''))
+            );
+
             $nama_ayah = trim((string) ($values['nama_ayah'] ?? ''));
             $nama_ibu = trim((string) ($values['nama_ibu'] ?? ''));
             $alamat = trim((string) ($values['alamat'] ?? ''));
 
-            // Ekstraksi data pemeriksaan
-            $tgl_periksa = $this->parseExcelDate($values['tgl_periksa'] ?? null, $allowExcelDateSerial);
-            $berat_badan = $this->parseNullableFloat($values['berat_badan'] ?? null);
-            $tinggi_badan = $this->parseNullableFloat($values['tinggi_badan'] ?? null);
-            $lingkar_kepala = $this->parseNullableFloat($values['lingkar_kepala'] ?? null);
+            // Data pemeriksaan.
+            $tgl_periksa = $this->parseExcelDate(
+                $values['tgl_periksa'] ?? null,
+                $allowExcelDateSerial
+            );
+
+            $berat_badan = $this->parseNullableFloat(
+                $values['berat_badan'] ?? null
+            );
+
+            $tinggi_badan = $this->parseNullableFloat(
+                $values['tinggi_badan'] ?? null
+            );
+
+            $lingkar_kepala = $this->parseNullableFloat(
+                $values['lingkar_kepala'] ?? null
+            );
+
             $keluhan = trim((string) ($values['keluhan'] ?? ''));
 
-            $hasPemeriksaan = !is_null($tgl_periksa) || !is_null($berat_badan) || !is_null($tinggi_badan) || !is_null($lingkar_kepala) || $keluhan !== '';
+            $hasPemeriksaan = (
+                !is_null($tgl_periksa) ||
+                !is_null($berat_badan) ||
+                !is_null($tinggi_badan) ||
+                !is_null($lingkar_kepala) ||
+                $keluhan !== ''
+            );
 
-            // ===== CEK KEMENADANAN =====
-
-            // Kasus 1: NIK sudah terdaftar di database untuk Posyandu INI
+            /*
+             * KASUS 1.
+             * Anak sudah terdaftar di Posyandu ini.
+             */
             if (isset($existingAnakSamePosyandu[$nikNormalized])) {
                 $anak = Anak::where('nik_anak', $nikNormalized)
                     ->where('id_posyandu', $idPosyandu)
                     ->first();
 
-                // Jika NIK terdaftar di Posyandu LAIN
-                if ($anak && (string) $anak->id_posyandu !== (string) $idPosyandu) {
+                if (!$anak) {
                     $rejected++;
-                    $errorMessages[] = "Baris {$rowNumber}: NIK {$nik} sudah terdaftar pada Posyandu lain.";
-                    $problemRows[] = [$rowNumber, 'NIK terdaftar di Posyandu lain'];
+                    $errorMessages[] = "Baris {$rowNumber}: Data anak tidak ditemukan pada Posyandu ini.";
+                    $problemRows[] = [$rowNumber, 'Data anak tidak ditemukan'];
                     continue;
                 }
 
-                // Jika seluruh kolom pemeriksaan kosong -> lewati baris (tidak ada perubahan identitas)
+                // Identitas anak lama tidak diubah.
+                // Nama ayah boleh tetap kosong.
+
                 if (!$hasPemeriksaan) {
                     $skipped++;
                     continue;
                 }
 
-                // Jika ada data pemeriksaan -> validasi dan buat pemeriksaan baru
-                // Validasi kolom pemeriksaan
+                // Validasi kelengkapan pemeriksaan.
                 $validationResult = $this->validatePemeriksaanColumns(
                     $tgl_periksa,
                     $berat_badan,
@@ -423,24 +533,29 @@ class AnakController extends Controller
 
                 if ($validationResult['fails']) {
                     $rejected++;
+
                     $errorMessages[] = "Baris {$rowNumber}: " . $validationResult['message'];
                     $problemRows[] = [$rowNumber, $validationResult['message']];
+
                     continue;
                 }
 
-                // Validasi jadwal posyandu
-                $jadwalKey = $tgl_periksa->format('Y-m-d');
+                // Tanggal sudah berupa string Y-m-d.
+                $jadwalKey = $tgl_periksa;
+
                 if (!isset($jadwalPosyandu[$jadwalKey])) {
                     $rejected++;
+
                     $errorMessages[] = "Baris {$rowNumber}: Tanggal pemeriksaan {$jadwalKey} tidak sesuai jadwal Posyandu.";
                     $problemRows[] = [$rowNumber, 'Tanggal tidak sesuai jadwal'];
+
                     continue;
                 }
 
-                // Cek pemeriksaan ganda: sama anak, sama tanggal, sama posyandu
+                // Periksa pemeriksaan yang sudah tercatat.
                 $existingPeriksa = Pemeriksaan::where('nik_anak', $nikNormalized)
                     ->where('id_posyandu', $idPosyandu)
-                    ->where('tgl_periksa', $jadwalKey)
+                    ->whereDate('tgl_periksa', $jadwalKey)
                     ->exists();
 
                 if ($existingPeriksa) {
@@ -448,85 +563,87 @@ class AnakController extends Controller
                     continue;
                 }
 
-                // Buat pemeriksaan baru
-                $anak->pemeriksaan()->create([
-                    'tgl_periksa' => $tgl_periksa,
-                    'berat_badan' => $berat_badan,
-                    'tinggi_badan' => $tinggi_badan,
-                    'lingkar_kepala' => $lingkar_kepala,
-                    'keluhan' => $keluhan,
-                    'id_posyandu' => $idPosyandu,
-                ]);
-
+                // Baris valid. Penyimpanan dilakukan saat eksekusi.
+                $validRowData[$rowIndex] = $values;
                 $pemeriksaanCreated++;
+
                 continue;
             }
 
-            // Kasus 2: NIK BARU (belum terdaftar di database sama saja)
-
-            // Cek apakah NIK sudah terdaftar di Posyandu LAIN
+            /*
+             * KASUS 2.
+             * NIK sudah terdaftar di Posyandu lain.
+             */
             if (isset($existingAnakOtherPosyandu[$nikNormalized])) {
                 $rejected++;
+
                 $errorMessages[] = "Baris {$rowNumber}: NIK {$nik} sudah terdaftar pada Posyandu lain.";
                 $problemRows[] = [$rowNumber, 'NIK terdaftar di Posyandu lain'];
+
                 continue;
             }
 
-            // Validasi identitas anak wajib lengkap
-            if (trim($nama_anak) === '') {
+            /*
+             * KASUS 3.
+             * Anak baru. Seluruh identitas wajib lengkap.
+             */
+            if ($nama_anak === '') {
                 $rejected++;
+
                 $errorMessages[] = "Baris {$rowNumber}: Nama anak wajib diisi.";
                 $problemRows[] = [$rowNumber, 'Nama anak kosong'];
+
                 continue;
             }
 
             if ($tgl_lahir === null) {
                 $rejected++;
+
                 $errorMessages[] = "Baris {$rowNumber}: Tanggal lahir wajib diisi.";
                 $problemRows[] = [$rowNumber, 'Tanggal lahir tidak valid'];
+
                 continue;
             }
 
-            if (!in_array($jenis_kelamin, ['L', 'P'])) {
+            if (!in_array($jenis_kelamin, ['L', 'P'], true)) {
                 $rejected++;
+
                 $errorMessages[] = "Baris {$rowNumber}: Jenis kelamin wajib diisi dengan L atau P.";
                 $problemRows[] = [$rowNumber, 'Jenis kelamin salah'];
+
                 continue;
             }
 
-            if (trim($nama_ayah) === '') {
+            if ($nama_ayah === '') {
                 $rejected++;
+
                 $errorMessages[] = "Baris {$rowNumber}: Nama ayah wajib diisi.";
                 $problemRows[] = [$rowNumber, 'Nama ayah kosong'];
+
                 continue;
             }
 
-            if (trim($nama_ibu) === '') {
+            if ($nama_ibu === '') {
                 $rejected++;
+
                 $errorMessages[] = "Baris {$rowNumber}: Nama ibu wajib diisi.";
                 $problemRows[] = [$rowNumber, 'Nama ibu kosong'];
+
                 continue;
             }
 
-            if (trim($alamat) === '') {
+            if ($alamat === '') {
                 $rejected++;
+
                 $errorMessages[] = "Baris {$rowNumber}: Alamat wajib diisi.";
                 $problemRows[] = [$rowNumber, 'Alamat kosong'];
+
                 continue;
             }
 
-            // Validasi jadwal posyandu (hanya jika ada data pemeriksaan)
-            if ($hasPemeriksaan) {
-                $jadwalKey = $tgl_periksa->format('Y-m-d');
-                if (!isset($jadwalPosyandu[$jadwalKey])) {
-                    $rejected++;
-                    $errorMessages[] = "Baris {$rowNumber}: Tanggal pemeriksaan {$jadwalKey} tidak sesuai jadwal Posyandu.";
-                    $problemRows[] = [$rowNumber, 'Tanggal tidak sesuai jadwal'];
-                    continue;
-                }
-            }
-
-            // Validasi kolom pemeriksaan jika ada yang diisi
+            /*
+             * Validasi pemeriksaan anak baru.
+             */
             if ($hasPemeriksaan) {
                 $validationResult = $this->validatePemeriksaanColumns(
                     $tgl_periksa,
@@ -538,13 +655,27 @@ class AnakController extends Controller
 
                 if ($validationResult['fails']) {
                     $rejected++;
+
                     $errorMessages[] = "Baris {$rowNumber}: " . $validationResult['message'];
                     $problemRows[] = [$rowNumber, $validationResult['message']];
+
+                    continue;
+                }
+
+                $jadwalKey = $tgl_periksa;
+
+                if (!isset($jadwalPosyandu[$jadwalKey])) {
+                    $rejected++;
+
+                    $errorMessages[] = "Baris {$rowNumber}: Tanggal pemeriksaan {$jadwalKey} tidak sesuai jadwal Posyandu.";
+                    $problemRows[] = [$rowNumber, 'Tanggal tidak sesuai jadwal'];
+
                     continue;
                 }
             }
 
-            // Baris ini akan dibuat anak baru dan pemeriksaan
+            // Baris anak baru valid.
+            $validRowData[$rowIndex] = $values;
             $created++;
         }
 
@@ -555,101 +686,150 @@ class AnakController extends Controller
             'rejected' => $rejected,
             'errorMessages' => $errorMessages,
             'problemRows' => $problemRows,
-            'rowData' => $rowData,
+            'rowData' => $validRowData,
         ];
     }
 
     /**
-     * Execute import in database transaction with savepoints.
-     * Sets with savepoints allow partial rollback: if one row fails,
-     * other valid rows are still saved.
+     * Menjalankan import dalam transaksi database.
      */
-    private function executeImportInTransaction(array $processed, int $idPosyandu): array
-    {
-        $created = $processed['created'] ?? 0;
-        // $updated dihapus - identitas anak tidak diperbarui dari Excel
-        $pemeriksaanCreated = $processed['pemeriksaanCreated'] ?? 0;
+    private function executeImportInTransaction(
+        array $processed,
+        int $idPosyandu,
+        bool $allowExcelDateSerial
+    ): array {
+        // Penghitung eksekusi dimulai dari nol.
+        $created = 0;
+        $pemeriksaanCreated = 0;
+
         $skipped = $processed['skipped'] ?? 0;
         $rejected = $processed['rejected'] ?? 0;
         $rowData = $processed['rowData'] ?? [];
 
-        // Tracking NIK yang sudah dibuat di dalam transaction
-        $nikCreated = [];
-
-        // Start main transaction
         DB::beginTransaction();
 
         try {
             foreach ($rowData as $rowIndex => $values) {
-                $rowNumber = $rowIndex + 3;
                 $nik = trim((string) ($values['nik_anak'] ?? ''));
-                $nikNormalized = $nik;
 
-                // Set savepoint sebelum proses setiap baris
                 $spName = 'sp_before_row_' . $rowIndex;
+
                 DB::statement("SAVEPOINT {$spName}");
 
-                // Cek apakah NIK sudah ada di Posyandu ini
-                $existing = Anak::where('nik_anak', $nikNormalized)
+                $existing = Anak::where('nik_anak', $nik)
                     ->where('id_posyandu', $idPosyandu)
                     ->first();
 
-                $hasPemeriksaan = !is_null($this->parseExcelDate($values['tgl_periksa'] ?? null, true))
-                    || !is_null($this->parseNullableFloat($values['berat_badan'] ?? null))
-                    || !is_null($this->parseNullableFloat($values['tinggi_badan'] ?? null))
-                    || !is_null($this->parseNullableFloat($values['lingkar_kepala'] ?? null))
-                    || trim($values['keluhan'] ?? '') !== '';
+                $tgl_periksa = $this->parseExcelDate(
+                    $values['tgl_periksa'] ?? null,
+                    $allowExcelDateSerial
+                );
 
+                $berat_badan = $this->parseNullableFloat(
+                    $values['berat_badan'] ?? null
+                );
+
+                $tinggi_badan = $this->parseNullableFloat(
+                    $values['tinggi_badan'] ?? null
+                );
+
+                $lingkar_kepala = $this->parseNullableFloat(
+                    $values['lingkar_kepala'] ?? null
+                );
+
+                $keluhan = trim((string) ($values['keluhan'] ?? ''));
+
+                $hasPemeriksaan = (
+                    !is_null($tgl_periksa) ||
+                    !is_null($berat_badan) ||
+                    !is_null($tinggi_badan) ||
+                    !is_null($lingkar_kepala) ||
+                    $keluhan !== ''
+                );
+
+                /*
+                 * Anak sudah terdaftar.
+                 * Jangan mengubah identitasnya.
+                 */
                 if ($existing) {
-                    // NIK sudah ada di Posyandu ini - identity tidak diubah
-                    // Hanya create pemeriksaan jika ada dan belum ada
-                    if ($hasPemeriksaan && empty($nikCreated[$nikNormalized])) {
-                        $tgl_periksa = $this->parseExcelDate($values['tgl_periksa'] ?? null, true);
-                        $berat_badan = $this->parseNullableFloat($values['berat_badan'] ?? null);
-                        $tinggi_badan = $this->parseNullableFloat($values['tinggi_badan'] ?? null);
-                        $lingkar_kepala = $this->parseNullableFloat($values['lingkar_kepala'] ?? null);
-                        $keluhan = trim((string) ($values['keluhan'] ?? ''));
-
-                        try {
-                            $existing->pemeriksaan()->create([
-                                'tgl_periksa' => $tgl_periksa,
-                                'berat_badan' => $berat_badan,
-                                'tinggi_badan' => $tinggi_badan,
-                                'lingkar_kepala' => $lingkar_kepala,
-                                'keluhan' => $keluhan,
-                                'id_posyandu' => $idPosyandu,
-                            ]);
-                            $pemeriksaanCreated++;
-                            $nikCreated[$nikNormalized] = true;
-                        } catch (\Exception $e) {
-                            // Gagal create pemeriksaan, rollback ke savepoint
-                            DB::statement("ROLLBACK TO SAVEPOINT {$spName}");
-                            $rejected++;
-                        }
-                    } else {
-                        // Already has pemeriksaan or skipping - go to next row
-                        DB::release('sp_before_row_' . $rowIndex);
+                    if (!$hasPemeriksaan) {
+                        DB::statement("RELEASE SAVEPOINT {$spName}");
+                        continue;
                     }
+
+                    // Pemeriksaan ulang untuk mencegah duplikasi.
+                    $existingPeriksa = Pemeriksaan::where('nik_anak', $nik)
+                        ->where('id_posyandu', $idPosyandu)
+                        ->whereDate('tgl_periksa', $tgl_periksa)
+                        ->exists();
+
+                    if ($existingPeriksa) {
+                        $skipped++;
+
+                        DB::statement("RELEASE SAVEPOINT {$spName}");
+                        continue;
+                    }
+
+                    try {
+                        $existing->pemeriksaan()->create([
+                            'tgl_periksa' => $tgl_periksa,
+                            'berat_badan' => $berat_badan,
+                            'tinggi_badan' => $tinggi_badan,
+                            'lingkar_kepala' => $lingkar_kepala,
+                            'keluhan' => $keluhan,
+                            'id_posyandu' => $idPosyandu,
+                        ]);
+
+                        $pemeriksaanCreated++;
+
+                        DB::statement("RELEASE SAVEPOINT {$spName}");
+                    } catch (\Exception $e) {
+                        Log::error('Gagal menyimpan pemeriksaan saat impor Excel.', [
+                            'row_index' => $rowIndex,
+                            'exception' => get_class($e),
+                            'message' => $e->getMessage(),
+                        ]);
+
+                        DB::statement("ROLLBACK TO SAVEPOINT {$spName}");
+                        DB::statement("RELEASE SAVEPOINT {$spName}");
+
+                        $rejected++;
+                    }
+
                     continue;
                 }
 
-                // NIK BARU - buat anak dan pemeriksaan
-                $nama_anak = trim((string) ($values['nama_anak'] ?? ''));
-                $tgl_lahir = $this->parseExcelDate($values['tgl_lahir'] ?? null, true);
-                $jenis_kelamin = strtoupper(trim((string) ($values['jenis_kelamin'] ?? '')));
-                $nama_ayah = trim((string) ($values['nama_ayah'] ?? ''));
-                $nama_ibu = trim((string) ($values['nama_ibu'] ?? ''));
-                $alamat = trim((string) ($values['alamat'] ?? ''));
+                /*
+                 * Anak baru.
+                 */
+                $nama_anak = trim(
+                    (string) ($values['nama_anak'] ?? '')
+                );
 
-                $tgl_periksa = $this->parseExcelDate($values['tgl_periksa'] ?? null, true);
-                $berat_badan = $this->parseNullableFloat($values['berat_badan'] ?? null);
-                $tinggi_badan = $this->parseNullableFloat($values['tinggi_badan'] ?? null);
-                $lingkar_kepala = $this->parseNullableFloat($values['lingkar_kepala'] ?? null);
-                $keluhan = trim((string) ($values['keluhan'] ?? ''));
+                $tgl_lahir = $this->parseExcelDate(
+                    $values['tgl_lahir'] ?? null,
+                    $allowExcelDateSerial
+                );
+
+                $jenis_kelamin = strtoupper(
+                    trim((string) ($values['jenis_kelamin'] ?? ''))
+                );
+
+                $nama_ayah = trim(
+                    (string) ($values['nama_ayah'] ?? '')
+                );
+
+                $nama_ibu = trim(
+                    (string) ($values['nama_ibu'] ?? '')
+                );
+
+                $alamat = trim(
+                    (string) ($values['alamat'] ?? '')
+                );
 
                 try {
                     $anakBaru = Anak::create([
-                        'nik_anak' => $nikNormalized,
+                        'nik_anak' => $nik,
                         'id_posyandu' => $idPosyandu,
                         'nama_anak' => $nama_anak,
                         'tgl_lahir' => $tgl_lahir,
@@ -659,7 +839,6 @@ class AnakController extends Controller
                         'alamat' => $alamat,
                     ]);
 
-                    // Buat pemeriksaan jika ada
                     if ($hasPemeriksaan) {
                         $anakBaru->pemeriksaan()->create([
                             'tgl_periksa' => $tgl_periksa,
@@ -669,25 +848,30 @@ class AnakController extends Controller
                             'keluhan' => $keluhan,
                             'id_posyandu' => $idPosyandu,
                         ]);
+
                         $pemeriksaanCreated++;
                     }
 
                     $created++;
+
+                    DB::statement("RELEASE SAVEPOINT {$spName}");
                 } catch (\Exception $e) {
-                    // Gagal membuat anak, rollback ke savepoint
+                    Log::error('Gagal menyimpan anak baru saat impor Excel.', [
+                        'row_index' => $rowIndex,
+                        'exception' => get_class($e),
+                        'message' => $e->getMessage(),
+                    ]);
+
                     DB::statement("ROLLBACK TO SAVEPOINT {$spName}");
+                    DB::statement("RELEASE SAVEPOINT {$spName}");
+
                     $rejected++;
                 }
-
-                // Release savepoint setelah selesai
-                DB::release('sp_before_row_' . $rowIndex);
             }
 
-            // Commit transaksi jika semua proses berhasil
             DB::commit();
         } catch (\Exception $e) {
-            // Jika error kritis, rollback penuh
-            DB::rollback();
+            DB::rollBack();
             throw $e;
         }
 
@@ -700,31 +884,43 @@ class AnakController extends Controller
     }
 
     /**
-     * Parse Excel date to PHP date or return as-is.
+     * Mengubah tanggal Excel menjadi format Y-m-d.
      */
-    private function parseExcelDate($value, bool $allowExcelDateSerial): ?string
-    {
+    private function parseExcelDate(
+        $value,
+        bool $allowExcelDateSerial
+    ): ?string {
         if ($value === null || $value === '') {
             return null;
         }
 
-        if ($value instanceof \DateTimeInterface) {
+        if ($value instanceof DateTimeInterface) {
             return $value->format('Y-m-d');
         }
 
-        if ($allowExcelDateSerial && is_numeric($value) && (float) $value >= 1 && (float) $value <= 2958465) {
-            return ExcelDate::excelToDateTimeObject((float) $value)->format('Y-m-d');
+        if (
+            $allowExcelDateSerial &&
+            is_numeric($value) &&
+            (float) $value >= 1 &&
+            (float) $value <= 2958465
+        ) {
+            return ExcelDate::excelToDateTimeObject(
+                (float) $value
+            )->format('Y-m-d');
         }
 
         if (is_string($value)) {
-            // Coba parse format Y-m-d
+            $value = trim($value);
+
             if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-                return $value;
-            }
-            // Coba parse dari string
-            $parsed = \DateTime::createFromFormat('Y-m-d', $value);
-            if ($parsed !== false) {
-                return $parsed->format('Y-m-d');
+                $date = \DateTime::createFromFormat('!Y-m-d', $value);
+
+                if (
+                    $date !== false &&
+                    $date->format('Y-m-d') === $value
+                ) {
+                    return $value;
+                }
             }
         }
 
@@ -732,11 +928,11 @@ class AnakController extends Controller
     }
 
     /**
-     * Parse nullable float from Excel value.
+     * Mengubah nilai Excel menjadi float atau null.
      */
     private function parseNullableFloat($value): ?float
     {
-        if ($value === null || $value === '' || $value === '') {
+        if ($value === null || $value === '') {
             return null;
         }
 
@@ -746,9 +942,11 @@ class AnakController extends Controller
 
         if (is_string($value)) {
             $trimmed = trim($value);
+
             if ($trimmed === '') {
                 return null;
             }
+
             if (is_numeric($trimmed)) {
                 return (float) $trimmed;
             }
@@ -758,53 +956,82 @@ class AnakController extends Controller
     }
 
     /**
-     * Validate pemeriksaan columns.
+     * Memvalidasi kolom pemeriksaan.
      */
-    private function validatePemeriksaanColumns(?string $tgl_periksa, ?float $berat_badan, ?float $tinggi_badan, ?float $lingkar_kepala, string $keluhan): array
-    {
-        // Jika tgl_periksa tidak ada tapi ada data lain, cek
-        if ($tgl_periksa === null && $berat_badan === null && $tinggi_badan === null && $lingkar_kepala === null && $keluhan === '') {
+    private function validatePemeriksaanColumns(
+        ?string $tgl_periksa,
+        ?float $berat_badan,
+        ?float $tinggi_badan,
+        ?float $lingkar_kepala,
+        string $keluhan
+    ): array {
+        if (
+            $tgl_periksa === null &&
+            $berat_badan === null &&
+            $tinggi_badan === null &&
+            $lingkar_kepala === null &&
+            $keluhan === ''
+        ) {
             return ['fails' => false, 'message' => ''];
         }
 
-        // Tanggal pemeriksaan wajib jika ada data penimbangan
         if ($tgl_periksa === null) {
-            return ['fails' => true, 'message' => 'Tanggal pemeriksaan wajib diisi jika data penimbangan diisi.'];
+            return [
+                'fails' => true,
+                'message' => 'Tanggal pemeriksaan wajib diisi jika data penimbangan diisi.',
+            ];
         }
 
-        // Tanggal harus berformat Y-m-d
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl_periksa)) {
-            return ['fails' => true, 'message' => 'Tanggal pemeriksaan harus berformat YYYY-MM-DD.'];
+            return [
+                'fails' => true,
+                'message' => 'Tanggal pemeriksaan harus berformat YYYY-MM-DD.',
+            ];
         }
 
-        // Berat badan wajib diisi jika ada data pemeriksaan
         if ($berat_badan === null) {
-            return ['fails' => true, 'message' => 'Berat badan wajib diisi.'];
+            return [
+                'fails' => true,
+                'message' => 'Berat badan wajib diisi.',
+            ];
         }
 
-        // Tinggi badan wajib diisi jika ada data pemeriksaan
         if ($tinggi_badan === null) {
-            return ['fails' => true, 'message' => 'Tinggi badan wajib diisi.'];
+            return [
+                'fails' => true,
+                'message' => 'Tinggi badan wajib diisi.',
+            ];
         }
 
-        // Validasi rentang berat badan
         if ($berat_badan < 0 || $berat_badan > 200) {
-            return ['fails' => true, 'message' => 'Berat badan harus antara 0-200 kg.'];
+            return [
+                'fails' => true,
+                'message' => 'Berat badan harus antara 0-200 kg.',
+            ];
         }
 
-        // Validasi rentang tinggi badan
         if ($tinggi_badan < 0 || $tinggi_badan > 300) {
-            return ['fails' => true, 'message' => 'Tinggi badan harus antara 0-300 cm.'];
+            return [
+                'fails' => true,
+                'message' => 'Tinggi badan harus antara 0-300 cm.',
+            ];
         }
 
-        // Lingkar kepala boleh kosong, tapi jika diisi harus angka
-        if ($lingkar_kepala !== null && ($lingkar_kepala < 0 || $lingkar_kepala > 100)) {
-            return ['fails' => true, 'message' => 'Lingkar kepala harus antara 0-100 cm.'];
+        if (
+            $lingkar_kepala !== null &&
+            ($lingkar_kepala < 0 || $lingkar_kepala > 100)
+        ) {
+            return [
+                'fails' => true,
+                'message' => 'Lingkar kepala harus antara 0-100 cm.',
+            ];
         }
 
-        // Keluhan boleh kosong, tapi jika diisi harus string
         if ($keluhan !== '' && !is_string($keluhan)) {
-            return ['fails' => true, 'message' => 'Keluhan harus berupa teks.'];
+            return [
+                'fails' => true,
+                'message' => 'Keluhan harus berupa teks.',
+            ];
         }
 
         return ['fails' => false, 'message' => ''];
@@ -866,7 +1093,7 @@ class AnakController extends Controller
     }
 
     /**
-     * Memperbarui data anak tanpa mengubah NIK sebagai identitas rekam medis.
+     * Memperbarui data anak tanpa mengubah NIK.
      */
     public function update(Request $request, string $nik)
     {
@@ -906,7 +1133,7 @@ class AnakController extends Controller
     }
 
     /**
-     * Menghapus data anak dan riwayat yang terhubung sesuai aturan foreign key.
+     * Menghapus data anak.
      */
     public function destroy(string $nik)
     {
@@ -918,16 +1145,27 @@ class AnakController extends Controller
             ->with('success', 'Data anak dan riwayat terkait berhasil dihapus.');
     }
 
+    /**
+     * Mengambil data anak berdasarkan Posyandu yang sedang login.
+     */
     private function anakMilikPosyandu(string $nik): Anak
     {
         $user = Auth::user();
-        abort_unless($user->id_posyandu, 403, 'Akun belum terhubung dengan Posyandu.');
+
+        abort_unless(
+            $user->id_posyandu,
+            403,
+            'Akun belum terhubung dengan Posyandu.'
+        );
 
         return Anak::where('id_posyandu', $user->id_posyandu)
             ->where('nik_anak', $nik)
             ->firstOrFail();
     }
 
+    /**
+     * Memeriksa apakah nilai Excel berisi data.
+     */
     private function hasImportValue(mixed $value): bool
     {
         if ($value === null) {
@@ -939,38 +1177,5 @@ class AnakController extends Controller
         }
 
         return trim((string) $value) !== '';
-    }
-
-    private function importText(mixed $value): string
-    {
-        if ($value === null) {
-            return '';
-        }
-
-        if ($value instanceof DateTimeInterface) {
-            return $value->format('Y-m-d');
-        }
-
-        return trim((string) $value);
-    }
-
-    private function importNullableText(mixed $value): ?string
-    {
-        $text = $this->importText($value);
-
-        return $text === '' ? null : $text;
-    }
-
-    private function importDate(mixed $value, bool $allowExcelSerial): mixed
-    {
-        if ($value instanceof DateTimeInterface) {
-            return $value->format('Y-m-d');
-        }
-
-        if ($allowExcelSerial && is_numeric($value) && (float) $value >= 1 && (float) $value <= 2958465) {
-            return ExcelDate::excelToDateTimeObject((float) $value)->format('Y-m-d');
-        }
-
-        return is_string($value) ? trim($value) : $value;
     }
 }
