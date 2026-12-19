@@ -81,6 +81,7 @@ class DashboardController extends Controller
                 'kecamatan' => $item['kecamatan'],
                 'warna_majoritas' => $item['warna_majoritas'],
                 'risk_level' => $item['risk_level'],
+                'total_anak' => $item['total_anak'],
                 'total_anak_valid' => $item['total_anak_valid'],
                 'count_rendah' => $item['count_rendah'],
                 'count_sedang' => $item['count_sedang'],
@@ -121,6 +122,7 @@ class DashboardController extends Controller
                 'kecamatan' => $props['WADMKC'] ?? 'Unknown',
                 'warna_majoritas' => '#9CA3AF',
                 'risk_level' => 'tidak_ada_data',
+                'total_anak' => 0,
                 'total_anak_valid' => 0,
                 'count_rendah' => 0,
                 'count_sedang' => 0,
@@ -142,6 +144,7 @@ class DashboardController extends Controller
             ])
             ->select([
                 'id_posyandu',
+                'id_bidan',
                 'nama_posyandu',
                 'desa_kelurahan',
                 'kecamatan',

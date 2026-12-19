@@ -816,7 +816,7 @@
                                     </div>
 
                                     <div class="desa-stat-value">
-                                        ${dataRisk.total_anak_valid || 0}
+                                        ${dataRisk.total_anak || 0}
                                     </div>
 
                                     <div class="desa-stat-unit">
@@ -1124,7 +1124,7 @@
                                     </div>
 
                                     <div class="popup-bidan-name">
-                                        ${posyandu.bidan?.[0]?.nama_bidan ?? 'Belum ditentukan'}
+                                        ${posyandu.bidan?.nama_bidan ?? 'Belum ditentukan'}
                                     </div>
                                 </div>
                             </div>
