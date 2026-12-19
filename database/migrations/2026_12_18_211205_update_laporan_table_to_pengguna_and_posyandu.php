@@ -18,18 +18,15 @@ return new class extends Migration {
             );
         }
 
-        // Pastikan struktur awal sesuai hasil audit database produksi.
         if (
             !Schema::hasColumn('laporan', 'nip_bidan') ||
-            !Schema::hasColumn('laporan', 'id_posyandu') ||
-            Schema::hasColumn('laporan', 'id_user')
+            !Schema::hasColumn('laporan', 'id_posyandu')
         ) {
             throw new RuntimeException(
-                'Migrasi dibatalkan. Struktur tabel laporan tidak sesuai dengan hasil audit.'
+                'Migrasi dibatalkan. Struktur kolom laporan tidak sesuai.'
             );
         }
 
-        // Pastikan tidak ada laporan baru yang belum memiliki id_user.
         if (DB::table('laporan')->exists()) {
             throw new RuntimeException(
                 'Migrasi dibatalkan. Tabel laporan harus kosong sebelum perubahan struktur.'
@@ -45,12 +42,18 @@ return new class extends Migration {
             );
         }
 
-        // Tambahkan id_user sebagai pemilik laporan.
-        Schema::table('laporan', function (Blueprint $table) {
-            $table->unsignedBigInteger('id_user');
-        });
+        // Tambahkan id_user jika belum tersedia.
+        if (!Schema::hasColumn('laporan', 'id_user')) {
+            Schema::table('laporan', function (Blueprint $table) {
+                $table->unsignedBigInteger('id_user')->nullable();
+            });
+        }
 
-        // Samakan tipe id_posyandu dengan database lokal.
+        // Samakan tipe dan kewajiban kolom dengan database lokal.
+        DB::statement(
+            'ALTER TABLE laporan MODIFY id_user BIGINT UNSIGNED NOT NULL'
+        );
+
         DB::statement(
             'ALTER TABLE laporan MODIFY id_posyandu BIGINT UNSIGNED NULL'
         );
@@ -61,13 +64,13 @@ return new class extends Migration {
              MODIFY jenis_laporan ENUM('Bulanan', 'Tahunan') NOT NULL"
         );
 
-        // Hapus relasi lama ke Bidan.
+        // Hapus foreign key lama dan kolom nip_bidan.
         Schema::table('laporan', function (Blueprint $table) {
             $table->dropForeign('laporan_nip_bidan_foreign');
             $table->dropColumn('nip_bidan');
         });
 
-        // Tambahkan relasi sesuai struktur database lokal.
+        // Tambahkan foreign key sesuai database lokal.
         Schema::table('laporan', function (Blueprint $table) {
             $table->foreign('id_user')
                 ->references('id_user')
