@@ -666,12 +666,16 @@ class PredictionService
         // Periksa kegagalan proses sebelum membaca JSON.
         if (! $process->isSuccessful()) {
             $errorOutput = trim($process->getErrorOutput());
+            $stdoutResult = json_decode(trim($process->getOutput()), true);
+            $pythonMessage = is_array($stdoutResult) && isset($stdoutResult['message'])
+                ? trim((string) $stdoutResult['message'])
+                : '';
 
             throw new RuntimeException(
                 'Proses Python gagal. Exit code: '
                 .$process->getExitCode()
                 .'. Pesan: '
-                .($errorOutput ?: 'Tidak ada pesan error.')
+                .($pythonMessage ?: ($errorOutput ?: 'Tidak ada pesan error.'))
             );
         }
 
