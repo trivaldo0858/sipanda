@@ -5,7 +5,6 @@
 @section('content')
     <div class="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-6 font-sans">
 
-        {{-- Header --}}
         <div class="text-center mb-10">
             <h1 class="text-5xl font-black text-blue-600 tracking-tighter">
                 Posyandu-In
@@ -15,7 +14,6 @@
             </p>
         </div>
 
-        {{-- Login Card --}}
         <div
             class="w-full max-w-[440px] bg-white p-12 rounded-[3rem] shadow-2xl shadow-slate-200/60 border border-slate-50">
 
@@ -35,7 +33,6 @@
                             aria-invalid="{{ $errors->has('username') ? 'true' : 'false' }}"
                             class="w-full bg-transparent border-none outline-none text-slate-700 placeholder:text-slate-300 py-1 px-1 font-medium">
 
-                        {{-- Ikon User --}}
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-slate-300" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -44,9 +41,7 @@
                     </div>
 
                     @error('username')
-                        <p class="text-sm text-red-600" role="alert">
-                            {{ $message }}
-                        </p>
+                        <p class="text-sm text-red-600" role="alert">{{ $message }}</p>
                     @enderror
                 </div>
 
@@ -58,24 +53,51 @@
 
                     <div
                         class="relative flex items-center border-b-2 border-slate-100 focus-within:border-blue-600 transition-all duration-300 pb-2">
+
                         <input id="password" type="password" name="password" required placeholder="Masukkan kata sandi"
                             autocomplete="current-password" aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
-                            class="w-full bg-transparent border-none outline-none text-slate-700 placeholder:text-slate-300 py-1 px-1 font-medium">
+                            class="w-full min-w-0 bg-transparent border-none outline-none text-slate-700 placeholder:text-slate-300 py-1 px-1 font-medium">
 
-                        {{-- Ikon Lock --}}
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-slate-300" fill="none"
-                            viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                        </svg>
+                        {{-- Ikon Gembok --}}
+                        <span id="lockIcon" class="w-11 h-11 shrink-0 flex items-center justify-center text-slate-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                        </span>
+
+                        {{-- Tombol Mata --}}
+                        <button type="button" id="togglePassword" aria-label="Tampilkan kata sandi" aria-pressed="false"
+                            disabled
+                            class="hidden w-11 h-11 shrink-0 items-center justify-center text-slate-400 hover:text-blue-600 active:bg-blue-50 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-default">
+
+                            {{-- Ikon Mata --}}
+                            <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <path d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+
+                            {{-- Ikon Mata Dicoret --}}
+                            <svg id="eyeOffIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <path
+                                    d="M10.73 5.08A10.9 10.9 0 0112 5c5 0 8.27 3.11 10 5.5a1.8 1.8 0 010 2 16.9 16.9 0 01-4.2 4.2" />
+                                <path d="M6.61 6.61A16.9 16.9 0 002 12c1.73 2.39 5 5.5 10 5.5a10.7 10.7 0 004.1-.8" />
+                                <path d="m2 2 20 20" />
+                                <path d="M9.88 9.88a3 3 0 004.24 4.24" />
+                            </svg>
+                        </button>
                     </div>
 
                     @error('password')
-                        <p class="text-sm text-red-600" role="alert">
-                            {{ $message }}
-                        </p>
+                        <p class="text-sm text-red-600" role="alert">{{ $message }}</p>
                     @enderror
                 </div>
+
                 {{-- Cloudflare Turnstile --}}
                 <div class="flex justify-center">
                     <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="light">
@@ -100,6 +122,43 @@
                 </div>
 
                 <script>
+                    const passwordInput = document.getElementById('password');
+                    const togglePassword = document.getElementById('togglePassword');
+                    const lockIcon = document.getElementById('lockIcon');
+                    const eyeIcon = document.getElementById('eyeIcon');
+                    const eyeOffIcon = document.getElementById('eyeOffIcon');
+
+                    function updatePasswordIcon() {
+                        const hasPassword = passwordInput.value.length > 0;
+                        const isVisible = passwordInput.type === 'text';
+
+                        lockIcon.classList.toggle('hidden', hasPassword);
+                        togglePassword.classList.toggle('hidden', !hasPassword);
+                        togglePassword.classList.toggle('flex', hasPassword);
+                        togglePassword.disabled = !hasPassword;
+
+                        eyeIcon.classList.toggle('hidden', isVisible);
+                        eyeOffIcon.classList.toggle('hidden', !isVisible);
+
+                        togglePassword.setAttribute('aria-pressed', isVisible);
+                        togglePassword.setAttribute(
+                            'aria-label',
+                            isVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                        );
+                    }
+
+                    passwordInput.addEventListener('input', updatePasswordIcon);
+
+                    togglePassword.addEventListener('click', function () {
+                        if (!passwordInput.value.length) return;
+
+                        passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+                        updatePasswordIcon();
+                        passwordInput.focus();
+                    });
+
+                    updatePasswordIcon();
+
                     const loginForm = document.querySelector('form');
                     const loginButton = document.getElementById('loginButton');
                     const loginSpinner = document.getElementById('loginSpinner');
@@ -116,10 +175,9 @@
                         loginButtonText.textContent = 'Memproses...';
                     });
                 </script>
-
             </form>
         </div>
     </div>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer>
-    </script>
+
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 @endsection
