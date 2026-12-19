@@ -426,6 +426,134 @@
                 border-radius: 1rem;
             }
         }
+
+        /* =========================================
+           FLOATING BOTTOM NAVIGATION ORANG TUA
+        ========================================= */
+        #mobileBottomNav {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            #appShell {
+                display: block;
+                min-height: 100vh;
+                padding: .75rem;
+                padding-bottom: 6.5rem;
+            }
+
+            #sidebar {
+                display: none !important;
+            }
+
+            #mainContent {
+                width: 100%;
+                min-height: calc(100vh - 1.5rem);
+                padding: 1.25rem;
+                border-radius: 1.25rem;
+            }
+
+            #mobileBottomNav {
+                position: fixed;
+                z-index: 9999;
+                left: 50%;
+                bottom: max(.75rem, env(safe-area-inset-bottom));
+                transform: translateX(-50%);
+                display: flex;
+                align-items: stretch;
+                justify-content: space-around;
+                width: calc(100% - 1.5rem);
+                max-width: 520px;
+                min-height: 4.5rem;
+                padding: .5rem;
+                border: 1px solid #E2E8F0;
+                border-radius: 1.5rem;
+                background: rgba(255, 255, 255, .97);
+                box-shadow: 0 8px 30px rgba(15, 23, 42, .14);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+            }
+
+            #mobileBottomNav .mobile-nav-link,
+            #mobileBottomNav .mobile-nav-logout {
+                display: flex;
+                flex: 1 1 0;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: .2rem;
+                min-width: 0;
+                padding: .35rem .15rem;
+                border: 0;
+                border-radius: 1rem;
+                background: transparent;
+                color: #94A3B8;
+                font-family: inherit;
+                font-size: .65rem;
+                font-weight: 700;
+                line-height: 1.2;
+                text-decoration: none;
+                cursor: pointer;
+                transition: color .2s ease, background .2s ease;
+            }
+
+            #mobileBottomNav .mobile-nav-logout-form {
+                display: flex;
+                flex: 1 1 0;
+                min-width: 0;
+                margin: 0;
+            }
+
+            #mobileBottomNav .mobile-nav-logout {
+                width: 100%;
+            }
+
+            #mobileBottomNav .mobile-nav-link svg,
+            #mobileBottomNav .mobile-nav-logout svg {
+                width: 1.35rem;
+                height: 1.35rem;
+                flex-shrink: 0;
+            }
+
+            #mobileBottomNav .mobile-nav-link.active-link {
+                color: #0A63D8;
+                background: #EBF3FF;
+            }
+
+            #mobileBottomNav .mobile-nav-logout:hover {
+                color: #EF4444;
+                background: #FEF2F2;
+            }
+        }
+
+        @media (max-width: 380px) {
+            #mobileBottomNav {
+                min-height: 4.2rem;
+                padding: .4rem;
+            }
+
+            #mobileBottomNav .mobile-nav-link,
+            #mobileBottomNav .mobile-nav-logout {
+                font-size: .6rem;
+            }
+
+            #mobileBottomNav .mobile-nav-logout-form {
+                display: flex;
+                flex: 1 1 0;
+                min-width: 0;
+                margin: 0;
+            }
+
+            #mobileBottomNav .mobile-nav-logout {
+                width: 100%;
+            }
+
+            #mobileBottomNav .mobile-nav-link svg,
+            #mobileBottomNav .mobile-nav-logout svg {
+                width: 1.2rem;
+                height: 1.2rem;
+            }
+        }
     </style>
 
     @stack('styles')
@@ -550,6 +678,48 @@
         </main>
 
     </div>
+
+    {{-- Floating Bottom Navigation Mobile --}}
+    <nav id="mobileBottomNav" aria-label="Navigasi Orang Tua">
+        <a href="{{ route('orang-tua.dashboard') }}"
+            class="mobile-nav-link {{ request()->routeIs('orang-tua.dashboard') ? 'active-link' : '' }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <span>Dashboard</span>
+        </a>
+
+        <a href="{{ route('orang-tua.perkembangan') }}"
+            class="mobile-nav-link {{ request()->routeIs('orang-tua.perkembangan') ? 'active-link' : '' }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18M7 14l4-4 4 4 6-7"/>
+            </svg>
+            <span>Perkembangan</span>
+        </a>
+
+        <a href="{{ route('orang-tua.profil') }}"
+            class="mobile-nav-link {{ request()->routeIs('orang-tua.profil') ? 'active-link' : '' }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+            </svg>
+            <span>Profil</span>
+        </a>
+
+        <form action="{{ route('orang-tua.logout') }}" method="POST" class="mobile-nav-logout-form">
+            @csrf
+            <button type="submit" class="mobile-nav-logout" aria-label="Keluar dari akun">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" x2="9" y1="12" y2="12"/>
+                </svg>
+                <span>Keluar</span>
+            </button>
+        </form>
+    </nav>
+
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {

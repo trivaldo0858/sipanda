@@ -112,6 +112,7 @@ class VillageRiskMapService
                 'id' => $idFitur,
                 'nama_desa' => $props['NAMOBJ'] ?? 'Unknown',
                 'kecamatan' => $this->ambildeskKecamatanDariProps($props),
+                'total_anak' => 0,
                 'total_anak_valid' => 0,
                 'count_rendah' => 0,
                 'count_sedang' => 0,
@@ -169,6 +170,9 @@ class VillageRiskMapService
                 // (bisa terjadi jika nama tidak sesuai sama sekali)
                 continue;
             }
+
+            // Hitung semua anak terdaftar pada desa yang cocok.
+            $agregasi[$idFiturCocok]['total_anak']++;
 
             // 6. Ambil prediksi anak (gunakan cache jika ada)
             $prediksi = $this->ambildPrediksiDenganCache($anak);

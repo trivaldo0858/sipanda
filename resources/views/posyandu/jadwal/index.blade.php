@@ -52,11 +52,11 @@
 				</div>
 			@endif
 
-			<div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
+			<div class="grid min-w-0 items-start gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
 				<section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm"
 					aria-labelledby="calendar-heading">
 
-					<div class="flex flex-col gap-4 border-b border-[#E2E8F0] p-5 sm:flex-row sm:items-center sm:justify-between">
+					<div class="flex min-w-0 flex-col gap-3 border-b border-[#E2E8F0] p-3 sm:gap-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
 						<div class="flex items-center gap-3">
 							<a aria-label="Bulan sebelumnya"
 								href="{{ route('posyandu.jadwal.index', ['month' => $month->copy()->subMonth()->format('Y-m'), 'date' => $month->copy()->subMonth()->startOfMonth()->toDateString()]) }}"
@@ -112,7 +112,7 @@
 						</div>
 					</div>
 
-					<div class="p-3 sm:p-5">
+					<div class="min-w-0 p-2 sm:p-5">
 						<div class="grid grid-cols-7 border-b border-[#E2E8F0] pb-2 text-center text-[10px] font-bold uppercase tracking-wide text-[#64748B] sm:text-xs">
 							@foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $weekday)
 								<div>{{ $weekday }}</div>
@@ -123,10 +123,10 @@
 							@foreach ($calendarDays as $day)
 								<a href="{{ route('posyandu.jadwal.index', ['month' => $month->format('Y-m'), 'date' => $day['date']->toDateString()]) }}"
 									aria-label="{{ $day['date']->locale('id')->translatedFormat('d F Y') }}"
-									class="group min-h-14 border-b border-r border-[#E2E8F0] p-1 transition hover:bg-[#F8FAFC] sm:min-h-16 sm:p-1.5 {{ !$day['in_month'] ? 'bg-[#F8FAFC]/70 text-[#64748B]' : '' }} {{ $day['is_selected'] ? 'bg-[#155DFC]/10 ring-2 ring-inset ring-[#155DFC]' : '' }}">
+									class="group min-h-12 min-w-0 border-b border-r border-[#E2E8F0] p-0.5 transition hover:bg-[#F8FAFC] sm:min-h-16 sm:p-1.5 {{ !$day['in_month'] ? 'bg-[#F8FAFC]/70 text-[#64748B]' : '' }} {{ $day['is_selected'] ? 'bg-[#155DFC]/10 ring-2 ring-inset ring-[#155DFC]' : '' }}">
 
 									<span
-										class="mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold {{ $day['is_selected'] ? 'bg-[#155DFC] text-white' : ($day['is_today'] ? 'bg-[#155DFC]/10 text-[#155DFC]' : 'text-[#64748B]') }}">
+										class="mx-auto flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold sm:h-6 sm:w-6 sm:text-[11px] {{ $day['is_selected'] ? 'bg-[#155DFC] text-white' : ($day['is_today'] ? 'bg-[#155DFC]/10 text-[#155DFC]' : 'text-[#64748B]') }}">
 										{{ $day['date']->day }}
 									</span>
 
@@ -157,7 +157,7 @@
 					</div>
 				</section>
 
-				<div class="space-y-5">
+				<div class="min-w-0 space-y-4 sm:space-y-5">
 					<section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm"
 						aria-labelledby="session-heading">
 
@@ -175,7 +175,7 @@
 							</p>
 						</div>
 
-						<div class="space-y-4 p-5">
+						<div class="min-w-0 space-y-4 p-4 sm:p-5">
 							@if ($selectedSchedules->isNotEmpty())
 								@foreach ($selectedSchedules as $schedule)
 									<article class="{{ !$loop->first ? 'border-t border-[#E2E8F0] pt-4' : '' }}">
@@ -357,7 +357,7 @@
 		</div>
 
 		<div id="jadwal-modal"
-			class="fixed inset-0 z-50 items-center justify-center bg-[#0F172A]/50 p-4 {{ $editingSchedule || $errors->any() ? 'flex' : 'hidden' }}"
+			class="fixed inset-0 z-50 items-center justify-center overflow-y-auto bg-[#0F172A]/50 p-2 sm:p-4 {{ $editingSchedule || $errors->any() ? 'flex' : 'hidden' }}"
 			@if ($editingSchedule || $errors->any())
 				role="dialog"
 				aria-modal="true"
@@ -366,7 +366,7 @@
 				aria-hidden="true"
 			@endif>
 
-			<div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+			<div class="my-auto max-h-[calc(100dvh-1rem)] w-full min-w-0 max-w-3xl overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:max-h-[90vh] sm:p-7">
 				<div class="mb-5 flex items-start justify-between gap-4">
 					<div>
 						<p class="text-[10px] font-bold uppercase tracking-wide text-[#155DFC]">
