@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use InvalidArgumentException;
 use JsonException;
 use RuntimeException;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use UnexpectedValueException;
 
@@ -532,25 +533,81 @@ class PredictionService
         return $hasil;
     }
 
+    /**
+     * Menentukan executable Python yang tersedia di Windows maupun Linux.
+     */
+    private function resolvePythonExecutable(): string
+    {
+        $configured = getenv('ML_PYTHON_BIN')
+            ?: ($_ENV['ML_PYTHON_BIN'] ?? null)
+            ?: ($_SERVER['ML_PYTHON_BIN'] ?? null);
+
+        if (is_string($configured) && $configured !== '') {
+            if (is_file($configured)) {
+                return $configured;
+            }
+
+            $found = (new ExecutableFinder)->find($configured);
+
+            if ($found) {
+                return $found;
+            }
+
+            throw new RuntimeException(
+                'Python dari ML_PYTHON_BIN tidak ditemukan: '.$configured
+            );
+        }
+
+        $candidates = [
+            base_path('ml/.venv/Scripts/python.exe'),
+            base_path('ml/.venv/bin/python'),
+            base_path('ml/.venv/bin/python3'),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        $finder = new ExecutableFinder;
+
+        foreach (['python3', 'python'] as $command) {
+            $found = $finder->find($command);
+
+            if ($found) {
+                return $found;
+            }
+        }
+
+        throw new RuntimeException(
+            'Python tidak ditemukan. Atur ML_PYTHON_BIN atau pasang python3 di server.'
+        );
+    }
+
     public function predict(array $features): array
     {
-        $python = base_path('ml/.venv/Scripts/python.exe');
+        $python = $this->resolvePythonExecutable();
 
         $script = base_path(
             'ml/src/predict_simulation_v2.py'
         );
 
-        // Memastikan Python tersedia.
-        if (! is_file($python)) {
-            throw new RuntimeException(
-                'Python virtual environment tidak ditemukan: '.$python
-            );
-        }
+        $model = base_path(
+            'ml/models/decision_tree_simulasi_v2.joblib'
+        );
 
         // Memastikan script prediksi tersedia.
         if (! is_file($script)) {
             throw new RuntimeException(
                 'Script prediksi tidak ditemukan: '.$script
+            );
+        }
+
+        // Memastikan model prediksi tersedia.
+        if (! is_file($model)) {
+            throw new RuntimeException(
+                'Model prediksi tidak ditemukan: '.$model
             );
         }
 
@@ -567,21 +624,23 @@ class PredictionService
             );
         }
 
-        // Meneruskan environment Windows ke proses Python.
+        // Meneruskan environment proses ke Python.
         $environment = getenv();
 
         if (! is_array($environment)) {
             $environment = [];
         }
 
-        $systemRoot = getenv('SystemRoot')
-            ?: getenv('SYSTEMROOT')
-            ?: getenv('windir')
-            ?: getenv('WINDIR')
-            ?: 'C:\\Windows';
+        if (PHP_OS_FAMILY === 'Windows') {
+            $systemRoot = getenv('SystemRoot')
+                ?: getenv('SYSTEMROOT')
+                ?: getenv('windir')
+                ?: getenv('WINDIR')
+                ?: 'C:\\Windows';
 
-        $environment['SystemRoot'] = $systemRoot;
-        $environment['windir'] = $systemRoot;
+            $environment['SystemRoot'] = $systemRoot;
+            $environment['windir'] = $systemRoot;
+        }
 
         // Menjalankan Python dengan environment lengkap.
         $process = new Process(

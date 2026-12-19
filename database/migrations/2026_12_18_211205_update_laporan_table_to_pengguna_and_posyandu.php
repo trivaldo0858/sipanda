@@ -13,81 +13,112 @@ return new class extends Migration {
         }
 
         if (!Schema::hasTable('laporan')) {
-            throw new RuntimeException(
-                'Migrasi dibatalkan. Tabel laporan tidak ditemukan.'
-            );
+            return;
         }
 
-        if (
-            !Schema::hasColumn('laporan', 'nip_bidan') ||
-            !Schema::hasColumn('laporan', 'id_posyandu')
-        ) {
-            throw new RuntimeException(
-                'Migrasi dibatalkan. Struktur kolom laporan tidak sesuai.'
-            );
-        }
-
-        if (DB::table('laporan')->exists()) {
-            throw new RuntimeException(
-                'Migrasi dibatalkan. Tabel laporan harus kosong sebelum perubahan struktur.'
-            );
-        }
-
-        if (
-            !Schema::hasTable('pengguna') ||
-            !Schema::hasTable('posyandu')
-        ) {
-            throw new RuntimeException(
-                'Migrasi dibatalkan. Tabel pengguna atau posyandu tidak ditemukan.'
-            );
-        }
-
-        // Tambahkan id_user jika belum tersedia.
+        // Tambahkan kolom kepemilikan laporan bila belum tersedia.
         if (!Schema::hasColumn('laporan', 'id_user')) {
             Schema::table('laporan', function (Blueprint $table) {
                 $table->unsignedBigInteger('id_user')->nullable();
             });
         }
 
-        // Samakan tipe dan kewajiban kolom dengan database lokal.
-        DB::statement(
-            'ALTER TABLE laporan MODIFY id_user BIGINT UNSIGNED NOT NULL'
-        );
+        if (!Schema::hasColumn('laporan', 'id_posyandu')) {
+            Schema::table('laporan', function (Blueprint $table) {
+                $table->unsignedBigInteger('id_posyandu')->nullable();
+            });
+        }
 
-        DB::statement(
-            'ALTER TABLE laporan MODIFY id_posyandu BIGINT UNSIGNED NULL'
-        );
+        // Pindahkan data laporan lama (berdasarkan NIP bidan) ke id_user.
+        if (
+            Schema::hasColumn('laporan', 'nip_bidan') &&
+            Schema::hasTable('bidan') &&
+            Schema::hasColumn('bidan', 'id_user')
+        ) {
+            DB::statement(
+                'UPDATE laporan l
+                 JOIN bidan b ON b.nip = l.nip_bidan
+                 SET l.id_user = b.id_user
+                 WHERE l.id_user IS NULL'
+            );
+        }
 
-        // Samakan enum jenis_laporan dengan database lokal.
-        DB::statement(
-            "ALTER TABLE laporan
-             MODIFY jenis_laporan ENUM('Bulanan', 'Tahunan') NOT NULL"
-        );
+        // Hapus foreign key lama dan kolom nip_bidan bila masih ada.
+        if (Schema::hasColumn('laporan', 'nip_bidan')) {
+            try {
+                Schema::table('laporan', function (Blueprint $table) {
+                    $table->dropForeign('laporan_nip_bidan_foreign');
+                });
+            } catch (\Throwable $exception) {
+                // Foreign key mungkin sudah tidak ada.
+            }
 
-        // Hapus foreign key lama dan kolom nip_bidan.
-        Schema::table('laporan', function (Blueprint $table) {
-            $table->dropForeign('laporan_nip_bidan_foreign');
-            $table->dropColumn('nip_bidan');
-        });
+            Schema::table('laporan', function (Blueprint $table) {
+                $table->dropColumn('nip_bidan');
+            });
+        }
 
-        // Tambahkan foreign key sesuai database lokal.
-        Schema::table('laporan', function (Blueprint $table) {
-            $table->foreign('id_user')
-                ->references('id_user')
-                ->on('pengguna')
-                ->cascadeOnDelete();
+        // Samakan tipe kolom dengan database baru.
+        if (Schema::hasColumn('laporan', 'jenis_laporan')) {
+            DB::statement(
+                "ALTER TABLE laporan
+                 MODIFY jenis_laporan ENUM('Bulanan', 'Tahunan') NOT NULL"
+            );
+        } else {
+            DB::statement(
+                "ALTER TABLE laporan
+                 ADD jenis_laporan ENUM('Bulanan', 'Tahunan') NOT NULL"
+            );
+        }
 
-            $table->foreign('id_posyandu')
-                ->references('id_posyandu')
-                ->on('posyandu')
-                ->nullOnDelete();
-        });
+        if (Schema::hasColumn('laporan', 'id_posyandu')) {
+            DB::statement(
+                'ALTER TABLE laporan MODIFY id_posyandu BIGINT UNSIGNED NULL'
+            );
+        }
+
+        if (Schema::hasColumn('laporan', 'id_user')) {
+            DB::statement(
+                'ALTER TABLE laporan MODIFY id_user BIGINT UNSIGNED NULL'
+            );
+        }
+
+        // Tambahkan foreign key baru bila belum tersedia.
+        if (
+            Schema::hasTable('pengguna') &&
+            Schema::hasColumn('laporan', 'id_user')
+        ) {
+            try {
+                Schema::table('laporan', function (Blueprint $table) {
+                    $table->foreign('id_user')
+                        ->references('id_user')
+                        ->on('pengguna')
+                        ->cascadeOnDelete();
+                });
+            } catch (\Throwable $exception) {
+                // Foreign key sudah tersedia.
+            }
+        }
+
+        if (
+            Schema::hasTable('posyandu') &&
+            Schema::hasColumn('laporan', 'id_posyandu')
+        ) {
+            try {
+                Schema::table('laporan', function (Blueprint $table) {
+                    $table->foreign('id_posyandu')
+                        ->references('id_posyandu')
+                        ->on('posyandu')
+                        ->nullOnDelete();
+                });
+            } catch (\Throwable $exception) {
+                // Foreign key sudah tersedia.
+            }
+        }
     }
 
     public function down(): void
     {
-        throw new RuntimeException(
-            'Migrasi laporan tidak dapat dibatalkan otomatis karena struktur pemilik laporan sudah berubah.'
-        );
+        // Perubahan struktur laporan tidak dibatalkan otomatis agar data aman.
     }
 };

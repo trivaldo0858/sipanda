@@ -14,7 +14,13 @@ RUN apk add --no-cache \
     libpng-dev \
     libzip-dev \
     oniguruma-dev \
-    libxml2-dev
+    libxml2-dev \
+    icu-dev \
+    python3 \
+    py3-numpy \
+    py3-pandas \
+    py3-scikit-learn \
+    py3-joblib
 
 # Install ekstensi PHP
 RUN docker-php-ext-install \
@@ -25,7 +31,8 @@ RUN docker-php-ext-install \
     bcmath \
     gd \
     opcache \
-    zip
+    zip \
+    intl
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
