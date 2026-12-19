@@ -53,6 +53,12 @@
                         {{ $anak->nama_ayah ?: 'Belum tersedia' }}
                     </dd>
                 </div>
+                <div class="sm:col-span-2 lg:col-span-3">
+                    <dt class="text-xs font-semibold text-[#64748B]">Alamat Anak</dt>
+                    <dd class="mt-1 text-sm font-medium text-[#0F172A]">
+                        {{ $anak->alamat ?: 'Belum tersedia' }}
+                    </dd>
+                </div>
             </dl>
         </section>
 
@@ -88,15 +94,17 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-5 py-8 text-center text-sm text-[#64748B]">Belum ada riwayat
-                                    pemeriksaan.</td>
+                                <td colspan="4" class="px-5 py-8 text-center text-sm text-[#64748B]">
+                                    Belum ada riwayat pemeriksaan.
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
             @if ($riwayatPemeriksaan->hasPages())
-            <div class="border-t border-[#E2E8F0] px-5 py-4">{{ $riwayatPemeriksaan->links() }}</div>@endif
+                <div class="border-t border-[#E2E8F0] px-5 py-4">{{ $riwayatPemeriksaan->links() }}</div>
+            @endif
         </section>
 
         <section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white"
@@ -122,8 +130,9 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="3" class="px-5 py-8 text-center text-sm text-[#64748B]">Belum ada riwayat
-                                    imunisasi.</td>
+                                <td colspan="3" class="px-5 py-8 text-center text-sm text-[#64748B]">
+                                    Belum ada riwayat imunisasi.
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
