@@ -354,13 +354,6 @@
                     Posyandu-In
                 </a>
 
-                <span
-                    class="brand-mark items-center justify-center
-                           w-10 h-10 rounded-xl bg-[#155DFC]
-                           text-white font-extrabold">
-                    P
-                </span>
-
                 <button
                     type="button"
                     id="sidebar-toggle"
