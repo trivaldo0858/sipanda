@@ -4,7 +4,6 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bidan;
-use App\Models\OrangTua;
 use App\Models\Pengguna;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +12,7 @@ use Illuminate\Support\Facades\Hash;
 class PenggunaController extends Controller
 {
     /**
-     * List semua pengguna
+     * List semua pengguna.
      */
     public function index(Request $request)
     {
@@ -28,17 +27,17 @@ class PenggunaController extends Controller
         }
 
         $pengguna = $query
-            ->with(['bidan', 'orangTua', 'posyandu'])
+            ->with(['bidan', 'posyandu'])
             ->paginate(15);
 
         return response()->json([
             'success' => true,
-            'data' => $pengguna
+            'data' => $pengguna,
         ]);
     }
 
     /**
-     * Buat pengguna baru beserta profil sesuai role
+     * Buat pengguna baru beserta profil sesuai role.
      */
     public function store(Request $request)
     {
@@ -57,7 +56,6 @@ class PenggunaController extends Controller
         ]);
 
         $pengguna = DB::transaction(function () use ($request) {
-
             $user = Pengguna::create([
                 'username' => $request->username,
                 'password' => Hash::make($request->password),
@@ -71,7 +69,6 @@ class PenggunaController extends Controller
             ]);
 
             match ($request->role) {
-
                 'Bidan' => Bidan::create([
                     'nip' => $request->nip,
                     'id_user' => $user->id_user,
@@ -84,8 +81,7 @@ class PenggunaController extends Controller
 
             return $user->load([
                 'bidan',
-                'orangTua',
-                'posyandu'
+                'posyandu',
             ]);
         });
 
@@ -97,24 +93,23 @@ class PenggunaController extends Controller
     }
 
     /**
-     * Detail pengguna
+     * Detail pengguna.
      */
     public function show($id)
     {
         $pengguna = Pengguna::with([
             'bidan',
-            'orangTua',
             'posyandu',
         ])->findOrFail($id);
 
         return response()->json([
             'success' => true,
-            'data' => $pengguna
+            'data' => $pengguna,
         ]);
     }
 
     /**
-     * Update pengguna & profil
+     * Update pengguna dan profil.
      */
     public function update(Request $request, $id)
     {
@@ -130,15 +125,9 @@ class PenggunaController extends Controller
 
             // Posyandu
             'id_posyandu' => 'sometimes|exists:posyandu,id_posyandu',
-
-            // Orang Tua
-            'nama_ibu' => 'sometimes|required|string|max:100',
-            'nama_ayah' => 'sometimes|required|string|max:100',
-            'alamat' => 'sometimes|required|string|max:255',
         ]);
 
         DB::transaction(function () use ($request, $pengguna) {
-
             if ($request->filled('username')) {
                 $pengguna->username = $request->username;
             }
@@ -154,23 +143,12 @@ class PenggunaController extends Controller
 
             $pengguna->save();
 
-            // Update profil Bidan
+            // Update profil Bidan.
             if ($pengguna->isBidan() && $pengguna->bidan) {
                 $pengguna->bidan->update(
                     $request->only([
                         'nama_bidan',
-                        'no_telp'
-                    ])
-                );
-            }
-
-            // Update profil Orang Tua
-            elseif ($pengguna->isOrangTua() && $pengguna->orangTua) {
-                $pengguna->orangTua->update(
-                    $request->only([
-                        'nama_ibu',
-                        'nama_ayah',
-                        'alamat',
+                        'no_telp',
                     ])
                 );
             }
@@ -181,14 +159,13 @@ class PenggunaController extends Controller
             'message' => 'Pengguna berhasil diperbarui.',
             'data' => $pengguna->fresh([
                 'bidan',
-                'orangTua',
-                'posyandu'
+                'posyandu',
             ]),
         ]);
     }
 
     /**
-     * Hapus pengguna
+     * Hapus pengguna.
      */
     public function destroy($id)
     {
@@ -198,7 +175,7 @@ class PenggunaController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Pengguna berhasil dihapus.'
+            'message' => 'Pengguna berhasil dihapus.',
         ]);
     }
 }

@@ -3,10 +3,17 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration {
     public function up(): void
     {
+        // SQLite tidak mendukung penghapusan foreign key berdasarkan nama.
+        // Aturan foreign key awal tetap digunakan untuk pengujian SQLite.
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         Schema::table('jadwal_pelayanan_bidan', function (Blueprint $table) {
             $table->dropForeign('jadwal_pelayanan_bidan_nip_bidan_foreign');
         });

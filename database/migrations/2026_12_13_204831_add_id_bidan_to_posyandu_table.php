@@ -17,14 +17,34 @@ return new class extends Migration {
                 ->nullOnDelete();
         });
 
-        // Memindahkan relasi Bidan dari pengguna ke posyandu.
-        DB::statement("
-            UPDATE posyandu
-            INNER JOIN pengguna ON pengguna.id_posyandu = posyandu.id_posyandu
-            INNER JOIN bidan ON bidan.id_user = pengguna.id_user
-            SET posyandu.id_bidan = bidan.nip
-            WHERE pengguna.role = 'Bidan'
-        ");
+        // Memindahkan relasi Bidan dari pengguna ke Posyandu.
+        $relasiBidan = DB::table('posyandu')
+            ->join(
+                'pengguna',
+                'pengguna.id_posyandu',
+                '=',
+                'posyandu.id_posyandu'
+            )
+            ->join(
+                'bidan',
+                'bidan.id_user',
+                '=',
+                'pengguna.id_user'
+            )
+            ->where('pengguna.role', 'Bidan')
+            ->select([
+                'posyandu.id_posyandu',
+                'bidan.nip',
+            ])
+            ->get();
+
+        foreach ($relasiBidan as $relasi) {
+            DB::table('posyandu')
+                ->where('id_posyandu', $relasi->id_posyandu)
+                ->update([
+                    'id_bidan' => $relasi->nip,
+                ]);
+        }
     }
 
     public function down(): void

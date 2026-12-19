@@ -153,8 +153,8 @@ Route::prefix('v1')->group(function () {
             Route::delete('jadwal/{id}', [JadwalController::class, 'destroy']);
         });
 
-        // ── Laporan — Posyandu & Bidan ───────────────────────────────────
-        Route::middleware('role:Posyandu,Bidan')->group(function () {
+        // Laporan
+        Route::middleware('role:SuperAdmin,Posyandu,Bidan')->group(function () {
             Route::get('laporan', [LaporanController::class, 'index']);
             Route::post('laporan', [LaporanController::class, 'store']);
             Route::get('laporan/{id}', [LaporanController::class, 'show']);

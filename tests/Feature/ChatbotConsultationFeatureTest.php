@@ -7,7 +7,6 @@ use App\Models\Bidan;
 use App\Models\JadwalPelayananBidan;
 use App\Models\KonsultasiBidan;
 use App\Models\LampiranPesan;
-use App\Models\OrangTua;
 use App\Models\Pengguna;
 use App\Models\Percakapan;
 use App\Models\PesanPercakapan;
@@ -20,9 +19,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Mockery;
 use Tests\TestCase;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 
 class ChatbotConsultationFeatureTest extends TestCase
 {
@@ -31,58 +30,51 @@ class ChatbotConsultationFeatureTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
         config(['chatbot.retention.inactive_days' => 30]);
         config(['chatbot.consultation.accept_timeout_minutes' => 15]);
         config(['chatbot.consultation.inactive_auto_close_hours' => 12]);
+
         app(KnowledgeBaseService::class)->seedLocalBaseline();
+
         $this->withoutMiddleware(ThrottleRequests::class);
     }
 
     private function seedBase(): array
     {
+        $userBidan = Pengguna::create([
+            'username' => 'bidan1',
+            'password' => Hash::make('password'),
+            'role' => 'Bidan',
+            'id_posyandu' => null,
+            'id_posyandu_aktif' => null,
+        ]);
+
+        $bidan = Bidan::create([
+            'nip' => 'NIP001',
+            'id_user' => $userBidan->id_user,
+            'nama_bidan' => 'Bidan Sari',
+            'no_telp' => '08123456789',
+            'alamat_praktik' => 'Jl. Praktik Bidan',
+        ]);
+
         $posyandu = Posyandu::create([
             'nama_posyandu' => 'Posyandu Melati',
             'kecamatan' => 'Indramayu',
             'desa_kelurahan' => 'Karanganyar',
             'alamat' => 'Jl. Melati',
             'kabupaten_kota' => 'Indramayu',
-        ]);
-        $userOrtu = Pengguna::create([
-            'username' => 'ortu1',
-            'password' => Hash::make('password'),
-            'role' => 'OrangTua',
-            'id_posyandu' => $posyandu->id_posyandu,
-            'id_posyandu_aktif' => $posyandu->id_posyandu,
-        ]);
-        $ortu = OrangTua::create([
-            'id_user' => $userOrtu->id_user,
-            'nama_ibu' => 'Ibu',
-            'alamat' => 'Alamat',
+            'id_bidan' => $bidan->nip,
         ]);
 
         $anak = Anak::create([
             'nik_anak' => '1234567890123456',
-            'id_user' => $ortu->id_user,
             'id_posyandu' => $posyandu->id_posyandu,
             'nama_anak' => 'Budi',
             'tgl_lahir' => '2024-01-01',
             'jenis_kelamin' => 'L',
             'nama_ayah' => 'Ayah',
             'nama_ibu' => 'Ibu',
-        ]);
-        $userBidan = Pengguna::create([
-            'username' => 'bidan1',
-            'password' => Hash::make('password'),
-            'role' => 'Bidan',
-            'id_posyandu' => $posyandu->id_posyandu,
-            'id_posyandu_aktif' => $posyandu->id_posyandu,
-        ]);
-        $bidan = Bidan::create([
-            'nip' => 'NIP001',
-            'id_user' => $userBidan->id_user,
-            'id_posyandu' => $posyandu->id_posyandu,
-            'nama_bidan' => 'Bidan Sari',
-            'no_telp' => '08123456789',
         ]);
 
         return compact('posyandu', 'anak', 'userBidan', 'bidan');
@@ -91,18 +83,20 @@ class ChatbotConsultationFeatureTest extends TestCase
     private function addSchedule(Bidan $bidan, bool $now = true): void
     {
         $day = (int) now()->isoWeekday();
+
         JadwalPelayananBidan::create([
             'nip_bidan' => $bidan->nip,
-            'id_posyandu' => $bidan->id_posyandu,
             'hari' => $now ? $day : (($day % 7) + 1),
-            'jam_mulai' => $now ? '00:00' : '00:00',
+            'jam_mulai' => '00:00',
             'jam_selesai' => $now ? '23:59' : '00:01',
         ]);
     }
 
     private function orangTuaSession($anak)
     {
-        return $this->withSession(['orang_tua_nik_anak' => $anak->nik_anak]);
+        return $this->withSession([
+            'orang_tua_nik_anak' => $anak->nik_anak,
+        ]);
     }
 
     private function mockAi(?callable $gemini = null): void
@@ -131,21 +125,9 @@ class ChatbotConsultationFeatureTest extends TestCase
     public function test_orang_tua_hanya_akses_data_anaknya_sendiri(): void
     {
         $b = $this->seedBase();
-        $userOrtu2 = Pengguna::create([
-            'username' => 'ortu2',
-            'password' => Hash::make('password'),
-            'role' => 'OrangTua',
-            'id_posyandu' => $b['posyandu']->id_posyandu,
-            'id_posyandu_aktif' => $b['posyandu']->id_posyandu,
-        ]);
-        $ortu2 = OrangTua::create([
-            'id_user' => $userOrtu2->id_user,
-            'nama_ibu' => 'Ibu 2',
-        ]);
 
         $anak2 = Anak::create([
             'nik_anak' => '9999999999999999',
-            'id_user' => $ortu2->id_user,
             'id_posyandu' => $b['posyandu']->id_posyandu,
             'nama_anak' => 'Anak Lain',
             'tgl_lahir' => '2023-01-01',
@@ -155,16 +137,30 @@ class ChatbotConsultationFeatureTest extends TestCase
         ]);
 
         $this->mockAi();
-        $res = $this->orangTuaSession($b['anak'])->postJson(route('chat.send'), ['message' => 'Apa itu imunisasi?']);
+
+        $res = $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.send'), [
+                'message' => 'Apa itu imunisasi?',
+            ]);
+
         $res->assertOk();
+
         $percakapan = Percakapan::first();
-        $this->assertEquals($b['anak']->nik_anak, $percakapan->nik_anak);
-        $this->assertDatabaseMissing('percakapan', ['nik_anak' => $anak2->nik_anak]);
+
+        $this->assertEquals(
+            $b['anak']->nik_anak,
+            $percakapan->nik_anak
+        );
+
+        $this->assertDatabaseMissing('percakapan', [
+            'nik_anak' => $anak2->nik_anak,
+        ]);
     }
 
     public function test_gemini_hanya_menerima_pertanyaan_umum(): void
     {
         $b = $this->seedBase();
+
         $geminiCallCount = 0;
 
         $this->mockAi(function ($gemini) use (&$geminiCallCount) {
@@ -205,32 +201,53 @@ class ChatbotConsultationFeatureTest extends TestCase
     public function test_general_follow_up_uses_relevant_conversation_history(): void
     {
         $b = $this->seedBase();
-        $geminiMessages = [];
-        $this->mockAi(function ($gemini) use (&$geminiMessages) {
-            $gemini->shouldReceive('chat')->twice()->andReturnUsing(function ($messages) use (&$geminiMessages) {
-                $geminiMessages[] = $messages;
 
-                return [
-                    'content' => count($geminiMessages) === 1
-                        ? 'Imunisasi membantu melindungi anak dari penyakit.'
-                        : 'Jumlah dosis mengikuti jenis vaksin dan jadwal imunisasi.',
-                    'provider' => 'gemini',
-                    'model' => 'g',
-                ];
-            });
+        $geminiMessages = [];
+
+        $this->mockAi(function ($gemini) use (&$geminiMessages) {
+            $gemini->shouldReceive('chat')
+                ->twice()
+                ->andReturnUsing(function ($messages) use (&$geminiMessages) {
+                    $geminiMessages[] = $messages;
+
+                    return [
+                        'content' => count($geminiMessages) === 1
+                            ? 'Imunisasi membantu melindungi anak dari penyakit.'
+                            : 'Jumlah dosis mengikuti jenis vaksin dan jadwal imunisasi.',
+                        'provider' => 'gemini',
+                        'model' => 'g',
+                    ];
+                });
         });
 
         $this->orangTuaSession($b['anak'])
-            ->postJson(route('chat.send'), ['message' => 'Apa manfaat imunisasi?'])
+            ->postJson(route('chat.send'), [
+                'message' => 'Apa manfaat imunisasi?',
+            ])
             ->assertOk();
+
         $this->orangTuaSession($b['anak'])
-            ->postJson(route('chat.send'), ['message' => 'Berapa dosisnya?'])
+            ->postJson(route('chat.send'), [
+                'message' => 'Berapa dosisnya?',
+            ])
             ->assertOk();
 
         $followUpMessages = $geminiMessages[1];
-        $this->assertSame('Apa manfaat imunisasi?', $followUpMessages[0]['content']);
-        $this->assertSame('Imunisasi membantu melindungi anak dari penyakit.', $followUpMessages[1]['content']);
-        $this->assertSame('Berapa dosisnya?', $followUpMessages[2]['content']);
+
+        $this->assertSame(
+            'Apa manfaat imunisasi?',
+            $followUpMessages[0]['content']
+        );
+
+        $this->assertSame(
+            'Imunisasi membantu melindungi anak dari penyakit.',
+            $followUpMessages[1]['content']
+        );
+
+        $this->assertSame(
+            'Berapa dosisnya?',
+            $followUpMessages[2]['content']
+        );
     }
 
     public function test_pertanyaan_data_pribadi_anak_ditolak_tanpa_memanggil_provider(): void
@@ -253,11 +270,13 @@ class ChatbotConsultationFeatureTest extends TestCase
             ->first();
 
         $this->assertNotNull($msg);
+
         $this->assertStringContainsString(
             'belum dapat',
             strtolower($msg->isi)
         );
     }
+
     public function test_data_pemeriksaan_anak_tidak_dikirim_ke_gemini(): void
     {
         $b = $this->seedBase();
@@ -278,11 +297,13 @@ class ChatbotConsultationFeatureTest extends TestCase
             ->first();
 
         $this->assertNotNull($msg);
+
         $this->assertStringContainsString(
             'belum dapat',
             strtolower($msg->isi)
         );
     }
+
     public function test_gemini_gagal_untuk_pertanyaan_umum_menggunakan_fallback_lokal(): void
     {
         $b = $this->seedBase();
@@ -306,41 +327,58 @@ class ChatbotConsultationFeatureTest extends TestCase
 
         $this->assertNotNull($msg);
         $this->assertSame('local', $msg->meta['provider'] ?? null);
+
         $this->assertStringContainsString(
             'basis pengetahuan lokal',
             strtolower($msg->isi)
         );
     }
+
     public function test_knowledge_base_tetap_pakai_versi_lokal_saat_sync_gagal(): void
     {
         $kb = app(KnowledgeBaseService::class);
+
         $activeBefore = $kb->activeVersion();
+
         $this->assertNotNull($activeBefore);
-        // paksa gagal dengan memaksa fetchVerifiedDocuments tidak bisa? sync() mengembalikan baseline docs (sukses) di implementasi kita;
-        // uji perilaku: versi aktif tetap ada setelah operasi dan dokumen tersedia.
+
         $result = $kb->sync();
+
         $this->assertNotNull($kb->activeVersion());
     }
 
     public function test_pengajuan_dan_penerimaan_konsultasi_sesuai_jadwal(): void
     {
         $b = $this->seedBase();
+
         $this->addSchedule($b['bidan'], true);
         $this->mockAi();
 
-        $res = $this->orangTuaSession($b['anak'])->postJson(route('chat.consultation.request'));
-        $res->assertOk()->assertJsonPath('konsultasi.status', 'menunggu');
+        $res = $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.consultation.request'));
+
+        $res->assertOk()
+            ->assertJsonPath('konsultasi.status', 'menunggu');
+
         $k = KonsultasiBidan::first();
+
         $this->assertEquals('menunggu', $k->status);
 
         $this->actingAs($b['userBidan']);
+
         $this->get(route('bidan.konsultasi.index'))
             ->assertOk()
             ->assertSee('Budi')
             ->assertSee('Terima Konsultasi');
+
         $this->post(route('bidan.konsultasi.accept', $k->id))
             ->assertRedirect(route('bidan.konsultasi.show', $k->id));
-        $this->assertEquals('sedang_dilayani', $k->fresh()->status);
+
+        $this->assertEquals(
+            'sedang_dilayani',
+            $k->fresh()->status
+        );
+
         $this->get(route('bidan.konsultasi.show', $k->id))
             ->assertOk()
             ->assertSee('Konsultasi Live Chat')
@@ -350,17 +388,28 @@ class ChatbotConsultationFeatureTest extends TestCase
     public function test_tombol_hubungi_bidan_tidak_aktif_di_luar_jam_pelayanan(): void
     {
         $b = $this->seedBase();
+
         $this->addSchedule($b['bidan'], false);
         $this->mockAi();
-        $res = $this->orangTuaSession($b['anak'])->postJson(route('chat.consultation.request'));
+
+        $res = $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.consultation.request'));
+
         $res->assertStatus(422);
     }
 
     public function test_orang_tua_dapat_batalkan_saat_menunggu_dan_otomatis_batal_15_menit(): void
     {
         $b = $this->seedBase();
+
         $this->addSchedule($b['bidan'], true);
-        $p = Percakapan::create(['nik_anak' => $b['anak']->nik_anak, 'id_posyandu' => $b['posyandu']->id_posyandu, 'last_activity_at' => now()]);
+
+        $p = Percakapan::create([
+            'nik_anak' => $b['anak']->nik_anak,
+            'id_posyandu' => $b['posyandu']->id_posyandu,
+            'last_activity_at' => now(),
+        ]);
+
         $k = KonsultasiBidan::create([
             'percakapan_id' => $p->id,
             'nik_anak' => $b['anak']->nik_anak,
@@ -370,8 +419,16 @@ class ChatbotConsultationFeatureTest extends TestCase
             'diminta_at' => now()->subMinutes(20),
             'last_activity_at' => now()->subMinutes(20),
         ]);
-        $this->assertEquals(1, app(ConsultationService::class)->autoCancelExpired());
-        $this->assertEquals('dibatalkan', $k->fresh()->status);
+
+        $this->assertEquals(
+            1,
+            app(ConsultationService::class)->autoCancelExpired()
+        );
+
+        $this->assertEquals(
+            'dibatalkan',
+            $k->fresh()->status
+        );
 
         $k2 = KonsultasiBidan::create([
             'percakapan_id' => $p->id,
@@ -382,15 +439,29 @@ class ChatbotConsultationFeatureTest extends TestCase
             'diminta_at' => now(),
             'last_activity_at' => now(),
         ]);
-        $this->orangTuaSession($b['anak'])->postJson(route('chat.consultation.cancel'))->assertOk();
-        $this->assertEquals('dibatalkan', $k2->fresh()->status);
+
+        $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.consultation.cancel'))
+            ->assertOk();
+
+        $this->assertEquals(
+            'dibatalkan',
+            $k2->fresh()->status
+        );
     }
 
     public function test_tidak_bisa_ajukan_baru_saat_aktif_dan_auto_close_12_jam(): void
     {
         $b = $this->seedBase();
+
         $this->addSchedule($b['bidan'], true);
-        $p = Percakapan::create(['nik_anak' => $b['anak']->nik_anak, 'id_posyandu' => $b['posyandu']->id_posyandu, 'last_activity_at' => now()]);
+
+        $p = Percakapan::create([
+            'nik_anak' => $b['anak']->nik_anak,
+            'id_posyandu' => $b['posyandu']->id_posyandu,
+            'last_activity_at' => now(),
+        ]);
+
         KonsultasiBidan::create([
             'percakapan_id' => $p->id,
             'nik_anak' => $b['anak']->nik_anak,
@@ -401,16 +472,31 @@ class ChatbotConsultationFeatureTest extends TestCase
             'diterima_at' => now()->subHours(13),
             'last_activity_at' => now()->subHours(13),
         ]);
-        $this->orangTuaSession($b['anak'])->postJson(route('chat.consultation.request'))->assertStatus(422);
+
+        $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.consultation.request'))
+            ->assertStatus(422);
+
         $closed = app(ConsultationService::class)->autoCloseInactive();
+
         $this->assertEquals(1, $closed);
-        $this->assertEquals('selesai', KonsultasiBidan::first()->fresh()->status);
+
+        $this->assertEquals(
+            'selesai',
+            KonsultasiBidan::first()->fresh()->status
+        );
     }
 
     public function test_bidan_hanya_akses_konsultasi_sedang_ditangani_dan_superadmin_tidak_bisa_baca(): void
     {
         $b = $this->seedBase();
-        $p = Percakapan::create(['nik_anak' => $b['anak']->nik_anak, 'id_posyandu' => $b['posyandu']->id_posyandu, 'last_activity_at' => now()]);
+
+        $p = Percakapan::create([
+            'nik_anak' => $b['anak']->nik_anak,
+            'id_posyandu' => $b['posyandu']->id_posyandu,
+            'last_activity_at' => now(),
+        ]);
+
         $k = KonsultasiBidan::create([
             'percakapan_id' => $p->id,
             'nik_anak' => $b['anak']->nik_anak,
@@ -422,26 +508,41 @@ class ChatbotConsultationFeatureTest extends TestCase
             'selesai_at' => now(),
             'last_activity_at' => now(),
         ]);
+
         $this->actingAs($b['userBidan']);
-        $this->get(route('bidan.konsultasi.show', $k->id))->assertStatus(403);
+
+        $this->get(route('bidan.konsultasi.show', $k->id))
+            ->assertStatus(403);
 
         $admin = Pengguna::create([
             'username' => 'admin',
             'password' => Hash::make('pass'),
             'role' => 'SuperAdmin',
         ]);
+
         $this->actingAs($admin);
-        // tidak ada route/akses baca percakapan untuk superadmin
+
         $response = $this->get(route('bidan.konsultasi.index'));
-        $this->assertTrue(in_array($response->getStatusCode(), [401, 403, 302], true));
+
+        $this->assertTrue(
+            in_array($response->getStatusCode(), [401, 403, 302], true)
+        );
     }
 
     public function test_upload_foto_maks_5mb_dan_bidan_tidak_bisa_unduh_via_download(): void
     {
         Storage::fake('local');
+
         $b = $this->seedBase();
+
         $this->addSchedule($b['bidan'], true);
-        $p = Percakapan::create(['nik_anak' => $b['anak']->nik_anak, 'id_posyandu' => $b['posyandu']->id_posyandu, 'last_activity_at' => now()]);
+
+        $p = Percakapan::create([
+            'nik_anak' => $b['anak']->nik_anak,
+            'id_posyandu' => $b['posyandu']->id_posyandu,
+            'last_activity_at' => now(),
+        ]);
+
         $k = KonsultasiBidan::create([
             'percakapan_id' => $p->id,
             'nik_anak' => $b['anak']->nik_anak,
@@ -453,35 +554,99 @@ class ChatbotConsultationFeatureTest extends TestCase
             'last_activity_at' => now(),
         ]);
 
-        $big = UploadedFile::fake()->create('big.jpg', 6000, 'image/jpeg');
-        $this->orangTuaSession($b['anak'])->post(route('chat.consultation.message'), ['photo' => $big])->assertSessionHasErrors();
+        $big = UploadedFile::fake()->create(
+            'big.jpg',
+            6000,
+            'image/jpeg'
+        );
 
-        $ok = UploadedFile::fake()->image('foto.jpg')->size(1000);
-        $res = $this->orangTuaSession($b['anak'])->post(route('chat.consultation.message'), ['photo' => $ok, 'message' => 'foto']);
+        $this->orangTuaSession($b['anak'])
+            ->post(route('chat.consultation.message'), [
+                'photo' => $big,
+            ])
+            ->assertSessionHasErrors();
+
+        $ok = UploadedFile::fake()
+            ->image('foto.jpg')
+            ->size(1000);
+
+        $res = $this->orangTuaSession($b['anak'])
+            ->post(route('chat.consultation.message'), [
+                'photo' => $ok,
+                'message' => 'foto',
+            ]);
+
         $res->assertOk();
+
         $lampiran = LampiranPesan::first();
+
         $this->assertNotNull($lampiran);
 
         $this->actingAs($b['userBidan']);
-        $resp = $this->get(route('chat.attachment', $lampiran->id));
+
+        $resp = $this->get(
+            route('chat.attachment', $lampiran->id)
+        );
+
         $resp->assertOk();
-        $this->assertStringContainsString('inline', $resp->headers->get('Content-Disposition'));
-        $this->assertStringNotContainsString('attachment', $resp->headers->get('Content-Disposition'));
+
+        $this->assertStringContainsString(
+            'inline',
+            $resp->headers->get('Content-Disposition')
+        );
+
+        $this->assertStringNotContainsString(
+            'attachment',
+            $resp->headers->get('Content-Disposition')
+        );
     }
 
     public function test_retensi_hapus_percakapan_dan_file_setelah_30_hari_tanpa_aktivitas(): void
     {
         Storage::fake('local');
-        $b = $this->seedBase();
-        $p = Percakapan::create(['nik_anak' => $b['anak']->nik_anak, 'id_posyandu' => $b['posyandu']->id_posyandu, 'last_activity_at' => now()->subDays(31)]);
-        $msg = PesanPercakapan::create(['percakapan_id' => $p->id, 'pengirim' => 'orang_tua', 'isi' => 'x']);
-        $path = UploadedFile::fake()->image('a.jpg')->store('chat/attachments', 'local');
-        LampiranPesan::create(['pesan_id' => $msg->id, 'disk' => 'local', 'path' => $path, 'nama_asli' => 'a.jpg', 'mime_type' => 'image/jpeg', 'ukuran' => 123]);
-        $this->assertTrue(Storage::disk('local')->exists($path));
 
-        $deleted = app(ConversationRetentionService::class)->cleanupInactive();
+        $b = $this->seedBase();
+
+        $p = Percakapan::create([
+            'nik_anak' => $b['anak']->nik_anak,
+            'id_posyandu' => $b['posyandu']->id_posyandu,
+            'last_activity_at' => now()->subDays(31),
+        ]);
+
+        $msg = PesanPercakapan::create([
+            'percakapan_id' => $p->id,
+            'pengirim' => 'orang_tua',
+            'isi' => 'x',
+        ]);
+
+        $path = UploadedFile::fake()
+            ->image('a.jpg')
+            ->store('chat/attachments', 'local');
+
+        LampiranPesan::create([
+            'pesan_id' => $msg->id,
+            'disk' => 'local',
+            'path' => $path,
+            'nama_asli' => 'a.jpg',
+            'mime_type' => 'image/jpeg',
+            'ukuran' => 123,
+        ]);
+
+        $this->assertTrue(
+            Storage::disk('local')->exists($path)
+        );
+
+        $deleted = app(ConversationRetentionService::class)
+            ->cleanupInactive();
+
         $this->assertEquals(1, $deleted);
-        $this->assertDatabaseMissing('percakapan', ['id' => $p->id]);
-        $this->assertFalse(Storage::disk('local')->exists($path));
+
+        $this->assertDatabaseMissing('percakapan', [
+            'id' => $p->id,
+        ]);
+
+        $this->assertFalse(
+            Storage::disk('local')->exists($path)
+        );
     }
 }

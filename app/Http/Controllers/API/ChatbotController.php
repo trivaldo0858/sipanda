@@ -18,7 +18,6 @@ class ChatbotController extends Controller
 {
     private const ATTACHMENT_ROUTE = 'chat.api.attachment';
 
-
     private function resolveAnak(Request $request): Anak
     {
         $user = $request->user();
@@ -32,7 +31,6 @@ class ChatbotController extends Controller
         return $user;
     }
 
-
     public function bootstrap(
         Request $request,
         ChatbotService $chatbot,
@@ -42,14 +40,17 @@ class ChatbotController extends Controller
         $anak = $this->resolveAnak($request);
         $percakapan = $chatbot->getOrCreateConversation($anak->nik_anak);
         $bidan = $schedule->bidanPendampingUntukAnak($anak->nik_anak);
+
         $canContact = $bidan
             ? $schedule->isDalamJamPelayanan($bidan)
             : false;
+
         $nextSchedule = $bidan
             ? $schedule->formatJadwalBerikutnya(
                 $schedule->jadwalBerikutnya($bidan)
             )
             : null;
+
         $active = $consultations->activeForConversation($percakapan->id);
 
         $messages = PesanPercakapan::with('lampiran')
@@ -93,9 +94,11 @@ class ChatbotController extends Controller
     public function send(Request $request, ChatbotService $chatbot)
     {
         $anak = $this->resolveAnak($request);
+
         $data = $request->validate([
             'message' => ['required', 'string', 'max:2000'],
         ]);
+
         $message = trim($data['message']);
 
         if ($message === '') {
@@ -133,6 +136,7 @@ class ChatbotController extends Controller
         }
 
         $bidan = $schedule->bidanPendampingUntukAnak($anak->nik_anak);
+
         $nextSchedule = $bidan
             ? $schedule->formatJadwalBerikutnya(
                 $schedule->jadwalBerikutnya($bidan)
@@ -174,6 +178,7 @@ class ChatbotController extends Controller
             'message' => ['nullable', 'string', 'max:2000'],
             'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
         ]);
+
         $data['message'] = trim((string) ($data['message'] ?? ''));
 
         if ($data['message'] === '' && !$request->hasFile('photo')) {
@@ -209,22 +214,15 @@ class ChatbotController extends Controller
             }
 
             $now = now();
-            $percakapan->update(['last_activity_at' => $now]);
-            $active->update(['last_activity_at' => $now]);
-            $bidan = $active->bidan;
-            if ($bidan && $bidan->pengguna) {
-                try {
-                    Notifikasi::create([
-                        'id_user' => $bidan->pengguna->id_user,
-                        'pesan' => 'Pesan baru dari orang tua pada konsultasi Live Chat.',
-                        'tgl_kirim' => now(),
-                        'status' => 'Belum Dibaca',
-                        'jenis_notif' => 'Umum',
-                    ]);
-                } catch (\Throwable $e) {
-                    // Skema notifikasi bisa tidak mendukung notifikasi user-bidan.
-                }
-            }
+
+            $percakapan->update([
+                'last_activity_at' => $now,
+            ]);
+
+            $active->update([
+                'last_activity_at' => $now,
+            ]);
+
             return $message->load('lampiran');
         });
 
@@ -264,11 +262,16 @@ class ChatbotController extends Controller
         ConsultationService $consultations
     ) {
         $anak = $this->resolveAnak($request);
-        $request->validate(['confirm' => ['required', 'accepted']]);
+
+        $request->validate([
+            'confirm' => ['required', 'accepted'],
+        ]);
+
         $percakapan = $chatbot->getOrCreateConversation($anak->nik_anak);
         $active = $consultations->activeForConversation($percakapan->id);
 
         abort_unless($active, 422, 'Tidak ada konsultasi aktif.');
+
         $consultations->endConsultation($active, 'orang_tua');
 
         return response()->json(['status' => 'ok']);
@@ -285,12 +288,16 @@ class ChatbotController extends Controller
 
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
-            ->when($after > 0, fn($query) => $query->where('id', '>', $after))
+            ->when(
+                $after > 0,
+                fn($query) => $query->where('id', '>', $after)
+            )
             ->orderBy('id')
             ->limit(200)
             ->get();
 
         $active = $consultations->activeForConversation($percakapan->id);
+
         $hasUnread = PesanPercakapan::where(
             'percakapan_id',
             $percakapan->id
@@ -356,11 +363,14 @@ class ChatbotController extends Controller
         );
 
         $disk = Storage::disk($lampiran->disk ?: 'local');
+
         abort_unless($disk->exists($lampiran->path), 404);
+
         $stream = $disk->readStream($lampiran->path);
 
         return response()->stream(function () use ($stream) {
             fpassthru($stream);
+
             if (is_resource($stream)) {
                 fclose($stream);
             }

@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 class LaporanApiSchemaTest extends TestCase
 {
-    public function test_laporan_uses_bidan_relation_without_inserting_id_posyandu(): void
+    public function test_laporan_uses_pengguna_and_posyandu_relations(): void
     {
         $this->createLaporanTables();
 
@@ -19,14 +19,23 @@ class LaporanApiSchemaTest extends TestCase
             'id_posyandu' => 7,
             'nama_posyandu' => 'Posyandu Melati',
         ]);
+
         DB::table('pengguna')->insert([
-            ['id_user' => 1, 'role' => 'Posyandu', 'id_posyandu' => 7],
-            ['id_user' => 2, 'role' => 'Bidan', 'id_posyandu' => 7],
+            [
+                'id_user' => 1,
+                'role' => 'Posyandu',
+                'id_posyandu' => 7,
+            ],
+            [
+                'id_user' => 2,
+                'role' => 'Bidan',
+                'id_posyandu' => 7,
+            ],
         ]);
+
         DB::table('bidan')->insert([
             'nip' => 'BIDAN-7',
             'id_user' => 2,
-            'id_posyandu' => 7,
             'nama_bidan' => 'Bidan Melati',
         ]);
 
@@ -35,6 +44,7 @@ class LaporanApiSchemaTest extends TestCase
             'id_posyandu' => 7,
         ]);
         $user->id_user = 1;
+
         Sanctum::actingAs($user);
 
         $this->postJson('/api/v1/laporan', [
@@ -45,18 +55,24 @@ class LaporanApiSchemaTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.jenis_laporan', 'Bulanan')
-            ->assertJsonPath('data.bidan.nip', 'BIDAN-7')
+            ->assertJsonPath('data.pengguna.id_user', 1)
+            ->assertJsonPath('data.bidan', null)
             ->assertJsonPath('data.posyandu.id_posyandu', 7);
 
-        $this->assertFalse(Schema::hasColumn('laporan', 'id_posyandu'));
+        $this->assertTrue(Schema::hasColumn('laporan', 'id_user'));
+        $this->assertTrue(Schema::hasColumn('laporan', 'id_posyandu'));
+        $this->assertFalse(Schema::hasColumn('laporan', 'nip_bidan'));
+
         $this->assertDatabaseHas('laporan', [
-            'nip_bidan' => 'BIDAN-7',
+            'id_user' => 1,
+            'id_posyandu' => 7,
             'jenis_laporan' => 'Bulanan',
         ]);
 
         $this->getJson('/api/v1/laporan')
             ->assertOk()
             ->assertJsonPath('success', true)
+            ->assertJsonPath('data.data.0.pengguna.id_user', 1)
             ->assertJsonPath('data.data.0.posyandu.id_posyandu', 7);
     }
 
@@ -78,13 +94,13 @@ class LaporanApiSchemaTest extends TestCase
         Schema::create('bidan', function (Blueprint $table) {
             $table->string('nip')->primary();
             $table->unsignedBigInteger('id_user');
-            $table->unsignedBigInteger('id_posyandu')->nullable();
             $table->string('nama_bidan');
         });
 
         Schema::create('laporan', function (Blueprint $table) {
             $table->id('id_laporan');
-            $table->string('nip_bidan');
+            $table->unsignedBigInteger('id_user');
+            $table->unsignedBigInteger('id_posyandu')->nullable();
             $table->enum('jenis_laporan', ['Bulanan', 'Tahunan']);
             $table->date('periode_awal');
             $table->date('periode_akhir');

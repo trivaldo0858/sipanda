@@ -5,7 +5,6 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Services\TurnstileService;
 use App\Models\Anak;
-use App\Models\OrangTua;
 use App\Models\Pengguna;
 use App\Models\Posyandu;
 use Illuminate\Http\Request;
@@ -15,8 +14,8 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     // ================================================================
-// LOGIN POSYANDU
-// ================================================================
+    // LOGIN POSYANDU
+    // ================================================================
     public function loginPosyandu(Request $request)
     {
         $request->validate([
@@ -106,7 +105,6 @@ class AuthController extends Controller
     // ================================================================
     // LOGIN ORANG TUA
     // ================================================================
-
     public function loginOrangTua(Request $request)
     {
         $request->validate([
@@ -124,10 +122,10 @@ class AuthController extends Controller
             ]);
         }
 
-        // Hapus token lama milik anak ini
+        // Hapus token lama milik anak ini.
         $anak->tokens()->delete();
 
-        // Buat token Sanctum untuk akun anak
+        // Buat token Sanctum untuk akun anak.
         $token = $anak->createToken('anak-token')->plainTextToken;
 
         return response()->json([
@@ -156,9 +154,8 @@ class AuthController extends Controller
         ]);
     }
 
-
     // ================================================================
-    // LIST POSYANDU (dropdown login Kader)
+    // LIST POSYANDU
     // ================================================================
     public function getPosyanduList()
     {
@@ -192,12 +189,11 @@ class AuthController extends Controller
     // ================================================================
     // ME
     // ================================================================
-
     public function me(Request $request)
     {
         $user = $request->user();
 
-        // Jika token berasal dari akun Anak
+        // Jika token berasal dari akun Anak.
         if ($user instanceof Anak) {
             return response()->json([
                 'success' => true,
@@ -223,7 +219,7 @@ class AuthController extends Controller
             ]);
         }
 
-        // Jika token berasal dari akun staf
+        // Jika token berasal dari akun staf.
         $data = [
             'id_user' => $user->id_user,
             'role' => $user->role,
@@ -257,9 +253,8 @@ class AuthController extends Controller
         ]);
     }
 
-
     // ================================================================
-    // UBAH PASSWORD (Bidan)
+    // UBAH PASSWORD BIDAN
     // ================================================================
     public function ubahPassword(Request $request)
     {
@@ -277,7 +272,9 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user->update(['password' => Hash::make($request->password_baru)]);
+        $user->update([
+            'password' => Hash::make($request->password_baru),
+        ]);
 
         return response()->json([
             'success' => true,
@@ -286,8 +283,8 @@ class AuthController extends Controller
     }
 
     // ================================================================
-// UBAH PASSWORD POSYANDU
-// ================================================================
+    // UBAH PASSWORD POSYANDU
+    // ================================================================
     public function ubahPasswordPosyandu(Request $request)
     {
         $request->validate([

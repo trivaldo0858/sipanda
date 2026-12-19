@@ -6,21 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\Anak;
 use App\Models\JadwalPosyandu;
 use App\Models\Notifikasi;
-use App\Models\OrangTua;
 use App\Models\Pengguna;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class JadwalController extends Controller
 {
     /**
-     * List jadwal — filter by posyandu aktif
+     * List jadwal berdasarkan Posyandu aktif.
      */
     public function index(Request $request)
     {
         $user = $request->user();
+
         $idPosyandu = $user?->getPosyanduAktifId()
             ?? $user?->id_posyandu
             ?? $request->input('id_posyandu');
@@ -56,7 +55,7 @@ class JadwalController extends Controller
     }
 
     /**
-     * KF-008: Buat jadwal baru
+     * KF-008: Buat jadwal baru.
      */
     public function store(Request $request)
     {
@@ -68,6 +67,7 @@ class JadwalController extends Controller
         ]);
 
         $user = $request->user();
+
         $idPosyandu = $user?->getPosyanduAktifId()
             ?? $user?->id_posyandu
             ?? $request->input('id_posyandu');
@@ -101,7 +101,7 @@ class JadwalController extends Controller
 
         $jadwal = JadwalPosyandu::create($jadwalAttributes);
 
-        // KF-009: Broadcast notifikasi ke semua OrangTua di posyandu ini
+        // Kirim notifikasi kepada seluruh anak di Posyandu terkait.
         $this->kirimNotifikasiJadwal($jadwal, $idPosyandu);
 
         return response()->json([
@@ -112,7 +112,7 @@ class JadwalController extends Controller
     }
 
     /**
-     * Detail jadwal
+     * Detail jadwal.
      */
     public function show($id)
     {
@@ -125,7 +125,7 @@ class JadwalController extends Controller
     }
 
     /**
-     * Update jadwal
+     * Update jadwal.
      */
     public function update(Request $request, $id)
     {
@@ -137,7 +137,9 @@ class JadwalController extends Controller
             'agenda' => 'nullable|string',
         ]);
 
-        $jadwal->update($request->only(['tgl_kegiatan', 'lokasi', 'agenda']));
+        $jadwal->update(
+            $request->only(['tgl_kegiatan', 'lokasi', 'agenda'])
+        );
 
         return response()->json([
             'success' => true,
@@ -147,7 +149,7 @@ class JadwalController extends Controller
     }
 
     /**
-     * Hapus jadwal
+     * Hapus jadwal.
      */
     public function destroy($id)
     {
@@ -159,8 +161,13 @@ class JadwalController extends Controller
         ]);
     }
 
-    private function kirimNotifikasiJadwal(JadwalPosyandu $jadwal, ?int $idPosyandu): void
-    {
+    /**
+     * Kirim notifikasi jadwal kepada anak di Posyandu.
+     */
+    private function kirimNotifikasiJadwal(
+        JadwalPosyandu $jadwal,
+        int|string|null $idPosyandu
+    ): void {
         if (!$idPosyandu) {
             return;
         }
@@ -188,8 +195,13 @@ class JadwalController extends Controller
         }
     }
 
-    private function resolveKaderId(?Pengguna $user, int|string $idPosyandu): int|string|null
-    {
+    /**
+     * Menentukan ID Kader jika struktur database masih memilikinya.
+     */
+    private function resolveKaderId(
+        ?Pengguna $user,
+        int|string $idPosyandu
+    ): int|string|null {
         if ($user?->id_kader) {
             return $user->id_kader;
         }
