@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class Anak extends Authenticatable
@@ -31,6 +32,26 @@ class Anak extends Authenticatable
     protected $casts = [
         'tgl_lahir' => 'date',
     ];
+
+    public function getNamaAnakAttribute($value): ?string
+    {
+        return $value !== null ? Str::title($value) : null;
+    }
+
+    public function getNamaAyahAttribute($value): ?string
+    {
+        return $value !== null ? Str::title($value) : null;
+    }
+
+    public function getNamaIbuAttribute($value): ?string
+    {
+        return $value !== null ? Str::title($value) : null;
+    }
+
+    public function getAlamatAttribute($value): ?string
+    {
+        return $value !== null ? Str::title($value) : null;
+    }
 
     public function posyandu()
     {

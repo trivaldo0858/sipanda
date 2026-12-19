@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Bidan extends Model
 {
@@ -18,6 +19,11 @@ class Bidan extends Model
         'no_telp',
         'alamat_praktik',
     ];
+
+    public function getAlamatPraktikAttribute($value): ?string
+    {
+        return $value !== null ? Str::title($value) : null;
+    }
 
     public function pengguna()
     {
