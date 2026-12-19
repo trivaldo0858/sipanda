@@ -141,10 +141,25 @@ class AnakController extends Controller
     /**`
      * Menampilkan formulir perubahan data anak.
      */
-    public function edit(string $nik)
+    public function edit(Request $request, string $nik)
     {
+        $anak = $this->anakMilikPosyandu($nik);
+
+        $returnUrl = url()->previous();
+        $previousHost = parse_url($returnUrl, PHP_URL_HOST);
+        $previousPath = parse_url($returnUrl, PHP_URL_PATH);
+
+        if (
+            !$previousHost ||
+            $previousHost !== $request->getHost() ||
+            $previousPath === request()->path()
+        ) {
+            $returnUrl = route('posyandu.anak.show', $anak->nik_anak);
+        }
+
         return view('posyandu.anak.edit', [
-            'anak' => $this->anakMilikPosyandu($nik),
+            'anak' => $anak,
+            'returnUrl' => $returnUrl,
         ]);
     }
 
@@ -1103,16 +1118,15 @@ class AnakController extends Controller
             'nama_anak' => ['required', 'string', 'max:100'],
             'tgl_lahir' => ['required', 'date', 'before_or_equal:today'],
             'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
-            'nama_ayah' => ['required', 'string', 'max:100'],
-            'nama_ibu' => ['required', 'string', 'max:100'],
+            'nama_ayah' => ['nullable', 'string', 'max:100'],
+            'nama_ibu' => ['nullable', 'string', 'max:100'],
             'alamat' => ['required', 'string', 'max:255'],
+            'return_to' => ['nullable', 'string', 'max:2048'],
         ], [
             'nama_anak.required' => 'Nama anak wajib diisi.',
             'tgl_lahir.required' => 'Tanggal lahir wajib diisi.',
             'tgl_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
             'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
-            'nama_ayah.required' => 'Nama ayah wajib diisi.',
-            'nama_ibu.required' => 'Nama ibu wajib diisi.',
             'alamat.required' => 'Alamat wajib diisi.',
         ]);
 
@@ -1121,14 +1135,23 @@ class AnakController extends Controller
                 'nama_anak' => $validated['nama_anak'],
                 'tgl_lahir' => $validated['tgl_lahir'],
                 'jenis_kelamin' => $validated['jenis_kelamin'],
-                'nama_ayah' => $validated['nama_ayah'],
-                'nama_ibu' => $validated['nama_ibu'],
+                'nama_ayah' => $validated['nama_ayah'] ?? $anak->nama_ayah,
+                'nama_ibu' => $validated['nama_ibu'] ?? $anak->nama_ibu,
                 'alamat' => $validated['alamat'],
             ]);
         });
 
+        $returnUrl = $validated['return_to'] ?? null;
+        $returnHost = $returnUrl
+            ? parse_url($returnUrl, PHP_URL_HOST)
+            : null;
+
+        if (!$returnUrl || !$returnHost || $returnHost !== $request->getHost()) {
+            $returnUrl = route('posyandu.anak.show', $anak->nik_anak);
+        }
+
         return redirect()
-            ->route('posyandu.anak.show', $anak->nik_anak)
+            ->to($returnUrl)
             ->with('success', 'Data anak berhasil diperbarui.');
     }
 
