@@ -1083,6 +1083,8 @@ class AnakController extends Controller
             'tgl_lahir.required' => 'Tanggal lahir wajib diisi.',
             'tgl_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
             'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
+            'nama_ayah.required' => 'Nama ayah wajib diisi.',
+            'nama_ibu.required' => 'Nama ibu wajib diisi.',
             'jenis_kelamin.in' => 'Jenis kelamin hanya boleh L atau P.',
             'nama_ayah.required' => 'Nama ayah wajib diisi.',
             'nama_ibu.required' => 'Nama ibu wajib diisi.',
@@ -1118,8 +1120,8 @@ class AnakController extends Controller
             'nama_anak' => ['required', 'string', 'max:100'],
             'tgl_lahir' => ['required', 'date', 'before_or_equal:today'],
             'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
-            'nama_ayah' => ['nullable', 'string', 'max:100'],
-            'nama_ibu' => ['nullable', 'string', 'max:100'],
+            'nama_ayah' => ['required', 'string', 'max:100'],
+            'nama_ibu' => ['required', 'string', 'max:100'],
             'alamat' => ['required', 'string', 'max:255'],
             'return_to' => ['nullable', 'string', 'max:2048'],
         ], [
@@ -1127,6 +1129,8 @@ class AnakController extends Controller
             'tgl_lahir.required' => 'Tanggal lahir wajib diisi.',
             'tgl_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
             'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
+            'nama_ayah.required' => 'Nama ayah wajib diisi.',
+            'nama_ibu.required' => 'Nama ibu wajib diisi.',
             'alamat.required' => 'Alamat wajib diisi.',
         ]);
 

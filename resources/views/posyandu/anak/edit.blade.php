@@ -90,10 +90,10 @@
                 <label class="space-y-1.5">
                     <span class="block text-xs font-semibold text-[#64748B]">
                         Nama Ayah
-                        <span class="font-normal">(Opsional saat edit)</span>
+                        <span class="text-[#DC2626]">*</span>
                     </span>
 
-                    <input name="nama_ayah" type="text" maxlength="100" value="{{ old('nama_ayah', $anak->nama_ayah) }}"
+                    <input name="nama_ayah" type="text" maxlength="100" required value="{{ old('nama_ayah', $anak->nama_ayah) }}"
                         class="min-h-11 w-full rounded-lg border border-[#E2E8F0] px-3 text-sm outline-none focus:border-[#155DFC] focus:ring-2 focus:ring-[#155DFC]/20">
 
                     @error('nama_ayah')
@@ -104,10 +104,10 @@
                 <label class="space-y-1.5">
                     <span class="block text-xs font-semibold text-[#64748B]">
                         Nama Ibu
-                        <span class="font-normal">(Opsional saat edit)</span>
+                        <span class="text-[#DC2626]">*</span>
                     </span>
 
-                    <input name="nama_ibu" type="text" maxlength="100" value="{{ old('nama_ibu', $anak->nama_ibu) }}"
+                    <input name="nama_ibu" type="text" maxlength="100" required value="{{ old('nama_ibu', $anak->nama_ibu) }}"
                         class="min-h-11 w-full rounded-lg border border-[#E2E8F0] px-3 text-sm outline-none focus:border-[#155DFC] focus:ring-2 focus:ring-[#155DFC]/20">
 
                     @error('nama_ibu')
