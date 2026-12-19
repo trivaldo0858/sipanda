@@ -20,6 +20,7 @@ use App\Http\Controllers\Web\SuperAdmin\JadwalPelayananBidanController;
 use App\Http\Controllers\Web\SuperAdmin\LaporanController as SuperAdminLaporanController;
 use App\Http\Controllers\Web\SuperAdmin\PenggunaController;
 use App\Http\Controllers\Web\SuperAdmin\PosyanduController;
+use App\Http\Controllers\Web\Bidan\LaporanController as BidanLaporanController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -99,6 +100,9 @@ Route::prefix('bidan')
 
         Route::get('/konsultasi/{id}/messages', [KonsultasiController::class, 'messages'])
             ->name('konsultasi.messages');
+
+        Route::get('/laporan', [BidanLaporanController::class, 'index'])
+            ->name('laporan.index');
 
         // Logout Bidan
         Route::post('/logout', function (Request $request) {
