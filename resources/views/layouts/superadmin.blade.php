@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/jpeg" href="{{ asset('assets/ikon.jpeg') }}">
     <title>Posyandu-In | @yield('title', 'Dashboard')</title>
 
     {{-- 1. Import Font Plus Jakarta Sans secara Lengkap --}}

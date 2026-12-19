@@ -6,6 +6,7 @@
 @section('content')
     <div class="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-6 font-sans">
 
+        {{-- Header --}}
         <div class="text-center mb-10">
             <h1 class="text-5xl font-black text-blue-600 tracking-tighter">
                 Posyandu-In
@@ -15,46 +16,69 @@
             </p>
         </div>
 
+        {{-- Kartu Login --}}
         <div class="w-full max-w-[440px] bg-white p-12 rounded-[3rem]
             shadow-2xl shadow-slate-200/60 border border-slate-50">
 
+            {{-- Pilihan Role --}}
             <div class="flex flex-row items-center w-full gap-1 p-1 bg-slate-100 rounded-full mb-8">
-                <button type="button" data-role="Bidan"
-                    class="role-button flex-1 min-w-0 h-9 rounded-full flex items-center justify-center whitespace-nowrap text-xs font-medium text-slate-500 transition-all duration-200">
+
+                <button type="button"
+                    data-role="Bidan"
+                    class="role-button flex-1 min-w-0 h-9 rounded-full
+                           flex items-center justify-center whitespace-nowrap
+                           text-xs font-medium text-slate-500
+                           transition-all duration-200">
                     Bidan
                 </button>
 
-                <button type="button" data-role="Posyandu"
-                    class="role-button flex-1 min-w-0 h-9 rounded-full flex items-center justify-center whitespace-nowrap text-xs font-medium text-slate-500 transition-all duration-200">
+                <button type="button"
+                    data-role="Posyandu"
+                    class="role-button flex-1 min-w-0 h-9 rounded-full
+                           flex items-center justify-center whitespace-nowrap
+                           text-xs font-medium text-slate-500
+                           transition-all duration-200">
                     Posyandu
                 </button>
 
-                <button type="button" data-role="OrangTua"
-                    class="role-button flex-1 min-w-0 h-9 rounded-full flex items-center justify-center whitespace-nowrap text-xs font-medium text-slate-500 transition-all duration-200">
+                <button type="button"
+                    data-role="OrangTua"
+                    class="role-button flex-1 min-w-0 h-9 rounded-full
+                           flex items-center justify-center whitespace-nowrap
+                           text-xs font-medium text-slate-500
+                           transition-all duration-200">
                     Orang Tua
                 </button>
+
             </div>
 
+            {{-- Form Login --}}
             <form id="loginForm" action="{{ url('/login/bidan') }}" method="POST" class="space-y-6">
                 @csrf
 
                 <input type="hidden" name="role" id="role" value="Bidan">
 
+                {{-- Username Bidan --}}
                 <div id="usernameField">
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-[2px] ml-1">
+                    <label class="block text-[11px] font-bold text-slate-400
+                        uppercase tracking-[2px] ml-1">
                         Username
                     </label>
                     <input type="text" name="username" id="username" value="{{ old('username') }}"
                         placeholder="Masukkan username"
-                        class="w-full border-b-2 border-slate-200 focus:border-blue-600 outline-none py-3 text-slate-700">
+                        class="w-full border-b-2 border-slate-200 focus:border-blue-600
+                               outline-none py-3 text-slate-700">
                 </div>
 
+                {{-- Pilihan Posyandu --}}
                 <div id="posyanduField" class="hidden">
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-[2px] ml-1">
+                    <label class="block text-[11px] font-bold text-slate-400
+                        uppercase tracking-[2px] ml-1">
                         Lokasi Posyandu
                     </label>
                     <select name="id_posyandu" id="id_posyandu"
-                        class="w-full border-b-2 border-slate-200 focus:border-blue-600 outline-none py-3 bg-white text-slate-700">
+                        class="w-full border-b-2 border-slate-200 focus:border-blue-600
+                               outline-none py-3 bg-white text-slate-700">
                         <option value="">Pilih Posyandu</option>
                         @foreach ($posyandu as $item)
                             <option value="{{ $item->id_posyandu }}"
@@ -65,77 +89,73 @@
                     </select>
                 </div>
 
+                {{-- NIK Anak --}}
                 <div id="nikField" class="hidden">
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-[2px] ml-1">
+                    <label class="block text-[11px] font-bold text-slate-400
+                        uppercase tracking-[2px] ml-1">
                         NIK Anak
                     </label>
                     <input type="text" name="nik_anak" id="nik_anak"
                         inputmode="numeric" maxlength="16"
                         placeholder="Masukkan NIK anak"
-                        class="w-full border-b-2 border-slate-200 focus:border-blue-600 outline-none py-3 text-slate-700">
+                        class="w-full border-b-2 border-slate-200 focus:border-blue-600
+                               outline-none py-3 text-slate-700">
                 </div>
 
+                {{-- Tanggal Lahir Anak --}}
                 <div id="tanggalField" class="hidden">
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-[2px] ml-1">
+                    <label class="block text-[11px] font-bold text-slate-400
+                        uppercase tracking-[2px] ml-1">
                         Tanggal Lahir Anak
                     </label>
                     <input type="date" name="tgl_lahir" id="tgl_lahir"
-                        class="w-full border-b-2 border-slate-200 focus:border-blue-600 outline-none py-3 text-slate-700">
+                        class="w-full border-b-2 border-slate-200 focus:border-blue-600
+                               outline-none py-3 text-slate-700">
                 </div>
 
                 {{-- Password --}}
                 <div id="passwordField">
-                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-[2px] ml-1">
+                    <label class="block text-[11px] font-bold text-slate-400
+                        uppercase tracking-[2px] ml-1">
                         Kata Sandi
                     </label>
 
-                    <div class="flex items-center border-b-2 border-slate-200 focus-within:border-blue-600 transition-colors">
+                    <div class="flex items-center border-b-2 border-slate-200
+                        focus-within:border-blue-600 transition-colors">
                         <input type="password" name="password" id="password"
                             placeholder="Masukkan kata sandi"
                             autocomplete="current-password"
                             class="w-full min-w-0 outline-none py-3 text-slate-700 bg-transparent">
 
-                        {{-- Ikon Gembok --}}
-                        <span id="lockIcon"
-                            class="w-11 h-11 shrink-0 flex items-center justify-center text-slate-400">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                class="w-5 h-5" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
-                        </span>
-
-                        {{-- Tombol Mata --}}
                         <button type="button" id="togglePassword"
                             aria-label="Tampilkan kata sandi"
                             aria-pressed="false"
-                            disabled
-                            class="hidden w-11 h-11 shrink-0 items-center justify-center text-slate-400 hover:text-blue-600 active:bg-blue-50 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-default">
+                            class="w-11 h-11 shrink-0 flex items-center justify-center
+                                   text-slate-400 hover:text-blue-600
+                                   active:bg-blue-50 rounded-full transition-colors
+                                   focus:outline-none focus:ring-2 focus:ring-blue-200">
 
-                            {{-- Ikon Mata --}}
                             <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg"
                                 class="w-5 h-5" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor" stroke-width="1.8"
-                                stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7z" />
+                                stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7z" />
                                 <circle cx="12" cy="12" r="3" />
                             </svg>
 
-                            {{-- Ikon Mata Dicoret --}}
                             <svg id="eyeOffIcon" xmlns="http://www.w3.org/2000/svg"
                                 class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor" stroke-width="1.8"
-                                stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M10.73 5.08A10.9 10.9 0 0112 5c5 0 8.27 3.11 10 5.5a1.8 1.8 0 010 2 16.9 16.9 0 01-4.2 4.2" />
-                                <path d="M6.61 6.61A16.9 16.9 0 002 12c1.73 2.39 5 5.5 10 5.5a10.7 10.7 0 004.1-.8" />
-                                <path d="m2 2 20 20" />
-                                <path d="M9.88 9.88a3 3 0 004.24 4.24" />
+                                stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M3 3l18 18M10.58 10.59a2 2 0 002.83 2.83" />
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M9.88 5.08A10.7 10.7 0 0112 4.75c6.25 0 9.75 7.25 9.75 7.25a15.5 15.5 0 01-3.05 3.9M6.1 6.1C3.6 7.7 2.25 12 2.25 12s3.5 7.25 9.75 7.25c1.15 0 2.2-.25 3.15-.65" />
                             </svg>
                         </button>
                     </div>
                 </div>
 
+                {{-- Cloudflare Turnstile --}}
                 <div class="flex justify-center">
                     <div class="cf-turnstile"
                         data-sitekey="{{ config('services.turnstile.site_key') }}"
@@ -143,14 +163,20 @@
                     </div>
                 </div>
 
+                {{-- Pesan error --}}
                 @if ($errors->any())
                     <div class="text-sm text-red-600">
                         {{ $errors->first() }}
                     </div>
                 @endif
 
+                {{-- Tombol Masuk --}}
                 <button id="loginButton" type="submit"
-                    class="w-full bg-blue-600 text-white py-5 rounded-2xl font-bold shadow-lg shadow-blue-200 hover:bg-blue-700 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 text-base flex items-center justify-center gap-3">
+                    class="w-full bg-blue-600 text-white py-5 rounded-2xl
+                           font-bold shadow-lg shadow-blue-200 hover:bg-blue-700
+                           hover:scale-[1.02] active:scale-[0.98]
+                           transition-all duration-300 text-base
+                           flex items-center justify-center gap-3">
 
                     <svg id="loginSpinner" class="hidden animate-spin h-5 w-5 text-white"
                         xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -162,6 +188,7 @@
 
                     <span id="loginButtonText">Masuk</span>
                 </button>
+
             </form>
         </div>
     </div>
@@ -186,37 +213,22 @@
         const password = document.getElementById('password');
 
         const togglePassword = document.getElementById('togglePassword');
-        const lockIcon = document.getElementById('lockIcon');
         const eyeIcon = document.getElementById('eyeIcon');
         const eyeOffIcon = document.getElementById('eyeOffIcon');
 
-        function updatePasswordIcon() {
-            const hasPassword = password.value.length > 0;
-            const isVisible = password.type === 'text';
+        togglePassword.addEventListener('click', function () {
+            const passwordVisible = password.type === 'password';
 
-            lockIcon.classList.toggle('hidden', hasPassword);
-            togglePassword.classList.toggle('hidden', !hasPassword);
-            togglePassword.classList.toggle('flex', hasPassword);
-            togglePassword.disabled = !hasPassword;
+            password.type = passwordVisible ? 'text' : 'password';
 
-            eyeIcon.classList.toggle('hidden', isVisible);
-            eyeOffIcon.classList.toggle('hidden', !isVisible);
-
-            togglePassword.setAttribute('aria-pressed', isVisible);
+            togglePassword.setAttribute('aria-pressed', passwordVisible);
             togglePassword.setAttribute(
                 'aria-label',
-                isVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                passwordVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
             );
-        }
 
-        password.addEventListener('input', updatePasswordIcon);
-
-        togglePassword.addEventListener('click', function () {
-            if (!password.value.length) return;
-
-            password.type = password.type === 'password' ? 'text' : 'password';
-            updatePasswordIcon();
-            password.focus();
+            eyeIcon.classList.toggle('hidden', passwordVisible);
+            eyeOffIcon.classList.toggle('hidden', !passwordVisible);
         });
 
         function pilihRole(role) {
@@ -259,7 +271,6 @@
         });
 
         pilihRole('Bidan');
-        updatePasswordIcon();
 
         const loginButton = document.getElementById('loginButton');
         const loginSpinner = document.getElementById('loginSpinner');
