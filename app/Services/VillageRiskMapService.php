@@ -30,6 +30,12 @@ class VillageRiskMapService
      */
     protected const CACHE_KEY_PREFIX = 'prediction_anak_';
     protected const CACHE_TTL_SECONDS = 86400; // 24 hours
+    protected const UNAVAILABLE_CACHE_TTL_SECONDS = 300; // 5 minutes
+
+    /**
+     * Menandai apakah log anggaran habis sudah ditulis pada request ini.
+     */
+    protected bool $budgetExceededLogged = false;
 
     /**
      * Daftar warna berdasarkan kategori risiko.
@@ -73,6 +79,11 @@ class VillageRiskMapService
      */
     public function aggregasiRiskDesa(): array
     {
+        $this->budgetExceededLogged = false;
+
+        $budgetSeconds = (float) config('ml.risk_map_budget_seconds', 15);
+        $deadline = $budgetSeconds > 0 ? microtime(true) + $budgetSeconds : null;
+
         // 1. Baca GeoJSON lokal
         $geojson = $this->bacaGeoJSON();
 
@@ -175,7 +186,7 @@ class VillageRiskMapService
             $agregasi[$idFiturCocok]['total_anak']++;
 
             // 6. Ambil prediksi anak (gunakan cache jika ada)
-            $prediksi = $this->ambildPrediksiDenganCache($anak);
+            $prediksi = $this->ambildPrediksiDenganCache($anak, $deadline);
 
             // 7. Hanya hitung kategori: rendah, sedang, tinggi
             // Abaikan unavailable, error, atau kategori tidak dikenal
@@ -381,7 +392,7 @@ class VillageRiskMapService
      * @return array|null Prediksi result atau null jika gagal/tidak tersedia.
      */
 
-    protected function ambildPrediksiDenganCache(Anak $anak): ?array
+    protected function ambildPrediksiDenganCache(Anak $anak, ?float $deadline = null): ?array
     {
         try {
             // Ambil dua pemeriksaan terbaru sesuai urutan PredictionService.
@@ -429,18 +440,32 @@ class VillageRiskMapService
                 Cache::forget($cacheKey);
             }
 
+            // Jika anggaran waktu request habis, jangan jalankan proses Python baru.
+            if ($deadline !== null && microtime(true) >= $deadline) {
+                if (! $this->budgetExceededLogged) {
+                    $this->budgetExceededLogged = true;
+                    Log::warning('Anggaran waktu agregasi peta risiko habis; sebagian prediksi dilewati.', [
+                        'nik_anak' => $anak->nik_anak,
+                    ]);
+                }
+
+                return null;
+            }
+
             // Generate prediksi baru.
             $service = app(\App\Services\PredictionService::class);
             $prediksi = $service->predictForAnak($anak);
 
             $status = $prediksi['status'] ?? null;
 
-            if (
-                is_array($prediksi)
-                && !in_array($status, ['unavailable', 'disabled'], true)
-                && isset($prediksi['prediction'])
-            ) {
-                Cache::put($cacheKey, $prediksi, self::CACHE_TTL_SECONDS);
+            if (is_array($prediksi) && isset($prediksi['status'])) {
+                Cache::put(
+                    $cacheKey,
+                    $prediksi,
+                    $status === 'success'
+                        ? self::CACHE_TTL_SECONDS
+                        : self::UNAVAILABLE_CACHE_TTL_SECONDS
+                );
             }
 
             return $prediksi;
