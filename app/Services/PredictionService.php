@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use InvalidArgumentException;
 use JsonException;
 use RuntimeException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use UnexpectedValueException;
@@ -650,9 +651,17 @@ class PredictionService
         );
 
         $process->setInput($input);
-        $process->setTimeout(30);
+        $process->setTimeout((float) config('ml.process_timeout_seconds', 10));
 
-        $process->run();
+        try {
+            $process->run();
+        } catch (ProcessTimedOutException $exception) {
+            throw new RuntimeException(
+                'Proses prediksi Python melewati batas waktu.',
+                0,
+                $exception
+            );
+        }
 
         // Periksa kegagalan proses sebelum membaca JSON.
         if (! $process->isSuccessful()) {
