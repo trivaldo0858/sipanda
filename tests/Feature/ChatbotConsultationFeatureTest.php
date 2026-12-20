@@ -649,4 +649,27 @@ class ChatbotConsultationFeatureTest extends TestCase
             Storage::disk('local')->exists($path)
         );
     }
+
+    public function test_sapaan_singkat_dijawab_ramah_tanpa_kb_dump_dan_tanpa_gemini(): void
+    {
+        $b = $this->seedBase();
+
+        $this->mockAi(function ($gemini) {
+            $gemini->shouldNotReceive('chat');
+        });
+
+        $res = $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.send'), [
+                'message' => 'halo',
+            ]);
+
+        $res->assertOk();
+
+        $msg = PesanPercakapan::where('pengirim', 'ai')->latest('id')->first();
+        $this->assertNotNull($msg);
+        $this->assertStringContainsString('halo', strtolower($msg->isi));
+        $this->assertStringContainsString('bantu', strtolower($msg->isi));
+        $this->assertStringNotContainsString('berikut jawaban singkat terkait', strtolower($msg->isi));
+        $this->assertSame([], $msg->sumber ?? []);
+    }
 }

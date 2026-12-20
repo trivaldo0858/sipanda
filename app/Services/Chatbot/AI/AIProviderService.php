@@ -316,35 +316,46 @@ class AIProviderService
                 'posyandu',
                 'jadwal pelayanan',
                 'jam pelayanan',
+                'kader',
+                'vitamin a',
+                'buku kia',
+                'penimbangan',
             ],
-
             'pertumbuhan_perkembangan' => [
                 'pertumbuhan',
                 'perkembangan',
+                'tumbuh kembang',
                 'berat badan',
                 'tinggi badan',
                 'lingkar kepala',
+                'kurva pertumbuhan',
+                'kms',
+                'bb/u',
+                'tb/u',
+                'bb/tb',
+                'pb/u',
+                'bb/pb',
             ],
-
             'stunting' => [
                 'stunting',
                 'gagal tumbuh',
+                'anak pendek',
             ],
-
             'imunisasi' => [
                 'imunisasi',
                 'vaksin',
                 'vaksinasi',
             ],
-
             'gizi_mpasi' => [
                 'gizi',
                 'mpasi',
                 'nutrisi',
                 'asi',
                 'pola makan',
+                'susah makan',
+                'nafsu makan',
+                'menu makanan',
             ],
-
             'panduan_aplikasi' => [
                 'aplikasi',
                 'posyandu-in',
@@ -352,6 +363,8 @@ class AIProviderService
                 'kata sandi',
                 'password',
                 'cara login',
+                'login',
+                'akun',
             ],
         ];
 
@@ -373,17 +386,20 @@ class AIProviderService
     {
         $base =
             'Anda adalah Asisten Posyandu-In untuk orang tua di Posyandu Kabupaten Indramayu. '
-            . 'Gunakan bahasa Indonesia yang profesional, hangat, dan mudah dipahami. '
-            . 'Jawab hanya pertanyaan umum yang berkaitan dengan informasi Posyandu, pertumbuhan dan perkembangan anak, stunting, imunisasi, gizi dan MPASI, serta panduan penggunaan aplikasi Posyandu-In. '
-            . 'Jangan memberikan diagnosis medis, resep, atau dosis obat. '
-            . 'Jika pertanyaan membutuhkan pemeriksaan atau penilaian tenaga medis, sarankan pengguna menghubungi Bidan. '
-            . 'Jawab berdasarkan informasi yang tersedia. Jangan mengarang sumber, jadwal, atau kebijakan. '
-            . 'Jika informasi tidak tersedia, sampaikan dengan jujur bahwa informasi tersebut belum tersedia. '
-            . 'Gunakan riwayat percakapan yang diberikan hanya untuk memahami konteks pertanyaan umum. '
-            . 'Jangan meminta, menebak, atau mengungkap data pribadi anak.';
+            . 'Jawab pertanyaan orang tua secara langsung, relevan, dan singkat. '
+            . "\n\nAturan jawaban:\n"
+            . "- Jawab inti pertanyaan dulu. Jangan melebar ke topik yang tidak ditanya.\n"
+            . "- Buat jawaban pendek: maksimal 2-4 kalimat. Gunakan poin (maksimal 3 poin) hanya jika pertanyaan memang meminta daftar.\n"
+            . "- Gunakan bahasa Indonesia yang sopan, hangat, dan mudah dipahami. Hindari sapaan berlebihan dan jangan mengulang pertanyaan pengguna.\n"
+            . "- Gunakan hanya informasi dari konteks rujukan lokal yang diberikan. Jangan mengarang angka jadwal, kebijakan, dosis, nama penyakit tambahan, atau sumber.\n"
+            . "- Jika informasi di konteks tidak cukup, katakan singkat bahwa informasinya belum tersedia dan sarankan konfirmasi ke kader/Bidan Posyandu.\n"
+            . "- Jangan memberikan diagnosis medis, resep, atau dosis obat.\n"
+            . "- Jika pertanyaan menyebut keluhan berbahaya/darurat atau butuh penilaian tenaga medis, sarankan hubungi Bidan/fasilitas kesehatan secara singkat.\n"
+            . "- Jangan meminta, menebak, menyimpulkan, atau mengungkap data pribadi anak (nama, NIK, tanggal lahir, hasil pengukuran, riwayat pemeriksaan/imunisasi anak tertentu).\n"
+            . "- Gunakan riwayat percakapan hanya untuk memahami maksud pertanyaan lanjutan.";
 
         if (!empty($context['kb_context'])) {
-            $base .= "\n\nInformasi rujukan lokal:\n"
+            $base .= "\n\nKonteks rujukan lokal (batas informasi jawaban):\n"
                 . $context['kb_context'];
         }
 

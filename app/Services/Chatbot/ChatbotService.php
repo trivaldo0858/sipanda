@@ -60,6 +60,9 @@ class ChatbotService
                 'pelayanan posyandu',
                 'kader posyandu',
                 'hari buka',
+                'vitamin a',
+                'penimbangan',
+                'buku kia',
             ],
 
             'pertumbuhan_perkembangan' => [
@@ -76,9 +79,20 @@ class ChatbotService
                 'antropometri',
                 'bb/u',
                 'tb/u',
-                'bb',
-                'tb',
+                'bb/tb',
+                'pb/u',
+                'bb/pb',
                 'imt',
+                'kurva pertumbuhan',
+                'kms',
+                'naik berat',
+                'berat naik',
+                'berat turun',
+                'tidak naik',
+                'merangkak',
+                'berjalan',
+                'bicara',
+                'motorik',
             ],
 
             'stunting' => [
@@ -112,9 +126,16 @@ class ChatbotService
                 'porsi makan',
                 'pola makan',
                 'makanan anak',
+                'susah makan',
+                'nafsu makan',
+                'tidak mau makan',
+                'makan susah',
                 'protein',
                 'sayuran',
                 'buah',
+                'menu mpasi',
+                'tekstur makanan',
+                'frekuensi makan',
             ],
 
             'panduan_aplikasi' => [
@@ -145,18 +166,6 @@ class ChatbotService
                     ];
                 }
             }
-        }
-
-        if (
-            preg_match(
-                '/\b(halo|hai|assalamualaikum|pagi|siang|sore|malam|terima kasih|makasih)\b/u',
-                $m
-            )
-        ) {
-            return [
-                'key' => 'panduan_aplikasi',
-                'label' => KnowledgeBaseService::TOPICS['panduan_aplikasi'],
-            ];
         }
 
         // Hanya pertanyaan lanjutan yang benar-benar merujuk
@@ -203,25 +212,35 @@ class ChatbotService
     /**
      * Mengenali pertanyaan lanjutan yang ambigu.
      *
-     * Tidak menggunakan kata umum seperti "berapa" atau "bagaimana"
-     * agar pertanyaan baru tidak salah dianggap sebagai lanjutan.
+     * Pertanyaan lanjutan mewarisi topik sebelumnya hanya bila memang merujuk
+     * ke konteks sebelumnya atau terlalu singkat/ambigu untuk berdiri sendiri.
      */
     private function isFollowUpMessage(string $message): bool
     {
         $message = mb_strtolower(trim($message));
+        $message = preg_replace('/[^\pL\pN\s\/-]/u', ' ', $message);
+        $message = preg_replace('/\s+/u', ' ', trim((string) $message));
+
+        if ($message === '') {
+            return false;
+        }
 
         $patterns = [
             '/^itu\b/u',
+            '/^ini\b/u',
             '/^hal tersebut\b/u',
             '/^yang tadi\b/u',
+            '/^tadi\b/u',
             '/^bagaimana dengan itu\b/u',
             '/^apakah itu\b/u',
             '/^kenapa begitu\b/u',
             '/^mengapa begitu\b/u',
-            '/^lalu bagaimana\b/u',
-            '/^terus bagaimana\b/u',
+            '/^lalu\b/u',
+            '/^terus\b/u',
             '/^kalau begitu\b/u',
+            '/^kalau seperti itu\b/u',
             '/^apa maksudnya\b/u',
+            '/^maksudnya\b/u',
             '/^jelaskan lagi\b/u',
             '/^jelaskan lebih lanjut\b/u',
             '/^contohnya\b/u',
@@ -230,6 +249,83 @@ class ChatbotService
         ];
 
         foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $message)) {
+                return true;
+            }
+        }
+
+        // Pertanyaan pendek/ambigu yang biasanya lanjutan dari topik sebelumnya.
+        $wordCount = count(array_filter(preg_split('/\s+/u', $message) ?: []));
+        $hasQuestionCue = preg_match('/\b(berapa|bagaimana|gimana|kapan|apa|apakah|mengapa|kenapa|berapa kali|berapa lama|bolehkah|boleh|perlu|harus|aman kah|aman)\b/u', $message) === 1;
+        $hasOwnTopicKeyword = $this->containsAnyTopicKeyword($message);
+
+        return $wordCount <= 6 && $hasQuestionCue && !$hasOwnTopicKeyword;
+    }
+
+    private function isSimpleGreeting(string $message): bool
+    {
+        $m = mb_strtolower(trim($message));
+        $m = preg_replace('/[^\pL\pN\s]/u', ' ', $m);
+        $m = preg_replace('/\s+/u', ' ', trim((string) $m));
+
+        if ($m === '') {
+            return false;
+        }
+
+        $greetings = [
+            'halo', 'hai', 'hi', 'hey', 'assalamualaikum', 'assalamu alaikum', 'salam',
+            'pagi', 'selamat pagi', 'siang', 'selamat siang', 'sore', 'selamat sore',
+            'malam', 'selamat malam', 'permisi', 'tes', 'test', 'p', 'ping',
+            'terima kasih', 'makasih', 'thanks', 'thank you',
+        ];
+
+        if (in_array($m, $greetings, true)) {
+            return true;
+        }
+
+        // Sapaan singkat dengan tambahan kecil (mis. "halo kak", "pagi min") tapi tanpa pertanyaan topik.
+        $words = array_filter(preg_split('/\s+/u', $m) ?: []);
+        if (count($words) <= 4) {
+            $known = ['halo','hai','hi','hey','assalamualaikum','assalamu','alaikum','salam','pagi','siang','sore','malam','selamat','permisi','kak','min','admin','bidan','bu','pak','terima','kasih','makasih','thanks','thank','you'];
+            $allKnown = true;
+            foreach ($words as $w) {
+                if (!in_array($w, $known, true)) { $allKnown = false; break; }
+            }
+            if ($allKnown && preg_match('/\b(halo|hai|hi|hey|assalamualaikum|salam|pagi|siang|sore|malam|permisi|terima|makasih|thanks)\b/u', $m)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function greetingReply(string $message): string
+    {
+        $m = mb_strtolower(trim($message));
+        if (preg_match('/\b(terima kasih|makasih|thanks|thank you)\b/u', $m)) {
+            return 'Sama-sama, Ayah/Bunda. Jika ada pertanyaan seputar imunisasi, MPASI/gizi, pertumbuhan anak, stunting, jadwal Posyandu, atau cara pakai aplikasi Posyandu-In, saya siap membantu.';
+        }
+
+        return 'Halo, Ayah/Bunda. Saya bisa bantu menjawab pertanyaan seputar imunisasi, MPASI/gizi, pertumbuhan anak, stunting, jadwal Posyandu, atau cara pakai aplikasi Posyandu-In. Apa yang ingin ditanyakan?';
+    }
+
+    /**
+     * Mengecek apakah pesan sudah mengandung kata kunci topik eksplisit.
+     */
+    private function containsAnyTopicKeyword(string $message): bool
+    {
+        $keywords = [
+            'posyandu', 'kader', 'lokasi posyandu', 'alamat posyandu',
+            'pertumbuhan', 'perkembangan', 'tumbuh kembang', 'berat badan', 'tinggi badan',
+            'lingkar kepala', 'bb/u', 'tb/u', 'pb/u', 'imt', 'grafik pertumbuhan',
+            'stunting', 'anak pendek', 'gagal tumbuh',
+            'imunisasi', 'vaksin', 'vaksinasi',
+            'gizi', 'mpasi', 'asi', 'nutrisi',
+            'aplikasi', 'posyandu-in', 'login', 'dashboard', 'akun', 'password', 'kata sandi',
+        ];
+
+        foreach ($keywords as $keyword) {
+            $pattern = '/(?<![\pL\pN])' . preg_quote($keyword, '/') . '(?![\pL\pN])/u';
             if (preg_match($pattern, $message)) {
                 return true;
             }
@@ -439,6 +535,32 @@ class ChatbotService
                 );
             }
 
+            // Sapaan singkat: jawab ramah dan langsung, tanpa KB dump/Gemini.
+            if ($this->isSimpleGreeting($message)) {
+                $reply = $this->greetingReply($message);
+
+                $aiMsg = PesanPercakapan::create([
+                    'percakapan_id' => $percakapan->id,
+                    'pengirim' => 'ai',
+                    'isi' => $reply,
+                    'sumber' => [],
+                    'tipe_pesan' => 'text',
+                ]);
+
+                $this->createChatbotNotification($percakapan);
+                $this->updateSummary($percakapan, $message, $reply);
+
+                return $this->formatResponse(
+                    $percakapan,
+                    $aiMsg,
+                    false,
+                    null,
+                    $aktif,
+                    false,
+                    $attachmentRoute
+                );
+            }
+
             // Permintaan data pribadi ditolak sebelum pencarian KB
             // dan sebelum pemanggilan Gemini atau provider lainnya.
             if ($needsChild) {
@@ -535,14 +657,20 @@ class ChatbotService
                 return true;
             })->values();
 
-            $kbContext = $safeDocs->map(
-                fn($d) => "- {$d->judul} ({$d->institusi}): "
-                    . ($d->ringkasan ?: mb_substr(
-                        (string) $d->konten,
-                        0,
-                        300
-                    ))
-            )->implode("\n");
+            $kbContext = $safeDocs->map(function ($d) {
+                $ringkasan = trim((string) ($d->ringkasan ?? ''));
+                $konten = preg_replace('/\s+/u', ' ', trim((string) ($d->konten ?? '')));
+                $excerpt = $ringkasan !== ''
+                    ? $ringkasan
+                    : mb_substr((string) $konten, 0, 450);
+
+                // Tambahkan potongan konten bila ringkasan terlalu pendek agar jawaban lebih spesifik.
+                if ($ringkasan !== '' && $konten !== '' && mb_strlen($ringkasan) < 180) {
+                    $excerpt .= ' ' . mb_substr($konten, 0, 350);
+                }
+
+                return "- {$d->judul} ({$d->institusi}): " . trim($excerpt);
+            })->implode("\n");
 
             $sources = $safeDocs->map(fn($d) => [
                 'judul' => $d->judul,
