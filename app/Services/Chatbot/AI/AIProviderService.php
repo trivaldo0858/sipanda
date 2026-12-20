@@ -47,17 +47,28 @@ class AIProviderService
             'obat',
             'resep',
             'dosis',
-            'demam tinggi',
+            'demam',
+            'hangat',
+            'panas',
+            'batuk',
+            'pilek',
+            'diare',
+            'muntah',
+            'ruam',
+            'bengkak',
             'kejang',
             'sesak',
-            'muntah terus',
-            'diare parah',
+            'lemas',
+            'tidak mau minum',
             'darurat',
-            'sakit parah',
+            'sakit',
             'pengobatan',
             'antibiotik',
-            'dokter harus',
             'penyakit apa',
+            'normal gak',
+            'normal tidak',
+            'bahaya gak',
+            'bahaya tidak',
         ];
 
         foreach ($patterns as $pattern) {
@@ -391,10 +402,11 @@ class AIProviderService
             . "- Jawab inti pertanyaan dulu. Jangan melebar ke topik yang tidak ditanya.\n"
             . "- Buat jawaban pendek: maksimal 2-4 kalimat. Gunakan poin (maksimal 3 poin) hanya jika pertanyaan memang meminta daftar.\n"
             . "- Gunakan bahasa Indonesia yang sopan, hangat, dan mudah dipahami. Hindari sapaan berlebihan dan jangan mengulang pertanyaan pengguna.\n"
-            . "- Gunakan hanya informasi dari konteks rujukan lokal yang diberikan. Jangan mengarang angka jadwal, kebijakan, dosis, nama penyakit tambahan, atau sumber.\n"
-            . "- Jika informasi di konteks tidak cukup, katakan singkat bahwa informasinya belum tersedia dan sarankan konfirmasi ke kader/Bidan Posyandu.\n"
+            . "- Gunakan informasi dari konteks rujukan lokal sebagai acuan utama. Jangan mengarang angka jadwal, kebijakan, dosis, atau sumber.\n"
+            . "- Untuk keluhan umum (mis. demam/hangat setelah imunisasi, batuk/pilek ringan), boleh berikan edukasi umum yang aman dan singkat (pemantauan, kompres, cukup cairan) lalu sarankan hubungi Bidan/fasilitas kesehatan bila berlanjut/memburuk.\n"
+            . "- Jika informasi spesifik tidak tersedia di konteks, katakan singkat dan arahkan konfirmasi ke kader/Bidan Posyandu.\n"
             . "- Jangan memberikan diagnosis medis, resep, atau dosis obat.\n"
-            . "- Jika pertanyaan menyebut keluhan berbahaya/darurat atau butuh penilaian tenaga medis, sarankan hubungi Bidan/fasilitas kesehatan secara singkat.\n"
+            . "- Jika ada tanda bahaya/darurat, sarankan segera ke Bidan/fasilitas kesehatan/IGD.\n"
             . "- Jangan meminta, menebak, menyimpulkan, atau mengungkap data pribadi anak (nama, NIK, tanggal lahir, hasil pengukuran, riwayat pemeriksaan/imunisasi anak tertentu).\n"
             . "- Gunakan riwayat percakapan hanya untuk memahami maksud pertanyaan lanjutan.";
 

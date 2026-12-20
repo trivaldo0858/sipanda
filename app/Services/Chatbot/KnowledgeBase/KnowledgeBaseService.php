@@ -452,6 +452,15 @@ class KnowledgeBaseService
                 'konten' => 'Pemerintah menyediakan imunisasi rutin untuk bayi dan anak sebagai upaya perlindungan kesehatan. Orang tua dianjurkan membawa anak ke Posyandu/fasilitas kesehatan sesuai jadwal, membawa Buku KIA, dan menyampaikan riwayat kesehatan anak kepada petugas. Jika anak sakit atau ada kondisi khusus, petugas kesehatan akan menilai waktu pemberian yang tepat.',
             ],
             [
+                'topik' => 'imunisasi',
+                'judul' => 'Jadwal Imunisasi Dasar Anak (Program Nasional)',
+                'institusi' => 'Kementerian Kesehatan Republik Indonesia',
+                'tanggal_publikasi' => null,
+                'url_sumber' => 'https://ayosehat.kemkes.go.id/imunisasi-rutin-lengkap',
+                'ringkasan' => 'Imunisasi dasar meliputi Hepatitis B, BCG, Polio, DPT-HB-Hib, PCV, Rotavirus, dan MR/Campak-Rubella sesuai usia yang dianjurkan.',
+                'konten' => 'Contoh jadwal imunisasi dasar program nasional (rujukan umum, konfirmasi ke Bidan/Posyandu): saat lahir: Hepatitis B-0. Usia 1 bulan: BCG dan Polio-1. Usia 2 bulan: DPT-HB-Hib-1, Polio-2, PCV-1, Rotavirus-1. Usia 3 bulan: DPT-HB-Hib-2, Polio-3, PCV-2, Rotavirus-2. Usia 4 bulan: DPT-HB-Hib-3, Polio-4, IPV, PCV-3, Rotavirus-3. Usia 9 bulan: MR/Campak-Rubella (MR-1). Usia 10 bulan: JE (daerah endemis). Lanjutan usia 18 bulan: DPT-HB-Hib lanjutan dan MR/MR-2 lanjutan. Jadwal dapat berbeda sesuai kondisi anak/daerah/program terbaru, jadi pastikan cek Buku KIA dan konfirmasi ke Bidan/kader Posyandu.',
+            ],
+            [
                 'topik' => 'gizi_mpasi',
                 'judul' => 'Pemberian Makanan Pendamping ASI (MPASI)',
                 'institusi' => 'Kementerian Kesehatan Republik Indonesia',
@@ -475,8 +484,8 @@ class KnowledgeBaseService
                 'institusi' => 'Posyandu-In',
                 'tanggal_publikasi' => null,
                 'url_sumber' => 'https://github.com/trivaldo0858/sipanda',
-                'ringkasan' => 'Aplikasi Posyandu-In membantu orang tua melihat informasi pemeriksaan, pertumbuhan, imunisasi, dan jadwal Posyandu anak.',
-                'konten' => 'Panduan singkat Posyandu-In: (1) Login Orang Tua menggunakan NIK anak dan tanggal lahir anak. (2) Dashboard menampilkan ringkasan pemeriksaan terakhir, grafik/hasil pemantauan pertumbuhan, prediksi risiko stunting (informasi pendukung, bukan diagnosis), jadwal Posyandu dan imunisasi. (3) Gunakan tombol Asisten Posyandu-In di kanan bawah untuk bertanya seputar Posyandu, pertumbuhan, stunting, imunisasi, gizi/MPASI, dan panduan aplikasi. (4) Jika memerlukan penilaian tenaga medis, gunakan tombol Hubungi Bidan saat jam pelayanan tersedia. (5) Data yang ditampilkan bersumber dari pencatatan Posyandu; jika ada ketidaksesuaian, konfirmasi ke kader/Bidan.',
+                'ringkasan' => 'Aplikasi Posyandu-In membantu orang tua melihat informasi pemeriksaan, pertumbuhan/grafik, riwayat pemeriksaan, jadwal Posyandu, serta menghubungi Bidan melalui Live Chat saat jam pelayanan.',
+                'konten' => 'Panduan singkat Posyandu-In: (1) Login Orang Tua menggunakan NIK anak dan tanggal lahir anak. (2) Dashboard menampilkan ringkasan pemeriksaan terakhir, jadwal Posyandu, dan akses cepat ke fitur utama. (3) Menu Pertumbuhan/Grafik menampilkan grafik dan riwayat pemantauan pertumbuhan anak berdasarkan data pemeriksaan. (4) Menu Jadwal Posyandu menampilkan jadwal kegiatan Posyandu yang akan datang. (5) Menu Riwayat Pemeriksaan menampilkan hasil pemeriksaan anak yang tercatat. (6) Gunakan tombol Asisten Posyandu-In untuk bertanya seputar Posyandu, pertumbuhan, stunting, imunisasi, gizi/MPASI, dan panduan aplikasi. (7) Jika perlu bantuan tenaga kesehatan, gunakan tombol Hubungi Bidan / Live Chat pada jam pelayanan yang tersedia. (8) Data yang ditampilkan bersumber dari pencatatan Posyandu; jika ada ketidaksesuaian, konfirmasi ke kader/Bidan.',
             ],
         ];
     }

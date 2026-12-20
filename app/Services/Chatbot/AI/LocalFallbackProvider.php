@@ -122,17 +122,8 @@ class LocalFallbackProvider implements AIProviderInterface
             }
         }
 
-        // Gunakan catatan tetap agar konteks tidak menyisipkan data pribadi.
+        // Catatan singkat tanpa duplikasi label sumber (sumber sudah ditampilkan UI).
         $note = 'Informasi ini bersifat edukatif. Untuk kondisi khusus, silakan konsultasikan ke Bidan/tenaga kesehatan.';
-
-        $fallbackNote = trim((string) ($context['fallback_note'] ?? ''));
-        if (
-            $fallbackNote !== ''
-            && mb_strlen($fallbackNote) <= 500
-            && !$this->privacyGuard->containsPrivateData($fallbackNote)
-        ) {
-            $note = 'Sumber: basis pengetahuan lokal Posyandu-In. ' . $note;
-        }
 
         return [
             'content' => trim($body . "\n\n" . $note),
@@ -145,18 +136,34 @@ class LocalFallbackProvider implements AIProviderInterface
     {
         $normalizedQuestion = mb_strtolower($question);
         $terms = preg_split('/[^\pL\pN]+/u', $normalizedQuestion) ?: [];
-        $stopwords = ['apa', 'apakah', 'bagaimana', 'gimana', 'kenapa', 'mengapa', 'kapan', 'berapa', 'yang', 'dan', 'atau', 'untuk', 'dengan', 'dari', 'pada', 'di', 'ke', 'ini', 'itu', 'saya', 'anak', 'ada', 'bisa', 'cara', 'saja', 'tidak'];
+        $stopwords = ['apa', 'apakah', 'bagaimana', 'gimana', 'kenapa', 'mengapa', 'kapan', 'berapa', 'yang', 'dan', 'atau', 'untuk', 'dengan', 'dari', 'pada', 'di', 'ke', 'ini', 'itu', 'saya', 'anak', 'ada', 'bisa', 'cara', 'saja', 'tidak', 'sih', 'dong', 'ya'];
         $terms = array_values(array_filter(array_unique($terms), fn($t) => mb_strlen((string) $t) >= 3 && !in_array($t, $stopwords, true)));
+
+        $focusTerms = array_values(array_filter($terms, fn($t) => !in_array($t, ['imunisasi','vaksin','posyandu','stunting','gizi','mpasi','pertumbuhan','perkembangan','anak'], true)));
+        $questionIntents = [
+            'manfaat' => ['manfaat', 'bertujuan', 'melindungi', 'perlindungan', 'mencegah', 'penting'],
+            'jadwal' => ['jadwal', 'usia', 'bulan', 'tahun', 'kapan', 'waktu', 'interval'],
+            'cara' => ['cara', 'langkah', 'dengan', 'mulai', 'berikan', 'lakukan'],
+            'definisi' => ['adalah', 'merupakan', 'pengertian', 'berarti'],
+            'gejala' => ['gejala', 'tanda', 'ciri'],
+            'pencegahan' => ['mencegah', 'pencegahan', 'cegah', 'upaya'],
+        ];
+        $wanted = [];
+        foreach ($questionIntents as $key => $words) {
+            if (str_contains($normalizedQuestion, $key)) {
+                foreach ($words as $w) $wanted[] = $w;
+            }
+        }
 
         $sentences = preg_split('/(?<=[.!?])\s+|\n+/u', $text) ?: [];
         $sentences = array_values(array_filter(array_map(fn($s) => trim((string) $s), $sentences), fn($s) => $s !== ''));
 
         if (empty($sentences)) {
-            return [mb_substr($text, 0, 320)];
+            return [$this->cutAtSentenceBoundary($text, 320)];
         }
 
         $scored = [];
-        foreach ($sentences as $sentence) {
+        foreach ($sentences as $index => $sentence) {
             $lower = mb_strtolower($sentence);
             $score = 0;
             foreach ($terms as $term) {
@@ -164,29 +171,73 @@ class LocalFallbackProvider implements AIProviderInterface
                     $score += 2;
                 }
             }
-            // Prefer informative sentences.
-            $score += min(2, (int) floor(mb_strlen($sentence) / 120));
-            $scored[] = ['sentence' => $sentence, 'score' => $score];
+            foreach ($focusTerms as $term) {
+                if (str_contains($lower, $term)) {
+                    $score += 4; // fokus ke kata kunci inti pertanyaan (mis. manfaat)
+                }
+            }
+            foreach (array_unique($wanted) as $term) {
+                if (str_contains($lower, $term)) {
+                    $score += 2;
+                }
+            }
+            // Penalti ringan jika pertanyaan minta manfaat tapi kalimat berisi jadwal rinci.
+            if (str_contains($normalizedQuestion, 'manfaat') && preg_match('/\b(jadwal|usia pemberian|interval|bulan|tahun)\b/u', $lower) && !preg_match('/\b(manfaat|melindungi|perlindungan|bertujuan|mencegah)\b/u', $lower)) {
+                $score -= 4;
+            }
+            // Bonus kecil untuk kalimat awal yang biasanya definisi/inti.
+            $score += max(0, 2 - $index) * 0.25;
+            $scored[] = ['sentence' => $sentence, 'score' => $score, 'index' => $index];
         }
 
-        usort($scored, fn($a, $b) => $b['score'] <=> $a['score']);
+        usort($scored, function ($a, $b) {
+            $cmp = $b['score'] <=> $a['score'];
+            return $cmp !== 0 ? $cmp : ($a['index'] <=> $b['index']);
+        });
 
         $picked = [];
         foreach ($scored as $item) {
             if ($item['score'] <= 0 && !empty($picked)) {
                 continue;
             }
-            $picked[] = $item['sentence'];
+            $picked[] = $this->cutAtSentenceBoundary($item['sentence'], 320);
             if (count($picked) >= $max) {
                 break;
             }
         }
 
         if (empty($picked)) {
-            $picked[] = $sentences[0];
+            $picked[] = $this->cutAtSentenceBoundary($sentences[0], 320);
         }
 
         return $picked;
+    }
+
+    private function cutAtSentenceBoundary(string $text, int $max = 320): string
+    {
+        $text = trim(preg_replace('/\s+/', ' ', $text) ?? $text);
+        if (mb_strlen($text) <= $max) {
+            return $text;
+        }
+
+        $cut = mb_substr($text, 0, $max);
+        $lastPunct = max(
+            mb_strrpos($cut, '.'),
+            mb_strrpos($cut, '!'),
+            mb_strrpos($cut, '?')
+        );
+
+        if ($lastPunct !== false && $lastPunct >= 60) {
+            return trim(mb_substr($cut, 0, $lastPunct + 1));
+        }
+
+        // Jika tidak ada tanda titik yang aman, potong di batas kata lalu beri titik.
+        $lastSpace = mb_strrpos($cut, ' ');
+        if ($lastSpace !== false && $lastSpace >= 60) {
+            $cut = mb_substr($cut, 0, $lastSpace);
+        }
+
+        return rtrim($cut, " ,;:-") . '.';
     }
 
     private function privateDataResponse(): array
