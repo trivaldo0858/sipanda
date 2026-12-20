@@ -115,7 +115,7 @@ class KonsultasiController extends Controller
                 'pesan' => 'Bidan mengirim pesan baru pada konsultasi.',
                 'tgl_kirim' => now(),
                 'status' => 'Belum Dibaca',
-                'jenis_notif' => 'Chatbot',
+                'jenis_notif' => 'Umum',
             ]);
             return $msg->load('lampiran');
         });

@@ -3512,7 +3512,6 @@
             const mainContent = document.getElementById('mainContent');
             if (!toggle || !overlay || !panel || !messagesEl || !form || !input) return;
 
-            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const routes = {
                 bootstrap: @json(route('chat.bootstrap')),
                 send: @json(route('chat.send')),
@@ -3613,6 +3612,7 @@
             window.addEventListener('sidebar:changed', () => { if (isPanelOpen()) setTimeout(positionOverlayToMainContent, 360); });
 
             async function api(url, options = {}) {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
                 const opts = Object.assign({ headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }, options);
                 if (opts.body && !(opts.body instanceof FormData) && typeof opts.body === 'object') {
                     opts.headers['Content-Type'] = 'application/json';
