@@ -5,7 +5,8 @@ namespace App\Services\Chatbot\AI;
 class ChildDataPrivacyGuard
 {
     /**
-     * Memeriksa apakah pertanyaan membutuhkan data pribadi anak.
+     * Memeriksa apakah pertanyaan membutuhkan data pribadi/rekam medis anak.
+     * Keluhan umum (mis. "anak saya demam/hangat") tidak diblokir di sini.
      */
     public function isPrivateQuestion(string $message): bool
     {
@@ -15,14 +16,12 @@ class ChildDataPrivacyGuard
             return false;
         }
 
+        // NIK eksplisit selalu dianggap data pribadi.
+        if (preg_match('/(?<!\d)\d{16}(?!\d)/', $text) === 1) {
+            return true;
+        }
+
         $patterns = [
-            '/\banak\s+saya\b/u',
-            '/\banak\s+kami\b/u',
-            '/\banak\s+ku\b/u',
-            '/\banakku\b/u',
-            '/\bputra\s+saya\b/u',
-            '/\bputri\s+saya\b/u',
-            '/\bbayi\s+saya\b/u',
             '/\bdata\s+pribadi\b/u',
             '/\bdata\s+anak\b/u',
             '/\bnik\s+anak\b/u',
@@ -32,8 +31,10 @@ class ChildDataPrivacyGuard
             '/\bhasil\s+timbang\b/u',
             '/\bhasil\s+pengukuran\b/u',
             '/\bprediksi\s+stunting\b/u',
-            '/\bjadwal\s+imunisasi\s+anak\b/u',
-            '/\briwayat\s+imunisasi\s+anak\b/u',
+            '/\briwayat\s+imunisasi\b/u',
+            '/\bstatus\s+gizi\s+anak\b/u',
+            '/\bgrafik\s+(pertumbuhan\s+)?anak\b/u',
+            '/\b(jadwal|riwayat)\s+imunisasi\s+anak\b/u',
         ];
 
         foreach ($patterns as $pattern) {
@@ -42,7 +43,13 @@ class ChildDataPrivacyGuard
             }
         }
 
-        return preg_match('/(?<!\d)\d{16}(?!\d)/', $text) === 1;
+        // Pertanyaan yang meminta nilai/rekam spesifik milik anak pengguna.
+        $asksPersonalRecord =
+            preg_match('/\b(anak\s+saya|anak\s+kami|anakku|putra\s+saya|putri\s+saya|bayi\s+saya)\b/u', $text) === 1
+            && preg_match('/\b(berapa|bagaimana|gimana|apa|apakah|lihat|cek|tolong\s+cek)\b/u', $text) === 1
+            && preg_match('/\b(berat|tinggi|lingkar\s+kepala|bb|tb|pb|imt|umur|usia|status\s+gizi|stunting|perkembangan|pertumbuhan|pemeriksaan|imunisasi|riwayat|grafik|hasil|data|nik|jadwal\s+imunisasi)\b/u', $text) === 1;
+
+        return $asksPersonalRecord;
     }
 
     /**

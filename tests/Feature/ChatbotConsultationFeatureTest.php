@@ -671,4 +671,31 @@ class ChatbotConsultationFeatureTest extends TestCase
             $this->assertSame([], $msg->sumber ?? []);
         }
     }
+
+    public function test_keluhan_umum_anak_setelah_imunisasi_tidak_diblokir_privasi(): void
+    {
+        $b = $this->seedBase();
+
+        $this->mockAi(function ($gemini) {
+            $gemini->shouldReceive('chat')
+                ->once()
+                ->andReturn([
+                    'content' => 'Badan hangat setelah imunisasi bisa terjadi. Pantau suhu anak dan beri cukup cairan. Jika demam tinggi atau berlanjut, segera hubungi Bidan.',
+                    'provider' => 'gemini',
+                    'model' => 'g',
+                ]);
+        });
+
+        $res = $this->orangTuaSession($b['anak'])
+            ->postJson(route('chat.send'), [
+                'message' => 'anak saya badannya hangat setelah suntik imunisasi, normal gak?',
+            ]);
+
+        $res->assertOk();
+
+        $msg = PesanPercakapan::where('pengirim', 'ai')->latest('id')->first();
+        $this->assertNotNull($msg);
+        $this->assertStringNotContainsString('belum dapat mengakses atau menganalisis data pribadi', strtolower($msg->isi));
+        $this->assertStringContainsString('hangat', strtolower($msg->isi));
+    }
 }
