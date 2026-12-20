@@ -327,11 +327,8 @@ class ChatbotConsultationFeatureTest extends TestCase
 
         $this->assertNotNull($msg);
         $this->assertSame('local', $msg->meta['provider'] ?? null);
-
-        $this->assertStringContainsString(
-            'basis pengetahuan lokal',
-            strtolower($msg->isi)
-        );
+        $this->assertStringContainsString('imunisasi', strtolower($msg->isi));
+        $this->assertStringNotContainsString('sumber: basis pengetahuan lokal', strtolower($msg->isi));
     }
 
     public function test_knowledge_base_tetap_pakai_versi_lokal_saat_sync_gagal(): void
@@ -658,18 +655,20 @@ class ChatbotConsultationFeatureTest extends TestCase
             $gemini->shouldNotReceive('chat');
         });
 
-        $res = $this->orangTuaSession($b['anak'])
-            ->postJson(route('chat.send'), [
-                'message' => 'halo',
-            ]);
+        foreach (['halo', 'hallo', 'assalamualaikum', 'pagi min'] as $sapa) {
+            $res = $this->orangTuaSession($b['anak'])
+                ->postJson(route('chat.send'), [
+                    'message' => $sapa,
+                ]);
 
-        $res->assertOk();
+            $res->assertOk();
 
-        $msg = PesanPercakapan::where('pengirim', 'ai')->latest('id')->first();
-        $this->assertNotNull($msg);
-        $this->assertStringContainsString('halo', strtolower($msg->isi));
-        $this->assertStringContainsString('bantu', strtolower($msg->isi));
-        $this->assertStringNotContainsString('berikut jawaban singkat terkait', strtolower($msg->isi));
-        $this->assertSame([], $msg->sumber ?? []);
+            $msg = PesanPercakapan::where('pengirim', 'ai')->latest('id')->first();
+            $this->assertNotNull($msg);
+            $this->assertStringContainsString('bantu', strtolower($msg->isi));
+            $this->assertStringNotContainsString('maaf, saya hanya dapat membantu topik', strtolower($msg->isi));
+            $this->assertStringNotContainsString('berikut jawaban singkat terkait', strtolower($msg->isi));
+            $this->assertSame([], $msg->sumber ?? []);
+        }
     }
 }

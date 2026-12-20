@@ -111,7 +111,7 @@ class GeminiProvider implements AIProviderInterface
             'generationConfig' => [
                 'temperature' => 0.2,
                 'topP' => 0.9,
-                'maxOutputTokens' => 350,
+                'maxOutputTokens' => 600,
             ],
         ];
 

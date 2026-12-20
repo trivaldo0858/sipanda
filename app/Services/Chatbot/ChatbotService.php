@@ -272,26 +272,32 @@ class ChatbotService
             return false;
         }
 
+        // Normalisasi ketikan berulang: halloo/haiii/helooo -> halo/hai/helo
+        $compact = preg_replace('/(.)\1{2,}/u', '$1$1', $m);
+        $compact = preg_replace('/\b(hallo+|haloo+|helo+|helloo+|hello+)\b/u', 'halo', (string) $compact);
+        $compact = preg_replace('/\b(hai+|haai+|heyy+)\b/u', 'hai', (string) $compact);
+        $compact = preg_replace('/\b(ass?alamu?\'?alaikum|ass?alamualaikum|asalamualaikum|salamualaikum)\b/u', 'assalamualaikum', (string) $compact);
+
         $greetings = [
-            'halo', 'hai', 'hi', 'hey', 'assalamualaikum', 'assalamu alaikum', 'salam',
+            'halo', 'hai', 'hi', 'hey', 'hello', 'helo', 'assalamualaikum', 'assalamu alaikum', 'salam',
             'pagi', 'selamat pagi', 'siang', 'selamat siang', 'sore', 'selamat sore',
-            'malam', 'selamat malam', 'permisi', 'tes', 'test', 'p', 'ping',
-            'terima kasih', 'makasih', 'thanks', 'thank you',
+            'malam', 'selamat malam', 'permisi', 'misi', 'tes', 'test', 'p', 'ping',
+            'terima kasih', 'makasih', 'thanks', 'thank you', 'nuhun',
         ];
 
-        if (in_array($m, $greetings, true)) {
+        if (in_array($m, $greetings, true) || in_array($compact, $greetings, true)) {
             return true;
         }
 
-        // Sapaan singkat dengan tambahan kecil (mis. "halo kak", "pagi min") tapi tanpa pertanyaan topik.
-        $words = array_filter(preg_split('/\s+/u', $m) ?: []);
+        // Sapaan singkat dengan tambahan kecil (mis. "halo kak", "pagi min", "hallo bund") tapi tanpa pertanyaan topik.
+        $words = array_filter(preg_split('/\s+/u', (string) $compact) ?: []);
         if (count($words) <= 4) {
-            $known = ['halo','hai','hi','hey','assalamualaikum','assalamu','alaikum','salam','pagi','siang','sore','malam','selamat','permisi','kak','min','admin','bidan','bu','pak','terima','kasih','makasih','thanks','thank','you'];
+            $known = ['halo','hai','hi','hey','hello','helo','assalamualaikum','assalamu','alaikum','salam','pagi','siang','sore','malam','selamat','permisi','misi','kak','min','admin','bidan','bu','pak','bun','bund','bunda','ayah','terima','kasih','makasih','thanks','thank','you','nuhun'];
             $allKnown = true;
             foreach ($words as $w) {
                 if (!in_array($w, $known, true)) { $allKnown = false; break; }
             }
-            if ($allKnown && preg_match('/\b(halo|hai|hi|hey|assalamualaikum|salam|pagi|siang|sore|malam|permisi|terima|makasih|thanks)\b/u', $m)) {
+            if ($allKnown && preg_match('/\b(halo|hai|hi|hey|hello|helo|assalamualaikum|salam|pagi|siang|sore|malam|permisi|misi|terima|makasih|thanks|nuhun)\b/u', (string) $compact)) {
                 return true;
             }
         }
