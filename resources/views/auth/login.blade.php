@@ -23,8 +23,7 @@
             {{-- Pilihan Role --}}
             <div class="flex flex-row items-center w-full gap-1 p-1 bg-slate-100 rounded-full mb-8">
 
-                <button type="button"
-                    data-role="Bidan"
+                <button type="button" data-role="Bidan"
                     class="role-button flex-1 min-w-0 h-9 rounded-full
                            flex items-center justify-center whitespace-nowrap
                            text-xs font-medium text-slate-500
@@ -32,8 +31,7 @@
                     Bidan
                 </button>
 
-                <button type="button"
-                    data-role="Posyandu"
+                <button type="button" data-role="Posyandu"
                     class="role-button flex-1 min-w-0 h-9 rounded-full
                            flex items-center justify-center whitespace-nowrap
                            text-xs font-medium text-slate-500
@@ -41,15 +39,13 @@
                     Posyandu
                 </button>
 
-                <button type="button"
-                    data-role="OrangTua"
+                <button type="button" data-role="OrangTua"
                     class="role-button flex-1 min-w-0 h-9 rounded-full
                            flex items-center justify-center whitespace-nowrap
                            text-xs font-medium text-slate-500
                            transition-all duration-200">
                     Orang Tua
                 </button>
-
             </div>
 
             {{-- Form Login --}}
@@ -115,34 +111,46 @@
 
                 {{-- Password --}}
                 <div id="passwordField">
-                    <label class="block text-[11px] font-bold text-slate-400
+                    <label for="password" class="block text-[11px] font-bold text-slate-400
                         uppercase tracking-[2px] ml-1">
                         Kata Sandi
                     </label>
 
                     <div class="flex items-center border-b-2 border-slate-200
                         focus-within:border-blue-600 transition-colors">
+
                         <input type="password" name="password" id="password"
                             placeholder="Masukkan kata sandi"
                             autocomplete="current-password"
                             class="w-full min-w-0 outline-none py-3 text-slate-700 bg-transparent">
 
                         <button type="button" id="togglePassword"
-                            aria-label="Tampilkan kata sandi"
+                            aria-label="Kata sandi kosong"
                             aria-pressed="false"
                             class="w-11 h-11 shrink-0 flex items-center justify-center
                                    text-slate-400 hover:text-blue-600
                                    active:bg-blue-50 rounded-full transition-colors
                                    focus:outline-none focus:ring-2 focus:ring-blue-200">
 
-                            <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg"
+                            {{-- Ikon Gembok --}}
+                            <svg id="lockIcon" xmlns="http://www.w3.org/2000/svg"
                                 class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="1.8">
+                                <rect x="5" y="10" width="14" height="11" rx="2" />
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M8 10V7a4 4 0 018 0v3" />
+                            </svg>
+
+                            {{-- Ikon Mata --}}
+                            <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg"
+                                class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24"
                                 stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round"
                                     d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7z" />
                                 <circle cx="12" cy="12" r="3" />
                             </svg>
 
+                            {{-- Ikon Mata Tertutup --}}
                             <svg id="eyeOffIcon" xmlns="http://www.w3.org/2000/svg"
                                 class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24"
                                 stroke="currentColor" stroke-width="1.8">
@@ -188,7 +196,6 @@
 
                     <span id="loginButtonText">Masuk</span>
                 </button>
-
             </form>
         </div>
     </div>
@@ -213,22 +220,41 @@
         const password = document.getElementById('password');
 
         const togglePassword = document.getElementById('togglePassword');
+        const lockIcon = document.getElementById('lockIcon');
         const eyeIcon = document.getElementById('eyeIcon');
         const eyeOffIcon = document.getElementById('eyeOffIcon');
 
-        togglePassword.addEventListener('click', function () {
-            const passwordVisible = password.type === 'password';
+        function updatePasswordIcon() {
+            const kosong = password.value.length === 0;
+            const terlihat = password.type === 'text';
 
-            password.type = passwordVisible ? 'text' : 'password';
+            if (kosong && terlihat) {
+                password.type = 'password';
+            }
 
-            togglePassword.setAttribute('aria-pressed', passwordVisible);
+            lockIcon.classList.toggle('hidden', !kosong);
+            eyeIcon.classList.toggle('hidden', kosong || terlihat);
+            eyeOffIcon.classList.toggle('hidden', kosong || !terlihat);
+
             togglePassword.setAttribute(
-                'aria-label',
-                passwordVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                'aria-pressed',
+                String(!kosong && terlihat)
             );
 
-            eyeIcon.classList.toggle('hidden', passwordVisible);
-            eyeOffIcon.classList.toggle('hidden', !passwordVisible);
+            togglePassword.setAttribute(
+                'aria-label',
+                kosong ? 'Kata sandi kosong' :
+                    terlihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+            );
+        }
+
+        password.addEventListener('input', updatePasswordIcon);
+
+        togglePassword.addEventListener('click', function () {
+            if (!password.value) return;
+
+            password.type = password.type === 'password' ? 'text' : 'password';
+            updatePasswordIcon();
         });
 
         function pilihRole(role) {
@@ -271,6 +297,7 @@
         });
 
         pilihRole('Bidan');
+        updatePasswordIcon();
 
         const loginButton = document.getElementById('loginButton');
         const loginSpinner = document.getElementById('loginSpinner');

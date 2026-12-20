@@ -63,21 +63,31 @@
                             autocomplete="current-password" aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
                             class="w-full min-w-0 bg-transparent border-none outline-none text-slate-700 placeholder:text-slate-300 py-1 px-1 font-medium">
 
-                        <button type="button" id="togglePassword" aria-label="Tampilkan kata sandi" aria-pressed="false"
-                            class="w-11 h-11 shrink-0 flex items-center justify-center
-                                                   text-slate-400 hover:text-blue-600
-                                                   active:bg-blue-50 rounded-full transition-colors
-                                                   focus:outline-none focus:ring-2 focus:ring-blue-200">
+                        <button type="button" id="togglePassword" aria-label="Kata sandi kosong" aria-pressed="false" class="w-11 h-11 shrink-0 flex items-center justify-center
+                                    text-slate-400 hover:text-blue-600
+                                    active:bg-blue-50 rounded-full transition-colors
+                                    focus:outline-none focus:ring-2 focus:ring-blue-200">
 
-                            <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
-                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            {{-- Ikon Gembok --}}
+                            <svg id="lockIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <rect x="5" y="10" width="14" height="11" rx="2" stroke-linecap="round"
+                                    stroke-linejoin="round" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10V7a4 4 0 018 0v3" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14v3" />
+                            </svg>
+
+                            {{-- Ikon Mata --}}
+                            <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round"
                                     d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7z" />
                                 <circle cx="12" cy="12" r="3" />
                             </svg>
 
+                            {{-- Ikon Mata Dicoret --}}
                             <svg id="eyeOffIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none"
-                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round"
                                     d="M3 3l18 18M10.58 10.59a2 2 0 002.83 2.83" />
                                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -119,22 +129,42 @@
                 <script>
                     const passwordInput = document.getElementById('password');
                     const togglePassword = document.getElementById('togglePassword');
+                    const lockIcon = document.getElementById('lockIcon');
                     const eyeIcon = document.getElementById('eyeIcon');
                     const eyeOffIcon = document.getElementById('eyeOffIcon');
 
-                    togglePassword.addEventListener('click', function () {
-                        const passwordVisible = passwordInput.type === 'password';
+                    function updatePasswordIcon() {
+                        const kosong = passwordInput.value.length === 0;
+                        const terlihat = passwordInput.type === 'text';
 
-                        passwordInput.type = passwordVisible ? 'text' : 'password';
+                        if (kosong && terlihat) {
+                            passwordInput.type = 'password';
+                        }
 
-                        togglePassword.setAttribute('aria-pressed', passwordVisible);
+                        lockIcon.classList.toggle('hidden', !kosong);
+                        eyeIcon.classList.toggle('hidden', kosong || terlihat);
+                        eyeOffIcon.classList.toggle('hidden', kosong || !terlihat);
+
+                        togglePassword.setAttribute('aria-pressed', String(!kosong && terlihat));
+
                         togglePassword.setAttribute(
                             'aria-label',
-                            passwordVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                            kosong
+                                ? 'Kata sandi kosong'
+                                : terlihat
+                                    ? 'Sembunyikan kata sandi'
+                                    : 'Tampilkan kata sandi'
                         );
+                    }
 
-                        eyeIcon.classList.toggle('hidden', passwordVisible);
-                        eyeOffIcon.classList.toggle('hidden', !passwordVisible);
+                    passwordInput.addEventListener('input', updatePasswordIcon);
+
+                    togglePassword.addEventListener('click', function () {
+                        if (!passwordInput.value) return;
+
+                        passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+
+                        updatePasswordIcon();
                     });
 
                     const loginForm = document.querySelector('form');
@@ -152,6 +182,8 @@
                         loginSpinner.classList.remove('hidden');
                         loginButtonText.textContent = 'Memproses...';
                     });
+
+                    updatePasswordIcon();
                 </script>
 
             </form>
