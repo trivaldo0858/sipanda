@@ -106,52 +106,8 @@ class KnowledgeBaseService
             return collect();
         }
 
-        $stopwords = [
-            'apa',
-            'apakah',
-            'bagaimana',
-            'mengapa',
-            'kapan',
-            'siapa',
-            'yang',
-            'dan',
-            'atau',
-            'untuk',
-            'dengan',
-            'dari',
-            'pada',
-            'di',
-            'ke',
-            'ini',
-            'itu',
-            'saya',
-            'anak',
-            'saja',
-            'bisa',
-            'dapat',
-            'cara',
-            'tolong',
-            'mohon',
-            'berapa',
-            'adalah',
-            'ada',
-            'tidak',
-            'tentang',
-            'warna',
-            'kah',
-            'kader',
-            'posyandu',
-        ];
-
-        $terms = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($query)) ?: [];
-        $terms = array_values(array_unique(array_filter(
-            $terms,
-            fn($term) => mb_strlen($term) >= 3 && !in_array($term, $stopwords, true)
-        )));
-
-        if (empty($terms)) {
-            return collect();
-        }
+        $normalizedQuery = $this->normalizeText($query);
+        $terms = $this->extractTerms($normalizedQuery);
 
         $documentsQuery = KnowledgeBaseDokumen::where('versi_id', $versi->id)
             ->where('terverifikasi', true);
@@ -162,35 +118,65 @@ class KnowledgeBaseService
 
         $documents = $documentsQuery->get();
 
-        $scored = $documents->map(function ($document) use ($terms) {
-            $title = mb_strtolower((string) $document->judul);
-            $summary = mb_strtolower((string) $document->ringkasan);
-            $content = mb_strtolower((string) $document->konten);
+        if ($documents->isEmpty()) {
+            return collect();
+        }
+
+        // Jika query tidak menghasilkan term berguna, kembalikan dokumen topik paling relevan secara default.
+        if (empty($terms)) {
+            return $documents
+                ->sortByDesc(fn($d) => mb_strlen((string) ($d->ringkasan ?? '')))
+                ->take($limit)
+                ->values();
+        }
+
+        $scored = $documents->map(function ($document) use ($terms, $normalizedQuery) {
+            $title = $this->normalizeText((string) $document->judul);
+            $summary = $this->normalizeText((string) $document->ringkasan);
+            $content = $this->normalizeText((string) $document->konten);
+            $haystack = $title . ' ' . $summary . ' ' . $content;
 
             $score = 0;
             $matchedTerms = 0;
 
             foreach ($terms as $term) {
                 $termMatched = false;
+                $variants = $this->termVariants($term);
 
-                if (str_contains($title, $term)) {
-                    $score += 5;
-                    $termMatched = true;
+                foreach ($variants as $variant) {
+                    if ($variant === '') {
+                        continue;
+                    }
+
+                    if (str_contains($title, $variant)) {
+                        $score += 6;
+                        $termMatched = true;
+                    }
+                    if (str_contains($summary, $variant)) {
+                        $score += 4;
+                        $termMatched = true;
+                    }
+                    if (str_contains($content, $variant)) {
+                        $score += 2;
+                        $termMatched = true;
+                    }
                 }
 
-                if (str_contains($summary, $term)) {
-                    $score += 3;
-                    $termMatched = true;
-                }
-
-                if (str_contains($content, $term)) {
-                    $score += 1;
+                // Bonus kecocokan kata utuh agar lebih presisi.
+                if (preg_match('/(?<!\pL)' . preg_quote($term, '/') . '(?!\pL)/u', $haystack)) {
+                    $score += 2;
                     $termMatched = true;
                 }
 
                 if ($termMatched) {
                     $matchedTerms++;
                 }
+            }
+
+            // Bonus jika frasa query (2-3 kata bermakna) muncul.
+            $phrase = trim($normalizedQuery);
+            if ($phrase !== '' && mb_strlen($phrase) >= 6 && str_contains($haystack, $phrase)) {
+                $score += 6;
             }
 
             return [
@@ -200,14 +186,179 @@ class KnowledgeBaseService
             ];
         });
 
-        $minimumMatches = count($terms) >= 2 ? 2 : 1;
+        $maxTerms = max(1, count($terms));
+        $minimumMatches = $maxTerms >= 4 ? 2 : 1;
+        $minimumScore = $maxTerms >= 3 ? 4 : 2;
 
-        return $scored
-            ->filter(fn($item) => $item['matched_terms'] >= $minimumMatches)
+        $results = $scored
+            ->filter(fn($item) => $item['score'] >= $minimumScore && $item['matched_terms'] >= $minimumMatches)
             ->sortByDesc('score')
             ->take($limit)
             ->pluck('document')
             ->values();
+
+        // Fallback: jika filter ketat kosong, ambil dokumen dengan skor terbaik (>0) dalam topik yang sama.
+        if ($results->isEmpty()) {
+            $results = $scored
+                ->filter(fn($item) => $item['score'] > 0)
+                ->sortByDesc('score')
+                ->take($limit)
+                ->pluck('document')
+                ->values();
+        }
+
+        // Fallback terakhir untuk query dalam topik: kembalikan dokumen topik agar AI punya konteks.
+        if ($results->isEmpty() && $topicKey) {
+            $results = $documents->take($limit)->values();
+        }
+
+        return $results;
+    }
+
+    private function normalizeText(string $text): string
+    {
+        $text = mb_strtolower(trim($text));
+        $text = preg_replace('/[^\pL\pN\s\/-]+/u', ' ', $text) ?? $text;
+        $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+        return trim($text);
+    }
+
+    private function extractTerms(string $normalizedQuery): array
+    {
+        $stopwords = [
+            'apa', 'apakah', 'bagaimana', 'gimana', 'mengapa', 'kenapa', 'kapan', 'siapa',
+            'yang', 'dan', 'atau', 'untuk', 'dengan', 'dari', 'pada', 'di', 'ke', 'ini', 'itu',
+            'saya', 'kami', 'anak', 'saja', 'bisa', 'dapat', 'cara', 'tolong', 'mohon', 'berapa',
+            'adalah', 'ada', 'tidak', 'tentang', 'ya', 'yah', 'kok', 'dong', 'dongg', 'kah',
+            'agar', 'supaya', 'biar', 'kalau', 'kalo', 'jika', 'saat', 'ketika', 'apakah', 'tolong',
+        ];
+
+        $synonyms = [
+            'balita' => 'anak',
+            'batita' => 'anak',
+            'bayi' => 'anak',
+            'bb' => 'berat',
+            'tb' => 'tinggi',
+            'pb' => 'tinggi',
+            'lila' => 'lingkar',
+            'vaksinasi' => 'imunisasi',
+            'vaksin' => 'imunisasi',
+            'suntik' => 'imunisasi',
+            'makanan' => 'makan',
+            'makanannya' => 'makan',
+            'pemberian' => 'beri',
+            'kasih' => 'beri',
+            'menu' => 'makan',
+            'porsi' => 'makan',
+            'nutrisi' => 'gizi',
+            'pendek' => 'stunting',
+            'kerdil' => 'stunting',
+            'tumbuh' => 'pertumbuhan',
+            'kembang' => 'perkembangan',
+            'tumbang' => 'pertumbuhan',
+            'jadwalnya' => 'jadwal',
+            'manfaatnya' => 'manfaat',
+            'penyebabnya' => 'penyebab',
+            'ciri' => 'tanda',
+            'gejala' => 'tanda',
+            'mencegah' => 'cegah',
+            'pencegahan' => 'cegah',
+        ];
+
+        $raw = preg_split('/[^\pL\pN]+/u', $normalizedQuery) ?: [];
+        $terms = [];
+
+        foreach ($raw as $term) {
+            $term = trim((string) $term);
+            if ($term === '' || mb_strlen($term) < 3) {
+                continue;
+            }
+            if (in_array($term, $stopwords, true)) {
+                continue;
+            }
+
+            $term = $synonyms[$term] ?? $term;
+            $term = $this->stemSimple($term);
+
+            if ($term === '' || mb_strlen($term) < 3 || in_array($term, $stopwords, true)) {
+                continue;
+            }
+
+            $terms[] = $term;
+        }
+
+        // Tambahkan kata penting dari frasa umum (bigram sederhana) agar konteks lebih spesifik.
+        $phraseBoosters = [
+            'berat badan', 'tinggi badan', 'lingkar kepala', 'tumbuh kembang',
+            'asi eksklusif', 'makanan pendamping', 'vitamin a', 'buku kia',
+            'kurva pertumbuhan', 'nafsu makan', 'susah makan',
+        ];
+        foreach ($phraseBoosters as $phrase) {
+            if (str_contains($normalizedQuery, $phrase)) {
+                foreach (preg_split('/\s+/u', $phrase) ?: [] as $p) {
+                    $p = $this->stemSimple($p);
+                    if (mb_strlen($p) >= 3 && !in_array($p, $stopwords, true)) {
+                        $terms[] = $p;
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($terms));
+    }
+
+    private function termVariants(string $term): array
+    {
+        $variants = [$term];
+
+        $map = [
+            'imunisasi' => ['vaksin', 'imunisasi'],
+            'vaksin' => ['vaksin', 'imunisasi'],
+            'makan' => ['makan', 'makanan', 'mpasi'],
+            'gizi' => ['gizi', 'nutrisi'],
+            'stunting' => ['stunting', 'pendek', 'gagal tumbuh'],
+            'cegah' => ['cegah', 'pencegahan', 'mencegah'],
+            'pertumbuhan' => ['pertumbuhan', 'tumbuh'],
+            'perkembangan' => ['perkembangan', 'kembang'],
+            'berat' => ['berat', 'bb'],
+            'tinggi' => ['tinggi', 'tb', 'panjang', 'pb'],
+            'lingkar' => ['lingkar', 'kepala', 'lk'],
+            'jadwal' => ['jadwal'],
+            'posyandu' => ['posyandu'],
+        ];
+
+        foreach ($map as $key => $extra) {
+            if ($term === $key || str_contains($term, $key) || str_contains($key, $term)) {
+                foreach ($extra as $v) {
+                    $variants[] = $v;
+                }
+            }
+        }
+
+        return array_values(array_unique(array_filter($variants)));
+    }
+
+    private function stemSimple(string $term): string
+    {
+        $term = trim($term);
+        if (mb_strlen($term) <= 4) {
+            return $term;
+        }
+
+        $original = $term;
+        foreach (['lah', 'kah', 'nya', 'pun', 'ku', 'mu'] as $suffix) {
+            if (mb_strlen($term) > 4 + mb_strlen($suffix) && str_ends_with($term, $suffix)) {
+                $term = mb_substr($term, 0, mb_strlen($term) - mb_strlen($suffix));
+                break;
+            }
+        }
+
+        // Hindari over-stemming kata pendek/penting.
+        if (mb_strlen($term) < 3) {
+            return $original;
+        }
+
+        return $term;
     }
 
 

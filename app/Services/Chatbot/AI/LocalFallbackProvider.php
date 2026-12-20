@@ -42,19 +42,12 @@ class LocalFallbackProvider implements AIProviderInterface
             ) {
                 return $this->privateDataResponse();
             }
-
-            // Ambil pertanyaan pengguna paling akhir.
-            if ($role === 'user' && $question === '') {
-                $question = $content;
-            }
         }
 
         // Cari pesan pengguna paling akhir.
         for ($i = count($messages) - 1; $i >= 0; $i--) {
             if (($messages[$i]['role'] ?? '') === 'user') {
-                $question = trim(
-                    (string) ($messages[$i]['content'] ?? '')
-                );
+                $question = trim((string) ($messages[$i]['content'] ?? ''));
                 break;
             }
         }
@@ -81,15 +74,13 @@ class LocalFallbackProvider implements AIProviderInterface
 
         if ($docs->isEmpty()) {
             return [
-                'content' => 'Maaf, informasi yang relevan belum tersedia dalam basis pengetahuan Posyandu-In. Silakan hubungi Bidan untuk mendapatkan informasi lebih lanjut.',
+                'content' => 'Maaf, informasi yang relevan belum tersedia dalam basis pengetahuan Posyandu-In. Silakan hubungi Bidan atau kader Posyandu untuk mendapatkan informasi lebih lanjut.',
                 'provider' => 'local',
                 'model' => null,
             ];
         }
 
-        // Saring seluruh dokumen sebelum digunakan.
-        $parts = [];
-
+        $snippets = [];
         foreach ($docs as $doc) {
             $title = trim((string) $doc->judul);
             $content = trim((string) $doc->konten);
@@ -103,41 +94,44 @@ class LocalFallbackProvider implements AIProviderInterface
                 continue;
             }
 
-            if ($content === '') {
-                $content = $summary;
-            }
-
-            if ($content === '') {
+            $text = $content !== '' ? $content : $summary;
+            $text = preg_replace('/\s+/', ' ', (string) $text);
+            $text = trim((string) $text);
+            if ($text === '') {
                 continue;
             }
 
-            $content = preg_replace('/\s+/', ' ', $content);
-
-            if (!in_array($content, $parts, true)) {
-                $parts[] = $content;
+            $selected = $this->selectRelevantSentences($question, $text, 2);
+            foreach ($selected as $sentence) {
+                if (!in_array($sentence, $snippets, true)) {
+                    $snippets[] = $sentence;
+                }
             }
         }
 
-        if (empty($parts)) {
-            $body = 'Informasi yang relevan belum tersedia dalam dokumen basis pengetahuan.';
+        $topicLabel = KnowledgeBaseService::TOPICS[$topic] ?? 'informasi Posyandu';
+
+        if (empty($snippets)) {
+            $body = "Maaf, informasi {$topicLabel} yang relevan belum tersedia. Silakan konfirmasi ke kader/Bidan Posyandu.";
         } else {
-            $body = "Berikut informasi berdasarkan basis pengetahuan Posyandu-In:\n\n"
-                . implode("\n\n", $parts);
+            $snippets = array_slice($snippets, 0, 2);
+            if (count($snippets) === 1) {
+                $body = $snippets[0];
+            } else {
+                $body = "- " . implode("\n- ", $snippets);
+            }
         }
 
         // Gunakan catatan tetap agar konteks tidak menyisipkan data pribadi.
-        $note = 'Informasi ini bersifat edukatif dan bukan pengganti pemeriksaan tenaga kesehatan.';
+        $note = 'Informasi ini bersifat edukatif. Untuk kondisi khusus, silakan konsultasikan ke Bidan/tenaga kesehatan.';
 
-        $fallbackNote = trim(
-            (string) ($context['fallback_note'] ?? '')
-        );
-
+        $fallbackNote = trim((string) ($context['fallback_note'] ?? ''));
         if (
             $fallbackNote !== ''
             && mb_strlen($fallbackNote) <= 500
             && !$this->privacyGuard->containsPrivateData($fallbackNote)
         ) {
-            $note = $fallbackNote;
+            $note = 'Sumber: basis pengetahuan lokal Posyandu-In. ' . $note;
         }
 
         return [
@@ -145,6 +139,54 @@ class LocalFallbackProvider implements AIProviderInterface
             'provider' => 'local',
             'model' => null,
         ];
+    }
+
+    private function selectRelevantSentences(string $question, string $text, int $max = 2): array
+    {
+        $normalizedQuestion = mb_strtolower($question);
+        $terms = preg_split('/[^\pL\pN]+/u', $normalizedQuestion) ?: [];
+        $stopwords = ['apa', 'apakah', 'bagaimana', 'gimana', 'kenapa', 'mengapa', 'kapan', 'berapa', 'yang', 'dan', 'atau', 'untuk', 'dengan', 'dari', 'pada', 'di', 'ke', 'ini', 'itu', 'saya', 'anak', 'ada', 'bisa', 'cara', 'saja', 'tidak'];
+        $terms = array_values(array_filter(array_unique($terms), fn($t) => mb_strlen((string) $t) >= 3 && !in_array($t, $stopwords, true)));
+
+        $sentences = preg_split('/(?<=[.!?])\s+|\n+/u', $text) ?: [];
+        $sentences = array_values(array_filter(array_map(fn($s) => trim((string) $s), $sentences), fn($s) => $s !== ''));
+
+        if (empty($sentences)) {
+            return [mb_substr($text, 0, 320)];
+        }
+
+        $scored = [];
+        foreach ($sentences as $sentence) {
+            $lower = mb_strtolower($sentence);
+            $score = 0;
+            foreach ($terms as $term) {
+                if (str_contains($lower, $term)) {
+                    $score += 2;
+                }
+            }
+            // Prefer informative sentences.
+            $score += min(2, (int) floor(mb_strlen($sentence) / 120));
+            $scored[] = ['sentence' => $sentence, 'score' => $score];
+        }
+
+        usort($scored, fn($a, $b) => $b['score'] <=> $a['score']);
+
+        $picked = [];
+        foreach ($scored as $item) {
+            if ($item['score'] <= 0 && !empty($picked)) {
+                continue;
+            }
+            $picked[] = $item['sentence'];
+            if (count($picked) >= $max) {
+                break;
+            }
+        }
+
+        if (empty($picked)) {
+            $picked[] = $sentences[0];
+        }
+
+        return $picked;
     }
 
     private function privateDataResponse(): array

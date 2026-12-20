@@ -108,6 +108,11 @@ class GeminiProvider implements AIProviderInterface
 
         $payload = [
             'contents' => $contents,
+            'generationConfig' => [
+                'temperature' => 0.2,
+                'topP' => 0.9,
+                'maxOutputTokens' => 350,
+            ],
         ];
 
         if ($system !== '') {
