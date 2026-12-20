@@ -51,8 +51,25 @@ class JadwalPelayananBidanController extends Controller
             'jadwal' => ['required', 'array', 'min:1'],
             'jadwal.*.hari' => ['required', 'integer', 'between:1,7'],
             'jadwal.*.jam_mulai' => ['required', 'date_format:H:i'],
-            'jadwal.*.jam_selesai' => ['required', 'date_format:H:i', 'after:jadwal.*.jam_mulai'],
+            'jadwal.*.jam_selesai' => ['required', 'date_format:H:i'],
         ]);
+
+        $hariDipakai = [];
+        foreach ($data['jadwal'] as $row) {
+            $hari = (int) $row['hari'];
+            if (in_array($hari, $hariDipakai, true)) {
+                return back()
+                    ->withErrors(['jadwal' => 'Hari jadwal tidak boleh duplikat.'])
+                    ->withInput();
+            }
+            $hariDipakai[] = $hari;
+
+            if ($row['jam_selesai'] <= $row['jam_mulai']) {
+                return back()
+                    ->withErrors(['jadwal' => 'Jam selesai harus lebih besar dari jam mulai.'])
+                    ->withInput();
+            }
+        }
 
         DB::transaction(function () use ($bidan, $data) {
             JadwalPelayananBidan::where('nip_bidan', $bidan->nip)->delete();

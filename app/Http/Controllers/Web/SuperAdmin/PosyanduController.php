@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Web\SuperAdmin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Posyandu;
-use Illuminate\Http\Request;
 use App\Models\Pengguna;
+use App\Models\Posyandu;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PosyanduController extends Controller
 {
@@ -162,9 +164,22 @@ class PosyanduController extends Controller
                 ->with('error', 'Tidak dapat menghapus posyandu yang masih memiliki data balita.');
         }
 
-        $posyandu->delete();
+        try {
+            DB::transaction(function () use ($posyandu) {
+                Pengguna::where('id_posyandu', $posyandu->id_posyandu)
+                    ->where('role', 'Posyandu')
+                    ->delete();
 
-        return redirect()->route('superadmin.posyandu.index')
-            ->with('success', 'Posyandu berhasil dihapus.');
+                $posyandu->delete();
+            });
+
+            return redirect()->route('superadmin.posyandu.index')
+                ->with('success', 'Posyandu berhasil dihapus.');
+        } catch (QueryException $e) {
+            report($e);
+
+            return redirect()->route('superadmin.posyandu.index')
+                ->with('error', 'Posyandu tidak dapat dihapus karena masih terhubung dengan data lain.');
+        }
     }
 }

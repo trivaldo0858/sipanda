@@ -41,8 +41,7 @@ class DashboardController extends Controller
         $lastMapSync = now();
 
         // Load GeoJSON features for polygon risk areas
-        $geoJson = json_decode(file_get_contents(base_path('public/geojson/batas-desa-indramayu.geojson')), true);
-        $geoJsonFeatures = $geoJson['features'];
+        $geoJsonFeatures = $this->loadGeoJsonFeatures();
 
         return view('superadmin.dashboard.index', compact(
             'stats',
@@ -92,7 +91,7 @@ class DashboardController extends Controller
         return $result;
     }
 
-    private function emptyRiskData(): array
+    private function loadGeoJsonFeatures(): array
     {
         $path = base_path('public/geojson/batas-desa-indramayu.geojson');
 
@@ -106,9 +105,20 @@ class DashboardController extends Controller
             return [];
         }
 
+        return $geoJson['features'];
+    }
+
+    private function emptyRiskData(): array
+    {
+        $features = $this->loadGeoJsonFeatures();
+
+        if (empty($features)) {
+            return [];
+        }
+
         $result = [];
 
-        foreach ($geoJson['features'] as $feature) {
+        foreach ($features as $feature) {
             $id = $feature['id'] ?? null;
             $props = $feature['properties'] ?? [];
 
