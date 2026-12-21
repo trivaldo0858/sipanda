@@ -7,6 +7,7 @@ use App\Models\Anak;
 use App\Models\KonsultasiBidan;
 use App\Models\LampiranPesan;
 use App\Models\PesanPercakapan;
+use App\Models\Percakapan;
 use App\Services\Chatbot\ChatbotService;
 use App\Services\Chatbot\ConsultationService;
 use App\Services\Chatbot\ScheduleService;
@@ -27,6 +28,27 @@ class OrangTuaChatController extends Controller
         return $anak;
     }
 
+    private function archivedThrough(int $percakapanId): int
+    {
+        return (int) PesanPercakapan::where('percakapan_id', $percakapanId)
+            ->visibleToOrangTua()
+            ->where('meta->web_archived', true)
+            ->max('id');
+    }
+
+    private function markRead(int $percakapanId, $messages): void
+    {
+        if ($messages->isEmpty()) {
+            return;
+        }
+
+        PesanPercakapan::where('percakapan_id', $percakapanId)
+            ->visibleToOrangTua()
+            ->whereIn('id', $messages->pluck('id'))
+            ->whereNull('dibaca_orang_tua_at')
+            ->update(['dibaca_orang_tua_at' => now()]);
+    }
+
     public function bootstrap(Request $request, ChatbotService $chatbot, ScheduleService $schedule, ConsultationService $consultations)
     {
         $anak = $this->resolveAnak($request);
@@ -35,23 +57,30 @@ class OrangTuaChatController extends Controller
         $bidan = $schedule->bidanPendampingUntukAnak($anak->nik_anak);
         $canContact = $bidan ? $schedule->isDalamJamPelayanan($bidan) : false;
         $nextSchedule = $bidan ? $schedule->formatJadwalBerikutnya($schedule->jadwalBerikutnya($bidan)) : null;
-        $active = $consultations->activeForConversation($percakapan->id);
 
+        $active = $consultations->activeForConversation(
+            $percakapan->id
+        );
+
+        $archivedThrough = $this->archivedThrough($percakapan->id);
 
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
             ->visibleToOrangTua()
-            ->orderBy('id')
+            ->where('id', '>', $archivedThrough)
+            ->orderByDesc('id')
             ->limit(200)
-            ->get();
+            ->get()
+            ->reverse()
+            ->values();
 
 
-        // tandai dibaca orang tua
-        PesanPercakapan::where('percakapan_id', $percakapan->id)
-            ->whereNull('dibaca_orang_tua_at')
-            ->update(['dibaca_orang_tua_at' => now()]);
+
+        $this->markRead($percakapan->id, $messages);
 
         return response()->json([
+            'archived_through_id' => $archivedThrough,
+            'active_consultation' => $active ? ['id' => $active->id, 'status' => $active->status] : null,
             'percakapan' => [
                 'id' => $percakapan->id,
                 'judul' => $percakapan->judul,
@@ -92,7 +121,10 @@ class OrangTuaChatController extends Controller
         $anak = $this->resolveAnak($request);
         $percakapan = $chatbot->getOrCreateConversation($anak->nik_anak);
         try {
-            $konsultasi = $consultations->requestConsultation($percakapan);
+            $konsultasi = DB::transaction(function () use ($percakapan, $consultations) {
+                $locked = Percakapan::whereKey($percakapan->id)->lockForUpdate()->firstOrFail();
+                return $consultations->requestConsultation($locked);
+            });
         } catch (\RuntimeException $e) {
             throw ValidationException::withMessages(['consultation' => $e->getMessage()]);
         }
@@ -177,44 +209,35 @@ class OrangTuaChatController extends Controller
     {
         $anak = $this->resolveAnak($request);
         $percakapan = $chatbot->getOrCreateConversation($anak->nik_anak);
-        $after = (int) $request->query('after', 0);
-
-
+        $active = $consultations->activeForConversation($percakapan->id);
+        $archivedThrough = $this->archivedThrough($percakapan->id);
+        $after = max((int) $request->query('after', 0), $archivedThrough);
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
             ->visibleToOrangTua()
-            ->when($after > 0, fn($q) => $q->where('id', '>', $after))
+            ->where('id', '>', $after)
             ->orderBy('id')
             ->limit(200)
             ->get();
 
-
-
-        PesanPercakapan::where('percakapan_id', $percakapan->id)
+        $hasUnread = PesanPercakapan::where('percakapan_id', $percakapan->id)
             ->visibleToOrangTua()
-            ->whereNull('dibaca_orang_tua_at')
-            ->update([
-                'dibaca_orang_tua_at' => now()
-            ]);
-
-
-        $active = $consultations->activeForConversation($percakapan->id);
-
-        $hasUnread = PesanPercakapan::where(
-            'percakapan_id',
-            $percakapan->id
-        )
-            ->visibleToOrangTua()
+            ->where('id', '>', $archivedThrough)
             ->whereIn('pengirim', ['bidan', 'ai', 'sistem'])
             ->whereNull('dibaca_orang_tua_at')
             ->exists();
 
+        if ($request->boolean('mark_read', true)) {
+            $this->markRead($percakapan->id, $messages);
+        }
 
         return response()->json([
+            'conversation_id' => $percakapan->id,
+            'archived_through_id' => $archivedThrough,
             'messages' => $messages->map(fn($m) => $chatbot->serializeMessage($m))->values(),
             'active_consultation' => $active ? ['id' => $active->id, 'status' => $active->status] : null,
             'has_unread' => $hasUnread,
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function search(Request $request, ChatbotService $chatbot)
@@ -249,10 +272,11 @@ class OrangTuaChatController extends Controller
         $percakapan = $lampiran->pesan->percakapan;
 
         $allowed = false;
-        if ($nik && $percakapan->nik_anak === $nik) {
-            $allowed = true;
+        if ($nik && $percakapan && $percakapan->nik_anak === $nik) {
+            $allowed = PesanPercakapan::whereKey($lampiran->pesan->id)
+                ->visibleToOrangTua()->exists();
         }
-        if (!$allowed && $user && $user->isBidan() && $user->bidan) {
+        if (!$allowed && $percakapan && $user && $user->isBidan() && $user->bidan) {
             // Bidan hanya boleh melihat foto dari konsultasi yang sedang ditanganinya
             $active = KonsultasiBidan::where('percakapan_id', $percakapan->id)
                 ->where('nip_bidan', $user->bidan->nip)
@@ -277,5 +301,69 @@ class OrangTuaChatController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    public function archive(Request $request, ConsultationService $consultations)
+    {
+        $anak = $this->resolveAnak($request);
+        $data = $request->validate([
+            'conversation_id' => ['required', 'integer'],
+            'through_id' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $result = DB::transaction(function () use ($anak, $consultations, $data) {
+            $percakapan = Percakapan::where('nik_anak', $anak->nik_anak)
+                ->whereKey($data['conversation_id'])->lockForUpdate()->firstOrFail();
+            $active = $consultations->activeForConversation($percakapan->id);
+            $cutoff = $this->archivedThrough($percakapan->id);
+
+            if ($active) {
+                return [
+                    'status' => 'preserved',
+                    'active_consultation' => ['id' => $active->id, 'status' => $active->status],
+                    'archived_through_id' => $cutoff,
+                ];
+            }
+
+            if ($data['through_id'] > $cutoff) {
+                $message = PesanPercakapan::where('percakapan_id', $percakapan->id)
+                    ->visibleToOrangTua()->whereKey($data['through_id'])
+                    ->lockForUpdate()->firstOrFail();
+                $meta = $message->meta ?? [];
+                $meta['web_archived'] = true;
+                $message->update(['meta' => $meta]);
+                $cutoff = (int) $message->id;
+            }
+
+            return ['status' => 'archived', 'archived_through_id' => $cutoff];
+        });
+
+        return response()->json($result)->header('Cache-Control', 'private, no-store');
+    }
+
+    public function history(Request $request, ChatbotService $chatbot)
+    {
+        $anak = $this->resolveAnak($request);
+        $data = $request->validate([
+            'conversation_id' => ['required', 'integer'],
+            'before' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $percakapan = Percakapan::where('nik_anak', $anak->nik_anak)
+            ->findOrFail($data['conversation_id']);
+        $before = $data['before'] ?? null;
+
+        $messages = PesanPercakapan::with('lampiran')
+            ->where('percakapan_id', $percakapan->id)
+            ->visibleToOrangTua()
+            ->when($before, fn($q) => $q->where('id', '<', $before))
+            ->orderByDesc('id')->limit(101)->get();
+        $hasMore = $messages->count() > 100;
+        $messages = $messages->take(100);
+
+        return response()->json([
+            'messages' => $messages->reverse()->values()
+                ->map(fn($m) => $chatbot->serializeMessage($m)),
+            'next_before' => $hasMore ? $messages->last()->id : null,
+        ])->header('Cache-Control', 'private, no-store');
     }
 }

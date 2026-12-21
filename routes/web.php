@@ -348,6 +348,10 @@ Route::prefix('orang-tua/chat')
         Route::get('/messages', [OrangTuaChatController::class, 'messages'])
             ->name('messages');
 
+        Route::post('/archive', [OrangTuaChatController::class, 'archive'])->name('archive');
+
+        Route::get('/history', [OrangTuaChatController::class, 'history'])->name('history');
+
         Route::get('/search', [OrangTuaChatController::class, 'search'])
             ->name('search');
     });

@@ -191,11 +191,11 @@
                             <!-- Panel indikator analog -->
                             <path
                                 d="M7 7.5
-                                                                                                                                                                                                                                                                                                                                                                                                                                 C7 5.6 9.2 4.7 12 4.7
-                                                                                                                                                                                                                                                                                                                                                                                                                                 C14.8 4.7 17 5.6 17 7.5
-                                                                                                                                                                                                                                                                                                                                                                                                                                 L15.8 10
-                                                                                                                                                                                                                                                                                                                                                                                                                                 C13.3 10.8 10.7 10.8 8.2 10
-                                                                                                                                                                                                                                                                                                                                                                                                                                 Z" />
+                                                                                                                                                                                                                                                                                                                                                                                                                                     C7 5.6 9.2 4.7 12 4.7
+                                                                                                                                                                                                                                                                                                                                                                                                                                     C14.8 4.7 17 5.6 17 7.5
+                                                                                                                                                                                                                                                                                                                                                                                                                                     L15.8 10
+                                                                                                                                                                                                                                                                                                                                                                                                                                     C13.3 10.8 10.7 10.8 8.2 10
+                                                                                                                                                                                                                                                                                                                                                                                                                                     Z" />
 
                             <!-- Jarum penunjuk -->
                             <path d="M12 9.7 L10.2 6.8" />
@@ -1093,8 +1093,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                           CHATBOT FLOATING BUTTON & POPUP
-                                                                                                                                                                                                                                                                                                                                                        ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                   CHATBOT FLOATING BUTTON & POPUP
+                                                                                                                                                                                                                                                                                                                                                                ========================================= */
 
                 .dashboard-chatbot-widget {
                     position: fixed;
@@ -1915,8 +1915,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               WELCOME SECTION
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       WELCOME SECTION
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
 
                 .dashboard-welcome h1 {
                     margin: 0;
@@ -1936,8 +1936,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               SECTION HEADING
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       SECTION HEADING
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
 
                 .dashboard-section-heading {
                     display: flex;
@@ -1977,8 +1977,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               METRIC CARDS
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       METRIC CARDS
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
 
                 .dashboard-metric-card {
                     display: flex;
@@ -2054,8 +2054,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   BOTTOM DASHBOARD GRID
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           BOTTOM DASHBOARD GRID
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ========================================= */
 
                 .dashboard-bottom-grid {
                     display: grid;
@@ -2093,8 +2093,8 @@
 
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       DASHBOARD CLEAN DESIGN
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               DASHBOARD CLEAN DESIGN
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-page {
                     width: 100%;
@@ -2219,8 +2219,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    PREDIKSI RISIKO STUNTING
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            PREDIKSI RISIKO STUNTING
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ========================================= */
 
                 .dashboard-prediction-card {
                     overflow: hidden;
@@ -2688,8 +2688,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                           JADWAL TERDEKAT
-                                                                                                                                                                                                                                                                                                                                                        ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                   JADWAL TERDEKAT
+                                                                                                                                                                                                                                                                                                                                                                ========================================= */
 
                 .dashboard-schedule-card {
                     display: flex;
@@ -3406,7 +3406,7 @@
                                     Riwayat Percakapan
                                 </h4>
                                 <p class="dashboard-chatbot-history-description">
-                                    Pertanyaan yang pernah dikirim
+                                    Pesan percakapan sebelumnya
                                 </p>
                             </div>
                             <button type="button" id="chatbot-history-close" class="dashboard-chatbot-history-close">
@@ -3515,8 +3515,17 @@
                 msgConsult: @json(route('chat.consultation.message')),
                 cancel: @json(route('chat.consultation.cancel')),
                 end: @json(route('chat.consultation.end')),
+                archive: @json(route('chat.archive')),
+                history: @json(route('chat.history')),
             };
-            let state = { messages: [], lastId: 0, contact: {}, consultation: null, initialized: false, searching: false, quickQuestions: [], isSending: false };
+            let state = { messages: [], lastId: 0, contact: {}, consultation: null, initialized: false, searching: false, quickQuestions: [], isSending: false, conversationId: null, archiveCutoff: 0 };
+            let chatVersion = 0;
+            let closingChat = false;
+            let bootstrapping = false;
+            let pendingWrites = 0;
+            let historyVersion = 0;
+            let historyMessages = [];
+            let historyBefore = null;
 
             function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
             function isNearBottom() { return (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight) < 48; }
@@ -3576,22 +3585,77 @@
 
             function isPanelOpen() { return overlay.classList.contains('is-open'); }
 
+            function resetAuxiliaryPanels() {
+                clearTimeout(searchTimer);
+                state.searching = false;
+                searchInput.value = '';
+                searchClear.classList.add('hidden');
+                searchBar.classList.add('hidden');
+                historyToggle.setAttribute('aria-expanded', 'false');
+                historyPanel.classList.add('hidden');
+                historyButton.setAttribute('aria-expanded', 'false');
+                historyVersion++;
+                historyMessages = [];
+                historyBefore = null;
+                historyList.innerHTML = '';
+            }
+
             function openPanel() {
+                if (closingChat) return;
+                chatVersion++;
                 positionOverlayToMainContent();
                 overlay.classList.add('is-open');
                 overlay.setAttribute('aria-hidden', 'false');
                 toggle.setAttribute('aria-expanded', 'true');
                 toggle.setAttribute('aria-label', 'Tutup Asisten Posyandu-In');
                 unreadDot.classList.add('hidden');
-                if (!state.initialized) bootstrap();
-                scrollBottom(true);
-                setTimeout(() => { try { input.focus(); } catch (e) { } }, 50);
+                bootstrap();
+                setTimeout(() => { if (isPanelOpen()) input.focus(); }, 50);
             }
-            function closePanel() {
-                overlay.classList.remove('is-open');
-                overlay.setAttribute('aria-hidden', 'true');
-                toggle.setAttribute('aria-expanded', 'false');
-                toggle.setAttribute('aria-label', 'Buka Asisten Posyandu-In');
+
+            async function closePanel() {
+                if (closingChat || !isPanelOpen()) return;
+                if (state.isSending || pendingWrites > 0 || bootstrapping) {
+                    window.alert('Pesan atau konsultasi sedang diproses. Silakan coba lagi setelah selesai.');
+                    return;
+                }
+                closingChat = true;
+                chatVersion++;
+                panel.inert = true;
+                try {
+                    if (state.initialized && state.conversationId) {
+                        const data = await api(routes.archive, {
+                            method: 'POST',
+                            body: { conversation_id: state.conversationId, through_id: state.lastId }
+                        });
+                        state.archiveCutoff = Number(data.archived_through_id || 0);
+                        if (data.status === 'archived') {
+                            state.messages = [];
+                            state.lastId = state.archiveCutoff;
+                            state.consultation = null;
+                            state.contact.has_active_consultation = false;
+                            state.contact.active_status = null;
+                        } else if (data.status === 'preserved') {
+                            state.consultation = data.active_consultation;
+                            state.contact.has_active_consultation = true;
+                            state.contact.active_status = state.consultation.status;
+                        } else {
+                            throw new Error('Status arsip tidak valid.');
+                        }
+                    }
+                    resetAuxiliaryPanels();
+                    overlay.classList.remove('is-open');
+                    overlay.setAttribute('aria-hidden', 'true');
+                    toggle.setAttribute('aria-expanded', 'false');
+                    toggle.setAttribute('aria-label', 'Buka Asisten Posyandu-In');
+                    renderAll({ forceBottom: true });
+                    renderContact(state.contact);
+                } catch (error) {
+                    window.alert('Percakapan belum berhasil diarsipkan. Silakan coba kembali.');
+                } finally {
+                    closingChat = false;
+                    panel.inert = false;
+                }
             }
 
             toggle.addEventListener('click', () => isPanelOpen() ? closePanel() : openPanel());
@@ -3612,10 +3676,16 @@
                     opts.headers['Content-Type'] = 'application/json';
                     opts.body = JSON.stringify(opts.body);
                 }
-                const res = await fetch(url, opts);
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw data;
-                return data;
+                const isWrite = String(opts.method || 'GET').toUpperCase() !== 'GET';
+                if (isWrite) pendingWrites++;
+                try {
+                    const res = await fetch(url, { ...opts, cache: 'no-store' });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw data;
+                    return data;
+                } finally {
+                    if (isWrite) pendingWrites--;
+                }
             }
 
             function renderSources(sources) {
@@ -3643,7 +3713,7 @@
             }
 
             function renderQuickQuestions() {
-                const show = !state.searching && !hasUserMessage() && Array.isArray(state.quickQuestions) && state.quickQuestions.length > 0;
+                const show = !state.searching && !state.consultation && !hasUserMessage() && Array.isArray(state.quickQuestions) && state.quickQuestions.length > 0;
                 if (!show) {
                     quickSection.classList.add('hidden');
                     quickWrap.innerHTML = '';
@@ -3701,110 +3771,139 @@
 
             }
 
-            function renderHistory() {
-                const questions = state.messages.filter(m =>
-                    m.pengirim === 'orang_tua' && m.isi?.trim()
-                );
-
-                if (!questions.length) {
-                    historyList.innerHTML = `
-                                                                                                                                <p class="dashboard-chatbot-history-empty">
-                                                                                                                                    Belum ada riwayat pertanyaan.
-                                                                                                                                </p>`;
+            async function renderHistory(before = null) {
+                if (!state.conversationId) {
+                    historyList.innerHTML = '<p class="dashboard-chatbot-history-empty">Belum ada riwayat percakapan.</p>';
                     return;
                 }
-
-                historyList.innerHTML = [...questions].reverse().map(m => {
-                    const date = m.created_at
-                        ? new Date(m.created_at).toLocaleString('id-ID', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        })
-                        : '';
-
-                    return `
-                                                                                                                                <button type="button"
-                                                                                                                                    data-history-id="${m.id}"
-                                                                                                                                    class="dashboard-chatbot-history-item w-full rounded-xl border border-slate-100 bg-slate-50 p-3 text-left hover:bg-blue-50 hover:border-blue-100 transition">
-                                                                                                                                    <p class="text-xs font-medium text-slate-700 line-clamp-2">
-                                                                                                                                        ${escapeHtml(m.isi)}
-                                                                                                                                    </p>
-                                                                                                                                    <span class="mt-1 block text-[10px] text-slate-400">
-                                                                                                                                        ${escapeHtml(date)}
-                                                                                                                                    </span>
-                                                                                                                                </button>`;
-                }).join('');
+                const version = ++historyVersion;
+                if (!before) {
+                    historyMessages = [];
+                    historyBefore = null;
+                    historyList.innerHTML = '<p class="dashboard-chatbot-history-empty">Memuat riwayat percakapan...</p>';
+                }
+                try {
+                    const params = new URLSearchParams({ conversation_id: state.conversationId });
+                    if (before) params.set('before', before);
+                    const data = await api(routes.history + '?' + params.toString());
+                    if (version !== historyVersion || historyPanel.classList.contains('hidden')) return;
+                    historyMessages = [...(data.messages || []), ...historyMessages];
+                    historyBefore = data.next_before || null;
+                    if (!historyMessages.length) {
+                        historyList.innerHTML = '<p class="dashboard-chatbot-history-empty">Belum ada riwayat percakapan.</p>';
+                        return;
+                    }
+                    const more = historyBefore ? '<button type="button" data-history-load-more class="dashboard-chatbot-history-item px-3 py-2 text-xs text-blue-600">Muat riwayat sebelumnya</button>' : '';
+                    historyList.innerHTML = more + historyMessages.map(m => {
+                        const wrapper = document.createElement('div');
+                        wrapper.innerHTML = renderMessage(m);
+                        wrapper.firstElementChild?.removeAttribute('id');
+                        return wrapper.innerHTML;
+                    }).join('');
+                } catch (error) {
+                    if (version !== historyVersion) return;
+                    if (before) {
+                        const button = historyList.querySelector('[data-history-load-more]');
+                        if (button) button.disabled = false;
+                        window.alert('Gagal memuat riwayat sebelumnya.');
+                    } else {
+                        historyList.innerHTML = '<p class="dashboard-chatbot-history-empty">Gagal memuat riwayat. Silakan coba kembali.</p>';
+                    }
+                }
             }
 
             function renderAll(opts = {}) {
-                messagesEl.innerHTML = state.messages.map(renderMessage).join('') || '<div class="dashboard-chatbot-message"><p>Halo, Ayah/Bunda. Ada yang bisa saya bantu?</p></div>';
+                if (!state.messages.length && !state.consultation) {
+                    messagesEl.innerHTML = `
+                            <div class="flex flex-1 flex-col items-center justify-center text-center px-5 py-8">
+                                <div class="w-14 h-14 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-4">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.6a8.5 8.5 0 1 1 16.1-3.9Z"/></svg>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-800">Halo, Ayah/Bunda!</h3>
+                                <p class="text-xs text-slate-500 mt-2">Apa yang bisa kami bantu?</p>
+                                <button type="button" id="welcome-history-button" class="mt-4 px-4 py-2 border border-blue-600 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50">Riwayat Percakapan</button>
+                            </div>`;
+                    document.getElementById('welcome-history-button')?.addEventListener('click', () => {
+                        if (historyPanel.classList.contains('hidden')) historyButton.click();
+                    });
+                } else {
+                    messagesEl.innerHTML = state.messages.map(renderMessage).join('');
+                }
                 renderQuickQuestions();
-                renderHistory();
-
-                if (opts.forceBottom) scrollBottom(true);
-                else scrollBottom(false);
+                scrollBottom(!!opts.forceBottom);
             }
 
             async function bootstrap() {
+                const version = chatVersion;
+                state.initialized = false;
+                bootstrapping = true;
+                sendBtn.disabled = true;
                 try {
                     const data = await api(routes.bootstrap);
-                    state.initialized = true;
+                    if (version !== chatVersion || closingChat) return;
+                    state.conversationId = data.percakapan?.id || null;
+                    state.archiveCutoff = Number(data.archived_through_id || 0);
                     state.messages = data.messages || [];
-                    state.lastId = state.messages.length ? state.messages[state.messages.length - 1].id : 0;
+                    state.lastId = Math.max(state.archiveCutoff, ...state.messages.map(m => Number(m.id) || 0));
                     state.contact = data.contact_bidan || {};
                     state.quickQuestions = data.quick_questions || [];
-                    state.consultation = state.contact.has_active_consultation ? { status: state.contact.active_status } : null;
-                    renderAll({ forceBottom: true });
+                    state.consultation = data.active_consultation || null;
+                    state.initialized = true;
+                    if (!state.searching) renderAll({ forceBottom: true });
                     renderContact(state.contact);
-                } catch (e) {
-                    messagesEl.innerHTML = '<p class="text-xs text-red-600">Gagal memuat percakapan. Silakan muat ulang halaman.</p>';
+                } catch (error) {
+                    if (version === chatVersion && !closingChat) {
+                        messagesEl.innerHTML = '<p class="text-xs text-red-600">Gagal memuat percakapan. Silakan buka kembali chatbot.</p>';
+                    }
+                } finally {
+                    if (version === chatVersion) {
+                        bootstrapping = false;
+                        sendBtn.disabled = !state.initialized || state.isSending;
+                    }
                 }
             }
+
             let isPolling = false;
             async function poll() {
-                if (!state.initialized || state.searching || isPolling) return;
-
+                if (!state.initialized || state.searching || state.isSending || closingChat || pendingWrites > 0 || isPolling) return;
+                const version = chatVersion;
+                const wasOpen = isPanelOpen();
                 isPolling = true;
-
                 try {
-                    const data = await api(routes.messages + '?after=' + state.lastId);
+                    const data = await api(routes.messages + '?after=' + state.lastId + '&mark_read=' + (wasOpen ? '1' : '0'));
+                    if (version !== chatVersion || closingChat || state.isSending || pendingWrites > 0 || state.searching) return;
+                    if (String(data.conversation_id) !== String(state.conversationId) || Number(data.archived_through_id || 0) !== state.archiveCutoff) {
+                        if (isPanelOpen()) await bootstrap();
+                        else state.initialized = false;
+                        return;
+                    }
+                    const hadConsultation = !!state.consultation;
+                    state.consultation = data.active_consultation || null;
+                    state.contact.has_active_consultation = !!state.consultation;
+                    state.contact.active_status = state.consultation?.status || null;
+                    if (state.consultation) state.contact.active = false;
                     const stick = isNearBottom();
-                    if (data.messages && data.messages.length) {
-                        state.messages = state.messages.concat(data.messages);
-                        state.lastId = state.messages[state.messages.length - 1].id;
-                        renderAll({ forceBottom: stick && isPanelOpen() });
-                        if (!isPanelOpen()) unreadDot.classList.remove('hidden');
-                        else if (stick) scrollBottom(true);
+                    if (data.messages?.length) {
+                        const ids = new Set(state.messages.map(m => String(m.id)));
+                        state.messages.push(...data.messages.filter(m => !ids.has(String(m.id))));
+                        state.lastId = Math.max(state.lastId, ...data.messages.map(m => Number(m.id) || 0));
+                        if (isPanelOpen()) renderAll({ forceBottom: stick });
                     }
-                    if (data.active_consultation) {
-                        state.consultation = data.active_consultation;
-                        state.contact.has_active_consultation = true;
-                        state.contact.active_status = data.active_consultation.status;
-                        state.contact.active = data.active_consultation.status !== 'selesai';
-                    } else if (state.consultation && state.consultation.status === 'selesai') {
-                        // Konsultasi sudah selesai, sinkronisasi state
-                        state.consultation = null;
-                        state.contact.has_active_consultation = false;
-                        state.contact.active = false;
-                        state.contact.active_status = 'selesai';
-                    } else if (state.consultation) {
-                        state.consultation = null;
-                        state.contact.has_active_consultation = false;
+                    if (!isPanelOpen()) unreadDot.classList.toggle('hidden', !data.has_unread);
+                    if (hadConsultation && !state.consultation && isPanelOpen()) {
+                        await bootstrap();
+                    } else {
+                        renderContact(state.contact);
                     }
-                    renderContact(state.contact);
-                } catch (e) {
-                    console.error('Polling chatbot gagal:', e);
+                } catch (error) {
+                    console.error('Polling chatbot gagal');
                 } finally {
                     isPolling = false;
                 }
             }
 
-
             async function submitMessage() {
-                if (state.isSending) return;
+                if (state.isSending || closingChat || pendingWrites > 0 || !state.initialized || state.searching) return;
 
                 const text = input.value.trim();
 
@@ -3816,6 +3915,7 @@
                 const optimisticId = -Date.now();
                 let optimisticAdded = false;
 
+                chatVersion++;
                 state.isSending = true;
                 sendBtn.disabled = true;
                 input.disabled = true;
@@ -3923,44 +4023,37 @@
             autoResizeInput();
 
             async function requestConsult() {
+                if (closingChat || state.isSending || pendingWrites > 0 || !state.initialized) return;
+                chatVersion++;
                 try {
                     await api(routes.request, { method: 'POST', body: {} });
-                    state.consultation = { status: 'menunggu' };
-                    state.contact.has_active_consultation = true;
-                    state.contact.active = false;
-                    state.contact.active_status = 'menunggu';
-                    renderContact(state.contact);
-                    await poll();
+                    await bootstrap();
                     scrollBottom(true);
                 } catch (err) {
                     window.alert(err?.errors?.consultation?.[0] || err?.message || 'Gagal mengajukan konsultasi.');
                 }
             }
             async function cancelConsult() {
+                if (closingChat || state.isSending || pendingWrites > 0 || !state.initialized) return;
                 if (!window.confirm('Batalkan pengajuan konsultasi?')) return;
+                chatVersion++;
                 try {
                     await api(routes.cancel, { method: 'POST', body: {} });
-                    state.consultation = null;
-                    state.contact.has_active_consultation = false;
-                    renderContact(state.contact);
-                    await poll();
+                    await bootstrap();
                 } catch (err) {
                     window.alert(err?.errors?.consultation?.[0] || 'Gagal membatalkan.');
                 }
             }
             async function endConsult() {
+                if (closingChat || state.isSending || pendingWrites > 0 || !state.initialized) return;
                 if (!window.confirm('Akhiri konsultasi dengan Bidan?')) return;
+                chatVersion++;
                 try {
                     const res = await api(routes.end, { method: 'POST', body: { confirm: 1 } });
 
                     // Sinkronkan state dari respons server
                     if (res.status === 'ok') {
-                        state.consultation = null;
-                        state.contact.has_active_consultation = false;
-                        state.contact.active = false;
-                        state.contact.active_status = 'selesai';
-                        renderContact(state.contact);
-                        await poll();
+                        await bootstrap();
                         scrollBottom(true);
                     } else {
                         // Tampilkan pesan error dari server
@@ -3976,56 +4069,32 @@
                 }
             }
 
-            historyButton.addEventListener('click', () => {
-                const isHidden = historyPanel.classList.contains('hidden');
-
-                if (isHidden) {
-                    renderHistory();
+            historyButton.addEventListener('click', async () => {
+                if (!state.initialized || closingChat) return;
+                if (historyPanel.classList.contains('hidden')) {
+                    resetAuxiliaryPanels();
+                    renderAll({ forceBottom: false });
                     historyPanel.classList.remove('hidden');
-
-                    // Tutup panel pencarian jika sedang terbuka.
-                    searchBar.classList.add('hidden');
-                    historyToggle.setAttribute('aria-expanded', 'false');
-                    historyToggle.setAttribute('aria-label', 'Cari riwayat percakapan');
-                    historyToggle.title = 'Cari riwayat percakapan';
-
                     historyButton.setAttribute('aria-expanded', 'true');
+                    await renderHistory();
                 } else {
+                    historyVersion++;
                     historyPanel.classList.add('hidden');
                     historyButton.setAttribute('aria-expanded', 'false');
                 }
             });
 
             historyClose.addEventListener('click', () => {
+                historyVersion++;
                 historyPanel.classList.add('hidden');
                 historyButton.setAttribute('aria-expanded', 'false');
             });
 
-            // Pilih pertanyaan untuk menuju pesan terkait.
-            historyList.addEventListener('click', (event) => {
-                const button = event.target.closest('[data-history-id]');
-                if (!button) return;
-
-                const messageId = button.dataset.historyId;
-                const messageElement = messagesEl.querySelector(
-                    `[data-message-id="${messageId}"]`
-                );
-
-                if (messageElement) {
-                    historyPanel.classList.add('hidden');
-                    historyButton.setAttribute('aria-expanded', 'false');
-
-                    messageElement.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'center'
-                    });
-
-                    messageElement.classList.add('ring-2', 'ring-blue-400');
-
-                    setTimeout(() => {
-                        messageElement.classList.remove('ring-2', 'ring-blue-400');
-                    }, 1800);
-                }
+            historyList.addEventListener('click', async (event) => {
+                const button = event.target.closest('[data-history-load-more]');
+                if (!button || !historyBefore) return;
+                button.disabled = true;
+                await renderHistory(historyBefore);
             });
 
             let searchTimer;
@@ -4033,14 +4102,18 @@
                 const isHidden = searchBar.classList.contains('hidden');
 
                 if (isHidden) {
+                    historyVersion++;
+                    historyPanel.classList.add('hidden');
+                    historyButton.setAttribute('aria-expanded', 'false');
                     searchBar.classList.remove('hidden');
                     historyToggle.setAttribute('aria-expanded', 'true');
                     historyToggle.setAttribute('aria-label', 'Tutup pencarian riwayat');
                     historyToggle.title = 'Tutup pencarian riwayat';
                     searchInput.focus();
                 } else {
-                    searchBar.classList.add('hidden');
-                    historyToggle.setAttribute('aria-expanded', 'false');
+                    resetAuxiliaryPanels();
+                    renderAll({ forceBottom: false });
+                    renderContact(state.contact);
                     historyToggle.setAttribute('aria-label', 'Cari riwayat percakapan');
                     historyToggle.title = 'Riwayat percakapan';
                 }
@@ -4056,16 +4129,20 @@
                     return;
                 }
                 searchClear.classList.remove('hidden');
+                state.searching = true;
                 searchTimer = setTimeout(async () => {
                     try {
-                        state.searching = true;
+                        if (!state.searching || closingChat || searchInput.value.trim() !== q) return;
                         quickSection.classList.add('hidden');
+                        const version = chatVersion;
                         const data = await api(routes.search + '?q=' + encodeURIComponent(q));
+                        if (version !== chatVersion || closingChat || !state.searching || searchInput.value.trim() !== q) return;
                         messagesEl.innerHTML = (data.messages || []).map(renderMessage).join('') || '<p class="text-xs text-slate-500">Tidak ada hasil.</p>';
                     } catch (e) { }
                 }, 300);
             });
             searchClear.addEventListener('click', () => {
+                clearTimeout(searchTimer);
                 searchInput.value = '';
                 state.searching = false;
                 searchClear.classList.add('hidden');
