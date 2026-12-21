@@ -1100,7 +1100,7 @@
                     position: fixed;
                     right: max(24px, env(safe-area-inset-right));
                     bottom: max(24px, env(safe-area-inset-bottom));
-                    z-index: 70;
+                    z-index: 10050;
                 }
 
                 .dashboard-chatbot-button {
@@ -1159,7 +1159,7 @@
 
                 .dashboard-chatbot-overlay {
                     position: fixed;
-                    z-index: 80;
+                    z-index: 10060;
                     box-sizing: border-box;
                     overflow: hidden;
                     opacity: 0;
@@ -1820,12 +1820,17 @@
                 }
 
                 @media (max-width: 768px) {
+                    .dashboard-chatbot-widget {
+                        right: max(16px, env(safe-area-inset-right));
+                        bottom: calc(max(.75rem, env(safe-area-inset-bottom)) + 5.75rem);
+                    }
+
                     .dashboard-chatbot-panel {
                         right: 16px;
-                        bottom: 16px;
+                        bottom: calc(max(.75rem, env(safe-area-inset-bottom)) + 5.75rem);
                         width: min(440px, calc(100% - 32px));
-                        height: min(700px, calc(100% - 32px));
-                        max-height: calc(100% - 32px);
+                        height: min(700px, calc(100% - 32px - 5.75rem));
+                        max-height: calc(100% - 32px - 5.75rem);
                     }
                 }
 

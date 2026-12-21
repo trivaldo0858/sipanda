@@ -61,7 +61,7 @@ class AuthController extends Controller
                 ->withErrors([
                     'captcha' => 'Verifikasi CAPTCHA gagal. Silakan coba lagi.',
                 ])
-                ->withInput($request->only('username'));
+                ->withInput($request->only('username', 'role'));
         }
 
         // Validasi kredensial.
@@ -82,7 +82,7 @@ class AuthController extends Controller
                 ->withErrors([
                     'username' => 'Username atau kata sandi tidak sesuai.',
                 ])
-                ->withInput($request->only('username'));
+                ->withInput($request->only('username', 'role'));
         }
 
         $request->session()->forget('orang_tua_nik_anak');
@@ -116,7 +116,7 @@ class AuthController extends Controller
                 ->withErrors([
                     'captcha' => 'Verifikasi CAPTCHA gagal. Silakan coba lagi.',
                 ])
-                ->withInput($request->only('nik_anak'));
+                ->withInput($request->only('nik_anak', 'role'));
         }
 
         // Validasi identitas anak.
@@ -139,7 +139,7 @@ class AuthController extends Controller
                 ->withErrors([
                     'nik_anak' => 'NIK atau tanggal lahir anak tidak sesuai.',
                 ])
-                ->withInput($request->only('nik_anak'));
+                ->withInput($request->only('nik_anak', 'role'));
         }
 
         Auth::logout();

@@ -48,11 +48,24 @@
                 </button>
             </div>
 
+            @php
+                $defaultRole = old('role');
+                if (!in_array($defaultRole, ['Bidan', 'Posyandu', 'OrangTua'], true)) {
+                    if (request()->routeIs('posyandu.login') || old('id_posyandu') || $errors->has('id_posyandu')) {
+                        $defaultRole = 'Posyandu';
+                    } elseif (old('nik_anak') || old('tgl_lahir') || $errors->has('nik_anak') || $errors->has('tgl_lahir')) {
+                        $defaultRole = 'OrangTua';
+                    } else {
+                        $defaultRole = 'Bidan';
+                    }
+                }
+            @endphp
+
             {{-- Form Login --}}
             <form id="loginForm" action="{{ url('/login/bidan') }}" method="POST" class="space-y-6">
                 @csrf
 
-                <input type="hidden" name="role" id="role" value="Bidan">
+                <input type="hidden" name="role" id="role" value="{{ $defaultRole }}">
 
                 {{-- Username Bidan --}}
                 <div id="usernameField">
@@ -296,7 +309,7 @@
             });
         });
 
-        pilihRole('Bidan');
+        pilihRole(@json($defaultRole));
         updatePasswordIcon();
 
         const loginButton = document.getElementById('loginButton');
