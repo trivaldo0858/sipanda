@@ -1154,7 +1154,8 @@
            REFRESH DATA PETA
         ======================================== */
 
-        async function refreshMap() {
+        async function refreshMap(options = {}) {
+            const isSilent = options?.silent === true;
             const button = document.querySelector(
                 'button[onclick="refreshMap()"]'
             );
@@ -1226,6 +1227,14 @@
                     tambahMarkerPosyandu(posyandu);
                 });
 
+                /* Terapkan ulang filter/tampilan yang sedang aktif */
+                if (typeof aturTampilanMarker === 'function') {
+                    aturTampilanMarker();
+                }
+                if (typeof window.filterPosyanduMap === 'function') {
+                    window.filterPosyanduMap();
+                }
+
                 /* Perbarui waktu sinkronisasi */
                 const timeElement = document.getElementById('lastMapSync');
 
@@ -1243,7 +1252,9 @@
 
             } catch (error) {
                 console.error('Gagal memperbarui peta:', error);
-                alert('Gagal memperbarui peta. Silakan coba lagi.');
+                if (!isSilent) {
+                    alert('Gagal memperbarui peta. Silakan coba lagi.');
+                }
 
             } finally {
                 if (button) {
@@ -1253,7 +1264,7 @@
             }
         }
 
-        /* Refresh otomatis setiap 30 detik */
-        setInterval(refreshMap, 30000);
+        /* Refresh otomatis setiap 30 detik (silent agar tidak spam alert) */
+        setInterval(() => refreshMap({ silent: true }), 30000);
     </script>
 @endsection

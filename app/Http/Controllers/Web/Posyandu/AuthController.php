@@ -39,7 +39,7 @@ class AuthController extends Controller
             )
         ) {
             return back()
-                ->withInput($request->only('id_posyandu'))
+                ->withInput($request->only('id_posyandu', 'role'))
                 ->withErrors([
                     'captcha' => 'Verifikasi CAPTCHA gagal. Silakan coba lagi.',
                 ]);
@@ -60,7 +60,7 @@ class AuthController extends Controller
             !Hash::check($request->password, $pengguna->password)
         ) {
             return back()
-                ->withInput($request->only('id_posyandu'))
+                ->withInput($request->only('id_posyandu', 'role'))
                 ->withErrors([
                     'password' => 'Lokasi Posyandu atau password tidak sesuai.',
                 ]);
