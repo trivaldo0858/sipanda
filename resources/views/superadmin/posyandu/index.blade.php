@@ -122,7 +122,7 @@
                                 {{-- INFORMASI UNIT --}}
                                 <td class="px-5 py-4">
                                     <span class="block text-base font-bold leading-6 text-slate-800">
-                                        {{ ucwords(strtolower($item->nama_posyandu)) }}
+                                        {{ $item->nama_posyandu }}
                                     </span>
                                 </td>
 

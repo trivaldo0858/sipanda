@@ -46,8 +46,7 @@
             <div class="flex items-start gap-3">
                 <span class="mt-1.5 h-3 w-3 shrink-0 rounded-full bg-[#155DFC]"></span>
                 <div class="min-w-0">
-                    <h2 class="text-lg font-bold text-slate-800 sm:text-xl">
-                                            {{ ucwords(strtolower($posyandu->nama_posyandu)) }}</h2>
+                    <h2 class="text-lg font-bold text-slate-800 sm:text-xl">{{ $posyandu->nama_posyandu }}</h2>
                     <p class="mt-1 text-sm leading-6 text-slate-500">
                         Desa {{ $posyandu->desa_kelurahan }},
                         Kecamatan {{ $posyandu->kecamatan }},

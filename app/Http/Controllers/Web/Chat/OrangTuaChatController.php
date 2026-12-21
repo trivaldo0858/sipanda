@@ -187,10 +187,8 @@ class OrangTuaChatController extends Controller
             ->update(['dibaca_orang_tua_at' => now()]);
 
         $active = $consultations->activeForConversation($percakapan->id);
-        // Hanya hitung pesan unread yang dikirim OLEH BIDAN/AI/SISTEM (bukan oleh orang_tua sendiri)
-        // Ini mencegah badge muncul saat pengguna sendiri mengirim pesan atau polling memproses ulang
         $hasUnread = PesanPercakapan::where('percakapan_id', $percakapan->id)
-            ->where('pengirim', '!=', 'orang_tua')
+            ->whereIn('pengirim', ['bidan', 'ai', 'sistem'])
             ->whereNull('dibaca_orang_tua_at')
             ->exists();
 

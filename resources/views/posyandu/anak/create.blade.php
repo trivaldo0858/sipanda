@@ -65,8 +65,7 @@
                                 <path d="M12 8v4m0 4h.01" />
                             </svg>
                             <div>
-                                <p class="font-semibold">Data Belum Dapat Disimpan</p>
-                                <p class="text-slate-600 mt-1">NIK anak sudah terdaftar. Periksa kembali NIK yang dimasukkan.</p>
+                                <p class="font-semibold">Periksa kembali data berikut:</p>
                                 <ul class="mt-2 list-inside list-disc space-y-1">
                                     @foreach ($errors->all() as $error)
                                         <li>{{ $error }}</li>

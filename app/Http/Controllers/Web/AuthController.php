@@ -142,8 +142,8 @@ class AuthController extends Controller
                 ->withInput($request->only('nik_anak', 'role'));
         }
 
-        // Regenerasi session setelah login berhasil
         Auth::logout();
+
         $request->session()->forget('orang_tua_nik_anak');
         $request->session()->regenerate();
 
@@ -152,10 +152,8 @@ class AuthController extends Controller
             $anak->nik_anak
         );
 
-        // Prevent caching of authenticated pages
         return redirect()->route('orang-tua.dashboard')
-            ->with('success', 'Login berhasil.')
-            ->withCookie(cookie()->forever('posyandu_last_login', now()->toString()));
+            ->with('success', 'Login berhasil.');
     }
 
     /**
@@ -164,14 +162,9 @@ class AuthController extends Controller
     public function logoutOrangTua(Request $request)
     {
         $request->session()->forget('orang_tua_nik_anak');
-        $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        // Prevent session from being reused after logout
-        $request->session()->flush();
-
         return redirect()->route('login')
-            ->with('success', 'Kamu berhasil logout.')
-            ->withCookie(cookie()->forever('posyandu_logout_at', now()->toString()));
+            ->with('success', 'Kamu berhasil logout.');
     }
 }

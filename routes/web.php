@@ -116,11 +116,9 @@ Route::prefix('bidan')
 
             $request->session()->invalidate();
             $request->session()->regenerateToken();
-            $request->session()->flush();
 
             return redirect()->route('login')
-                ->with('success', 'Kamu berhasil logout.')
-                ->withCookie(cookie()->forever('posyandu_logout_at', now()->toString()));
+                ->with('success', 'Kamu berhasil logout.');
         })->name('logout');
     });
 

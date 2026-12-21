@@ -14,28 +14,17 @@
                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="m15 18-6-6 6-6" />
                 </svg>
-                Kembali ke Daftar
+                Kembali ke Data Imunisasi
             </a>
 
-            <div class="flex items-center justify-between gap-4">
-                <div>
-                    <h1 class="text-2xl font-extrabold text-slate-800">Tambah Imunisasi</h1>
-                    <p class="text-sm text-slate-400 mt-1">
-                        Masukkan data pemberian imunisasi balita.
-                    </p>
-                </div>
+            <h1 class="text-2xl font-extrabold text-slate-800">
+                Tambah Imunisasi
+            </h1>
 
-                <div>
-                    <a href="{{ route('bidan.imunisasi.index') }}"
-                        class="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="m15 18-6-6 6-6" />
-                            <path d="M20 12H9" />
-                        </svg>
-                        Kembali ke Daftar
-                    </a>
-                </div>
-            </div>
+            <p class="text-sm text-slate-400 mt-1">
+                Masukkan data pemberian imunisasi balita.
+            </p>
+        </div>
 
         {{-- Form --}}
         <div class="max-w-3xl bg-white border border-slate-100 rounded-2xl shadow-card p-6 sm:p-8">

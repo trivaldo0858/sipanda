@@ -142,15 +142,9 @@ class KonsultasiController extends Controller
         $bidan = $request->user()->bidan;
         $konsultasi = KonsultasiBidan::findOrFail($id);
         abort_unless($konsultasi->nip_bidan === $bidan->nip && in_array($konsultasi->status, ['menunggu', 'sedang_dilayani'], true), 403);
+        $consultations->endConsultation($konsultasi, 'bidan');
 
-        // End consultation - idempotent: jika sudah selesai, return tanpa perubahan
-        $konsultasi = $consultations->endConsultation($konsultasi, 'bidan');
-
-        // Regenerasi token CSRF setelah action yang mengubah state
-        $request->session()->regenerateToken();
-
-        return redirect()->route('bidan.konsultasi.index')
-            ->with('success', 'Konsultasi telah diakhiri.');
+        return redirect()->route('bidan.konsultasi.index')->with('success', 'Konsultasi diakhiri.');
     }
 
     public function messages(Request $request, int $id)

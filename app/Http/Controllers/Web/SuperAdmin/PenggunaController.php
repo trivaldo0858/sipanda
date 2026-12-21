@@ -122,7 +122,6 @@ class PenggunaController extends Controller
             'password.regex' => 'Password harus mengandung kombinasi huruf dan angka.',
             'password.confirmed' => 'Konfirmasi password tidak sesuai.',
             'nip.regex' => 'NIP harus terdiri dari tepat 18 digit angka.',
-            'username.unique' => 'Nama pengguna sudah digunakan. Silakan gunakan nama pengguna lain.',
             'alamat_praktik.required' => 'Alamat praktik Bidan wajib diisi.',
             'alamat_praktik.max' => 'Alamat praktik maksimal 2000 karakter.',
         ]);

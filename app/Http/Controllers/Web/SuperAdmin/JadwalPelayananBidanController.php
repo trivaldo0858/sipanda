@@ -52,12 +52,6 @@ class JadwalPelayananBidanController extends Controller
             'jadwal.*.hari' => ['required', 'integer', 'between:1,7'],
             'jadwal.*.jam_mulai' => ['required', 'date_format:H:i'],
             'jadwal.*.jam_selesai' => ['required', 'date_format:H:i'],
-        ], [
-            'jadwal.*.hari.required' => 'Pilih hari pelayanan.',
-            'jadwal.*.hari.integer' => 'Pilih hari pelayanan.',
-            'jadwal.*.hari.between' => 'Pilih hari pelayanan.',
-            'jadwal.*.jam_mulai.required' => 'Jam mulai wajib diisi.',
-            'jadwal.*.jam_selesai.required' => 'Jam selesai wajib diisi.',
         ]);
 
         $hariDipakai = [];
@@ -65,14 +59,14 @@ class JadwalPelayananBidanController extends Controller
             $hari = (int) $row['hari'];
             if (in_array($hari, $hariDipakai, true)) {
                 return back()
-                    ->withErrors(['jadwal' => 'Jadwal pelayanan bertabrakan.'])
+                    ->withErrors(['jadwal' => 'Hari jadwal tidak boleh duplikat.'])
                     ->withInput();
             }
             $hariDipakai[] = $hari;
 
             if ($row['jam_selesai'] <= $row['jam_mulai']) {
                 return back()
-                    ->withErrors(['jadwal' => 'Jam selesai harus setelah jam mulai.'])
+                    ->withErrors(['jadwal' => 'Jam selesai harus lebih besar dari jam mulai.'])
                     ->withInput();
             }
         }
