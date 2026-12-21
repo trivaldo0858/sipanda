@@ -678,14 +678,12 @@
                         </div>
                     @endif
 
-                    @if (!empty($anak->posyandu?->alamat))
-                        <div class="posyandu-detail-row">
-                            <span class="detail-label">Alamat</span>
-                            <span class="detail-value">
-                                {{ $anak->posyandu->alamat }}
-                            </span>
-                        </div>
-                    @endif
+                    <div class="posyandu-detail-row">
+                        <span class="detail-label">Alamat Posyandu</span>
+                        <span class="detail-value">
+                            {{ $anak->posyandu?->alamat ?: 'Belum diisi' }}
+                        </span>
+                    </div>
 
                 </div>
             </div>
