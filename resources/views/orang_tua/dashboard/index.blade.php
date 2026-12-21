@@ -3740,6 +3740,38 @@
                 else scrollBottom(false);
             }
 
+            // Fungsi untuk menyembunyikan percakapan (arsip) saat widget ditutup
+            function hideConversation() {
+                // Bersihkan pesan dari tampilan utama tetapi simpan state conversation
+                state.messages = [];
+                renderAll({ forceBottom: true });
+                // Sembunyikan contact status dan quick questions
+                renderContact(null);
+                renderQuickQuestions();
+            }
+
+            // Fungsi untuk menampilkan kembali percakapan setelah widget dibuka
+            function showConversation(consultation) {
+                // Jika ada konsultasi aktif, tampilkan sesi tersebut
+                if (consultation && consultation.status !== 'selesai') {
+                    state.consultation = consultation;
+                    state.contact.has_active_consultation = true;
+                    state.contact.active = consultation.status !== 'menunggu' && consultation.status !== 'selesai';
+                    state.contact.active_status = consultation.status;
+                    renderAll({ forceBottom: true });
+                    renderContact(state.contact);
+                } else {
+                    // Tidak ada konsultasi aktif, tampilkan welcome message
+                    state.messages = [];
+                    state.consultation = null;
+                    state.contact.has_active_consultation = false;
+                    state.contact.active = false;
+                    state.contact.active_status = 'selesai';
+                    renderAll({ forceBottom: true });
+                    renderContact(state.contact);
+                }
+            }
+
             async function bootstrap() {
                 try {
                     const data = await api(routes.bootstrap);
@@ -3748,7 +3780,16 @@
                     state.lastId = state.messages.length ? state.messages[state.messages.length - 1].id : 0;
                     state.contact = data.contact_bidan || {};
                     state.quickQuestions = data.quick_questions || [];
-                    state.consultation = state.contact.has_active_consultation ? { status: state.contact.active_status } : null;
+                    // Perbaikan BUG-013: Jika ada konsultasi aktif dari session sebelumnya, tampilkan sesi tersebut
+                    if (data.contact_has_active_consultation) {
+                        state.consultation = { status: data.contact_active_status };
+                        state.contact.has_active_consultation = true;
+                        state.contact.active = data.contact_active_status !== 'selesai' && data.contact_active_status !== 'menunggu';
+                        state.contact.active_status = data.contact_active_status;
+                    } else {
+                        state.consultation = null;
+                        state.contact.has_active_consultation = false;
+                    }
                     renderAll({ forceBottom: true });
                     renderContact(state.contact);
                 } catch (e) {

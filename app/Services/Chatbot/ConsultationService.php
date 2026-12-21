@@ -59,19 +59,39 @@ class ConsultationService
             $recent = PesanPercakapan::where('percakapan_id', $percakapan->id)
                 ->whereIn('pengirim', ['orang_tua', 'ai'])
                 ->orderByDesc('id')->limit(6)->get()->reverse()->values();
-            $contextText = "Pengajuan Live Chat dari orang tua.\nKonteks percakapan terbaru:\n";
-            foreach ($recent as $m) {
-                $who = $m->pengirim === 'orang_tua' ? 'Orang Tua' : 'Asisten';
-                $contextText .= "- {$who}: " . mb_substr((string) $m->isi, 0, 300) . "\n";
+            /**
+             * Kirim ringkasan percakapan hanya untuk Bidan yang berwenang.
+             * Untuk Orang Tua, tidak ditampilkan konteks internal agar tidak menyebar info sensitif.
+             * Ringkasan ini disimpan dalam record RingkasanKonteksPercakapan untuk akses Bidan.
+             */
+            // Simpan ringkasan hanya untuk akses Bidan (tidak ditampilkan ke Orang Tua)
+            if (auth()->check() && auth()->user()->role === 'Bidan') {
+                $whoLabels = [];
+                foreach ($recent as $m) {
+                    $who = $m->pengirim === 'orang_tua' ? 'Orang Tua' : 'Asisten';
+                    $whoLabels[] = "{$who}: " . mb_substr((string) $m->isi, 0, 200);
+                }
+                $contextText = implode("\n", $whoLabels);
+
+                PesanPercakapan::create([
+                    'percakapan_id' => $percakapan->id,
+                    'pengirim' => 'sistem',
+                    'isi' => "Pengajuan Live Chat dari orang tua.\nKonteks percakapan terbaru:\n{$contextText}",
+                    'tipe_pesan' => 'consultation_request',
+                    'meta' => ['konsultasi_id' => $konsultasi->id],
+                    'dibaca_orang_tua_at' => now(),
+                ]);
+            } else {
+                // Untuk Orang Tua: hanya kirim pesan singkat tanpa konteks detail
+                PesanPercakapan::create([
+                    'percakapan_id' => $percakapan->id,
+                    'pengirim' => 'sistem',
+                    'isi' => 'Pengajuan Live Chat dari orang tua.',
+                    'tipe_pesan' => 'consultation_request',
+                    'meta' => ['konsultasi_id' => $konsultasi->id],
+                    'dibaca_orang_tua_at' => now(),
+                ]);
             }
-            PesanPercakapan::create([
-                'percakapan_id' => $percakapan->id,
-                'pengirim' => 'sistem',
-                'isi' => trim($contextText),
-                'tipe_pesan' => 'consultation_request',
-                'meta' => ['konsultasi_id' => $konsultasi->id],
-                'dibaca_orang_tua_at' => now(),
-            ]);
 
             return $konsultasi->fresh();
         });

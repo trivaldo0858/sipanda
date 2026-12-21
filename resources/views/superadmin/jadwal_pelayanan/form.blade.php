@@ -13,9 +13,18 @@
         <div class="flex items-center justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-bold text-slate-800">Ubah Jadwal Pelayanan Bidan</h1>
-                <p class="mt-1 text-sm text-slate-500">{{ $bidan->nama_bidan }} ·
-                    {{ $bidan->posyandu->pluck('nama_posyandu')->join(', ') ?: 'Belum ditentukan' }}
-                </p>
+                @php
+                    $namaBidan = $bidan->nama_bidan ?? '';
+                    if (str_contains($namaBidan, ',')) {
+                        $parts = explode(',', $namaBidan, 2);
+                        $namaBagian = ucwords(strtolower(trim($parts[0])));
+                        $gelarBagian = trim($parts[1]);
+                        $namaTampilan = "{$namaBagian}, {$gelarBagian}";
+                    } else {
+                        $namaTampilan = ucwords(strtolower($namaBidan));
+                    }
+                @endphp
+                <p class="mt-1 text-sm text-slate-500">{{ $namaTampilan ?: '-' }}</p>
             </div>
             <a href="{{ route('superadmin.jadwal-pelayanan.index') }}"
                 class="inline-flex h-11 items-center rounded-xl bg-[#155DFC] px-5 text-sm font-semibold text-white hover:bg-blue-700">Kembali</a>

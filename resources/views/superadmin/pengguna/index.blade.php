@@ -178,13 +178,18 @@
                         @forelse($pengguna as $item)
                             @if($item->role === 'Bidan')
                                 @php
-                                    $nama = $item->bidan->nama_bidan ?? $item->username;
+                                    $namaLengkap = $item->bidan->nama_bidan ?? $item->username;
 
-                                    $inisial = collect(explode(' ', trim($nama)))
-                                        ->filter()
-                                        ->take(2)
-                                        ->map(fn($kata) => mb_strtoupper(mb_substr($kata, 0, 1)))
-                                        ->implode('');
+                                    // Format: "NAMA KAPITAL, GELAR"
+                                    // Split on comma if gelar present
+                                    if (str_contains($namaLengkap, ',')) {
+                                        $parts = explode(',', $namaLengkap, 2);
+                                        $namaBagian = ucwords(strtolower(trim($parts[0])));
+                                        $gelarBagian = trim($parts[1]);
+                                        $namaTampilan = "{$namaBagian}, {$gelarBagian}";
+                                    } else {
+                                        $namaTampilan = ucwords(strtolower($namaLengkap));
+                                    }
                                 @endphp
 
                                 <tr class="transition-colors hover:bg-blue-50/40">
@@ -201,7 +206,7 @@
 
                                             <div class="min-w-0">
                                                 <p class="text-sm font-semibold leading-5 text-slate-800">
-                                                    {{ $nama }}
+                                                    {{ $namaTampilan }}
                                                 </p>
 
                                                 <p class="mt-1 text-xs text-slate-500">

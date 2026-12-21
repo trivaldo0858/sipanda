@@ -93,8 +93,12 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        // Prevent session from being reused after logout
+        $request->session()->flush();
+
         return redirect()
             ->route('superadmin.login')
-            ->with('success', 'Anda telah berhasil keluar.');
+            ->with('success', 'Anda telah berhasil keluar.')
+            ->withCookie(cookie()->forever('posyandu_superadmin_logout_at', now()->toString()));
     }
 }

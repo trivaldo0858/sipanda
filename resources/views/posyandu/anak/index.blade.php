@@ -183,45 +183,67 @@
         @if($errors->has('file') || $errors->has('import')) role="dialog" aria-modal="true"
         aria-labelledby="import-modal-title" @else aria-hidden="true" @endif>
         <div class="w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
-            <div class="mb-5 flex items-start justify-between gap-4">
-                <div>
-                    <p class="text-[10px] font-bold uppercase tracking-wide text-[#155DFC]">Data awal anak</p>
-                    <h2 id="import-modal-title" class="mt-1 text-lg font-bold text-[#0F172A]">Import dari Excel atau CSV
-                    </h2>
-                    <p class="mt-1 text-xs leading-relaxed text-[#64748B]">Satu baris memuat data anak dan, bila tersedia,
-                        penimbangannya. Data anak dengan NIK yang sudah terdaftar di Posyandu ini akan diperbarui.</p>
-                </div>
-                <button id="close-import-modal" type="button" aria-label="Tutup formulir import"
-                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F8FAFC] hover:text-[#0F172A]">
-                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                </button>
+            {{-- Bagian 1: Judul & Subheading --}}
+            <div class="mb-4">
+                <p class="text-[10px] font-bold uppercase tracking-wide text-[#155DFC]">Import Data Anak</p>
+                <h2 id="import-modal-title" class="mt-1 text-lg font-bold text-[#0F172A]">Import Data Anak</h2>
             </div>
 
-            <form action="{{ route('posyandu.anak.import') }}" method="POST" enctype="multipart/form-data"
-                class="space-y-4">
-                @csrf
+            {{-- Bagian 2: Pilih File --}}
+            <div class="mb-4">
                 <label for="import-file" class="block">
-                    <span class="mb-1.5 block text-xs font-semibold text-[#0F172A]">Pilih file (.xlsx, .xls, .csv) <span
-                            class="text-[#DC2626]">*</span></span>
+                    <span class="mb-1.5 block text-xs font-semibold text-[#0F172A]">File Excel atau CSV</span>
                     <input id="import-file" name="file" type="file" accept=".xlsx,.xls,.csv" required
                         class="block min-h-11 w-full rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#475569] file:mr-3 file:min-h-11 file:border-0 file:bg-[#F8FAFC] file:px-3 file:font-semibold file:text-[#155DFC]">
                     @error('file')
                         <span class="mt-1 block text-xs text-[#DC2626]">{{ $message }}</span>
                     @enderror
                 </label>
+                <p class="mt-2 text-xs leading-relaxed text-[#64748B]">Gunakan file dengan format .xlsx, .xls, atau .csv sesuai template yang tersedia.</p>
+            </div>
 
-                <p class="rounded-lg bg-[#F8FAFC] px-3 py-2.5 text-xs leading-relaxed text-[#64748B]">
-                    Kolom anak wajib: <strong>nik_anak</strong> (16 digit), <strong>nama_anak</strong>,
-                    <strong>tgl_lahir</strong> (YYYY-MM-DD), <strong>jenis_kelamin</strong> (L/P), dan
-                    <strong>nama_ibu</strong>. Untuk penimbangan, isi <strong>tgl_periksa</strong> serta minimal salah satu
-                    dari <strong>berat_badan</strong> atau <strong>tinggi_badan</strong>. Kosongkan seluruh kolom
-                    pemeriksaan jika hanya mendaftarkan anak. Gunakan <strong>lingkar_kepala</strong> dan
-                    <strong>keluhan</strong> sesuai kolom pada template. Isi NIK sebagai teks agar 16 digit tidak berubah.
-                </p>
+            {{-- Bagian 3: Panduan Pengisian --}}
+            <div class="mb-4">
+                <p class="text-[10px] font-bold uppercase tracking-wide text-[#155DFC]">Panduan Pengisian</p>
+                <ol class="list-decimal list-inside space-y-1 text-sm leading-relaxed text-[#475569]">
+                    <li>Gunakan nama kolom sesuai template.</li>
+                    <li>Pastikan NIK anak terdiri dari 16 digit dan disimpan sebagai teks di Excel.</li>
+                    <li>Isi tanggal dengan format YYYY-MM-DD.</li>
+                    <li>Isi jenis kelamin menggunakan L atau P.</li>
+                    <li>Periksa kembali seluruh data sebelum mengunggah.</li>
+                </ol>
+            </div>
 
-                @error('import')
-                    <p class="text-xs text-[#DC2626]">{{ $message }}</p>
-                @enderror
+            {{-- Bagian 4: Data yang Wajib Diisi --}}
+            <div class="mb-4">
+                <p class="text-[10px] font-bold uppercase tracking-wide text-[#155DFC]">Data yang Wajib Diisi</p>
+                <p class="mt-1 text-xs leading-relaxed text-[#64748B]">Nikmati kolom berikut:</p>
+                <ul class="list-disc list-inside space-y-1 text-sm leading-relaxed text-[#475569]">
+                    <li>nik_anak</li>
+                    <li>nama_anak</li>
+                    <li>tgl_lahir</li>
+                    <li>jenis_kelamin</li>
+                    <li>nama_ibu</li>
+                </ul>
+            </div>
+
+            {{-- Bagian 5: Data Pemeriksaan Opsional --}}
+            <div class="mb-4">
+                <p class="text-[10px] font-bold uppercase tracking-wide text-[#155DFC]">Data Pemeriksaan Opsional</p>
+                <p class="mt-1 text-xs leading-relaxed text-[#64748B]">Jika ingin menyertakan hasil pemeriksaan, isi tanggal pemeriksaan dan minimal berat badan atau tinggi badan sesuai ketentuan template.</p>
+                <p class="mt-1 text-xs leading-relaxed text-[#64748B]">Kosongkan seluruh kolom pemeriksaan jika hanya ingin mendaftarkan anak.</p>
+            </div>
+
+            {{-- Bagian 6: Informasi Penting --}}
+            <div class="mb-4 px-2 bg-[#F8FAFC] rounded border border-[#BFDBFE]">
+                <p class="text-[10px] font-bold uppercase tracking-wide text-[#155DFC]">Informasi Penting</p>
+                <p class="mt-1 text-xs leading-relaxed text-[#64748B]">Data anak dengan NIK yang sudah terdaftar pada Posyandu ini akan diperbarui sesuai ketentuan import.</p>
+                <p class="mt-1 text-xs leading-relaxed text-[#64748B]">Pastikan kalimat tersebut sesuai perilaku importer existing. Konfirmasi bahwa import dapat memperbarui data sehingga pengguna perlu memeriksa file sebelum melanjutkan.</p>
+            </div>
+
+            <form action="{{ route('posyandu.anak.import') }}" method="POST" enctype="multipart/form-data"
+                class="space-y-4">
+                @csrf
 
                 <div class="flex flex-col-reverse gap-2 border-t border-[#E2E8F0] pt-4 sm:flex-row sm:justify-end">
                     <button id="cancel-import-modal" type="button"

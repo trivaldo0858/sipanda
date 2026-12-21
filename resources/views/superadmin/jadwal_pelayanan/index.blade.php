@@ -33,7 +33,18 @@
                         @forelse($bidan as $b)
                             @php $rows = ($jadwal[$b->nip] ?? collect())->sortBy('hari'); @endphp
                             <tr class="align-top hover:bg-slate-50/60">
-                                <td class="px-5 py-4 font-medium text-slate-800">{{ $b->nama_bidan }}</td>
+                                @php
+                                    $namaBidan = $b->nama_bidan ?? '';
+                                    if (str_contains($namaBidan, ',')) {
+                                        $parts = explode(',', $namaBidan, 2);
+                                        $namaBagian = ucwords(strtolower(trim($parts[0])));
+                                        $gelarBagian = trim($parts[1]);
+                                        $namaTampilan = "{$namaBagian}, {$gelarBagian}";
+                                    } else {
+                                        $namaTampilan = ucwords(strtolower($namaBidan));
+                                    }
+                                @endphp>
+                                <td class="px-5 py-4 font-medium text-slate-800">{{ $namaTampilan ?: '-' }}</td>
                                 <td class="px-5 py-4 text-slate-600">
                                     @forelse($b->posyandu as $posyandu)
                                         <div class="mb-1">
