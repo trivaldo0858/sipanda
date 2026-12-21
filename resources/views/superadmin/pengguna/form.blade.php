@@ -224,12 +224,29 @@ $nip = old(
                                     </span>
                                 </div>
 
-                                <input id="password" type="password" name="password"
-                                    placeholder="{{ $isEdit ? 'Kosongkan jika tidak diubah' : 'Masukkan password' }}"
-                                    autocomplete="new-password" {{ $isEdit ? '' : 'required' }} minlength="8"
-                                    pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"
-                                    title="Password minimal 8 karakter dan harus mengandung huruf serta angka."
-                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200">
+                                <div class="flex h-12 items-center rounded-xl bg-[#F2F3FF] transition focus-within:ring-2 focus-within:ring-blue-200">
+                                    <input id="password" type="password" name="password"
+                                        placeholder="{{ $isEdit ? 'Kosongkan jika tidak diubah' : 'Masukkan password' }}"
+                                        autocomplete="new-password" {{ $isEdit ? '' : 'required' }} minlength="8"
+                                        pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"
+                                        title="Password minimal 8 karakter dan harus mengandung huruf serta angka."
+                                        class="h-full w-full min-w-0 rounded-xl border-0 bg-transparent px-4 text-sm text-slate-800 outline-none placeholder:text-[#737687]">
+                                    <button
+                                        type="button"
+                                        id="togglePasswordBidan"
+                                        aria-label="Tampilkan password"
+                                        aria-pressed="false"
+                                        class="flex h-full shrink-0 items-center px-3 text-slate-400 transition hover:text-slate-600"
+                                    >
+                                        <svg id="eyeIconPasswordBidan" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        <svg id="eyeOffIconPasswordBidan" xmlns="http://www.w3.org/2000/svg" class="hidden h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.477 0-8.268-2.943-9.542-7a9.956 9.956 0 012.223-3.592M6.228 6.228A9.956 9.956 0 0112 5c4.477 0 8.268 2.943 9.542 7a9.965 9.965 0 01-4.293 5.032M15 12a3 3 0 00-3-3m0 0a2.96 2.96 0 00-2.12.879M12 9l-6 6m9-3a3 3 0 01-2.12 2.121M3 3l18 18" />
+                                        </svg>
+                                    </button>
+                                </div>
 
                                 <p class="mt-2 text-xs leading-5 text-slate-500">
                                     Minimal 8 karakter. Gunakan kombinasi huruf dan angka.
@@ -245,10 +262,27 @@ $nip = old(
                                     @endunless
                                 </label>
 
-                                <input id="password_confirmation" type="password" name="password_confirmation"
-                                    placeholder="Masukkan kembali password" autocomplete="new-password" {{ $isEdit ? '' : 'required' }} minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"
-                                    title="Password minimal 8 karakter dan harus mengandung huruf serta angka."
-                                    class="h-12 w-full rounded-xl border-0 bg-[#F2F3FF] px-4 text-sm text-slate-800 outline-none transition placeholder:text-[#737687] focus:ring-2 focus:ring-blue-200">
+                                <div class="flex h-12 items-center rounded-xl bg-[#F2F3FF] transition focus-within:ring-2 focus-within:ring-blue-200">
+                                    <input id="password_confirmation" type="password" name="password_confirmation"
+                                        placeholder="Masukkan kembali password" autocomplete="new-password" {{ $isEdit ? '' : 'required' }} minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"
+                                        title="Password minimal 8 karakter dan harus mengandung huruf serta angka."
+                                        class="h-full w-full min-w-0 rounded-xl border-0 bg-transparent px-4 text-sm text-slate-800 outline-none placeholder:text-[#737687]">
+                                    <button
+                                        type="button"
+                                        id="togglePasswordKonfirmasiBidan"
+                                        aria-label="Tampilkan konfirmasi password"
+                                        aria-pressed="false"
+                                        class="flex h-full shrink-0 items-center px-3 text-slate-400 transition hover:text-slate-600"
+                                    >
+                                        <svg id="eyeIconKonfirmasiBidan" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        <svg id="eyeOffIconKonfirmasiBidan" xmlns="http://www.w3.org/2000/svg" class="hidden h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.477 0-8.268-2.943-9.542-7a9.956 9.956 0 012.223-3.592M6.228 6.228A9.956 9.956 0 0112 5c4.477 0 8.268 2.943 9.542 7a9.965 9.965 0 01-4.293 5.032M15 12a3 3 0 00-3-3m0 0a2.96 2.96 0 00-2.12.879M12 9l-6 6m9-3a3 3 0 01-2.12 2.121M3 3l18 18" />
+                                        </svg>
+                                    </button>
+                                </div>
 
                                 <p class="mt-2 text-xs leading-5 text-slate-500">
                                     Pastikan password sama persis.
@@ -701,3 +735,29 @@ if (nipInput) {
         </script>
     @endpush
 @endsection
+
+@push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            function setupPasswordToggle(toggleId, inputId, eyeId, eyeOffId, showLabel, hideLabel) {
+                const toggle = document.getElementById(toggleId);
+                const input = document.getElementById(inputId);
+                const eyeIcon = document.getElementById(eyeId);
+                const eyeOffIcon = document.getElementById(eyeOffId);
+                if (!toggle || !input || !eyeIcon || !eyeOffIcon) return;
+
+                toggle.addEventListener('click', function () {
+                    const terlihat = input.type === 'text';
+                    input.type = terlihat ? 'password' : 'text';
+                    eyeIcon.classList.toggle('hidden', !terlihat);
+                    eyeOffIcon.classList.toggle('hidden', terlihat);
+                    toggle.setAttribute('aria-pressed', String(!terlihat));
+                    toggle.setAttribute('aria-label', terlihat ? showLabel : hideLabel);
+                });
+            }
+
+            setupPasswordToggle('togglePasswordBidan', 'password', 'eyeIconPasswordBidan', 'eyeOffIconPasswordBidan', 'Tampilkan password', 'Sembunyikan password');
+            setupPasswordToggle('togglePasswordKonfirmasiBidan', 'password_confirmation', 'eyeIconKonfirmasiBidan', 'eyeOffIconKonfirmasiBidan', 'Tampilkan konfirmasi password', 'Sembunyikan konfirmasi password');
+        });
+    </script>
+@endpush
