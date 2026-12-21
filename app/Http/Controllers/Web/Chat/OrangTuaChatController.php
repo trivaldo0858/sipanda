@@ -117,35 +117,18 @@ class OrangTuaChatController extends Controller
         abort_unless($active && $active->status === 'sedang_dilayani', 422, 'Tidak ada konsultasi yang sedang dilayani.');
 
         $data = $request->validate([
-            'message' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'message' => ['required', 'string', 'max:2000'],
         ]);
-        if (empty($data['message']) && !$request->hasFile('photo')) {
-            throw ValidationException::withMessages(['message' => 'Pesan atau foto wajib diisi.']);
-        }
 
         $msg = DB::transaction(function () use ($request, $percakapan, $active, $data) {
             $msg = PesanPercakapan::create([
                 'percakapan_id' => $percakapan->id,
                 'pengirim' => 'orang_tua',
-                'isi' => $data['message'] ?? null,
-                'tipe_pesan' => $request->hasFile('photo') ? 'image' : 'text',
+                'isi' => $data['message'],
+                'tipe_pesan' => 'text',
                 'dibaca_orang_tua_at' => now(),
                 'meta' => ['konsultasi_id' => $active->id],
             ]);
-
-            if ($request->hasFile('photo')) {
-                $file = $request->file('photo');
-                $path = $file->store('chat/attachments', 'local');
-                LampiranPesan::create([
-                    'pesan_id' => $msg->id,
-                    'disk' => 'local',
-                    'path' => $path,
-                    'nama_asli' => $file->getClientOriginalName(),
-                    'mime_type' => $file->getMimeType() ?: 'image/jpeg',
-                    'ukuran' => $file->getSize(),
-                ]);
-            }
 
             $now = now();
             $percakapan->update(['last_activity_at' => $now]);
@@ -178,7 +161,11 @@ class OrangTuaChatController extends Controller
         $percakapan = $chatbot->getOrCreateConversation($anak->nik_anak);
         $active = $consultations->activeForConversation($percakapan->id);
         abort_unless($active, 422, 'Tidak ada konsultasi aktif.');
-        $consultations->endConsultation($active, 'orang_tua');
+        
+        // Ambil ID percakapan dari konsultasi aktif untuk validasi kepemilikan
+        $expectedPercakapanId = $active->percakapan_id;
+        
+        $consultations->endConsultation($active, 'orang_tua', $expectedPercakapanId);
 
         return response()->json(['status' => 'ok']);
     }

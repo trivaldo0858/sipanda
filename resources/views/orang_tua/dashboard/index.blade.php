@@ -3458,18 +3458,8 @@
 
                     <div class="dashboard-chatbot-footer">
                         <form id="chat-form" class="dashboard-chatbot-form">
-                            <label id="chat-photo-label" class="dashboard-chatbot-photo hidden" title="Kirim foto">
-                                <input id="chat-photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                                    class="hidden" />
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="3" y="5" width="18" height="14" rx="2" />
-                                    <circle cx="8.5" cy="10.5" r="1.5" />
-                                    <path d="m21 15-5-5L5 21" />
-                                </svg>
-                            </label>
                             <textarea id="chat-input" rows="1" placeholder="Tulis pesan Anda..."
-                                class="dashboard-chatbot-input" style="height:44px; overflow-y:hidden;"></textarea>
+                        class="dashboard-chatbot-input w-full" style="height:44px; overflow-y:hidden; width:100%;"></textarea>
                             <button type="submit" id="chat-send" class="dashboard-chatbot-send" aria-label="Kirim pesan">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -3512,8 +3502,6 @@
             const historyPanel = document.getElementById('chatbot-history-panel');
             const historyList = document.getElementById('chatbot-history-list');
             const historyClose = document.getElementById('chatbot-history-close');
-            const photoInput = document.getElementById('chat-photo');
-            const photoLabel = document.getElementById('chat-photo-label');
             const mainContent = document.getElementById('mainContent');
             if (!toggle || !overlay || !panel || !messagesEl || !form || !input) return;
 
@@ -3673,17 +3661,22 @@
                 info = info || {};
                 let html = '';
                 const st = state.consultation?.status || info.active_status;
-                if (info.has_active_consultation && st === 'menunggu') {
+                
+                // Jika konsultasi sudah selesai, tampilkan tombol Hubungi Bidan berdasarkan jadwal
+                if (st === 'selesai') {
+                    const active = !!info.active;
+                    const label = active ? 'Hubungi Bidan' : 'Hubungi Bidan (di luar jam pelayanan)';
+                    html = `<span class="chatbot-contact-status">Konsultasi telah selesai</span><button id="btn-contact-bidan" type="button" class="dashboard-chatbot-contact-action ${active ? '' : 'is-disabled'}" ${active ? '' : 'disabled'}>${label}</button>`;
+                    if (!active && info.next_schedule) html += `<p class="dashboard-chatbot-contact-note">Jadwal pelayanan berikutnya: ${escapeHtml(info.next_schedule)}</p>`;
+                } else if (info.has_active_consultation && st === 'menunggu') {
                     html = `<span class="chatbot-contact-status">Status: <strong>Menunggu Bidan</strong></span><button id="btn-cancel-consult" type="button" class="dashboard-chatbot-contact-secondary">Batalkan</button>`;
                 } else if (info.has_active_consultation && st === 'sedang_dilayani') {
                     html = `<span class="chatbot-contact-status"><strong class="text-green-700">Sedang dilayani Bidan</strong></span><button id="btn-end-consult" type="button" class="dashboard-chatbot-contact-secondary is-danger">Akhiri Konsultasi</button>`;
-                    photoLabel.classList.remove('hidden');
                 } else {
                     const active = !!info.active;
                     const label = active ? 'Hubungi Bidan' : 'Hubungi Bidan (di luar jam pelayanan)';
                     html = `<span class="chatbot-contact-status">Konsultasi langsung dengan Bidan</span><button id="btn-contact-bidan" type="button" class="dashboard-chatbot-contact-action ${active ? '' : 'is-disabled'}" ${active ? '' : 'disabled'}>${label}</button>`;
                     if (!active && info.next_schedule) html += `<p class="dashboard-chatbot-contact-note">Jadwal pelayanan berikutnya: ${escapeHtml(info.next_schedule)}</p>`;
-                    photoLabel.classList.add('hidden');
                 }
                 if (html) {
                     contactSection.classList.remove('hidden');
@@ -3692,10 +3685,12 @@
                     contactSection.classList.add('hidden');
                     contactWrap.innerHTML = '';
                 }
+                // Hapus event listener btn-end-consult jika tidak relevan
+                if (st !== 'sedang_dilayani') {
+                    document.getElementById('btn-end-consult')?.removeEventListener('click', endConsult);
+                }
                 document.getElementById('btn-contact-bidan')?.addEventListener('click', requestConsult);
                 document.getElementById('btn-cancel-consult')?.addEventListener('click', cancelConsult);
-                document.getElementById('btn-end-consult')?.addEventListener('click', endConsult);
-                if (st === 'sedang_dilayani') photoLabel.classList.remove('hidden'); else if (!info.has_active_consultation) photoLabel.classList.add('hidden');
             }
 
             function renderHistory() {
@@ -3780,7 +3775,13 @@
                         state.consultation = data.active_consultation;
                         state.contact.has_active_consultation = true;
                         state.contact.active_status = data.active_consultation.status;
+                        state.contact.active = data.active_consultation.status !== 'selesai';
+                    } else if (state.consultation && state.consultation.status === 'selesai') {
+                        // Konsultasi sudah selesai, sinkronisasi state
+                        state.consultation = null;
+                        state.contact.has_active_consultation = false;
                         state.contact.active = false;
+                        state.contact.active_status = 'selesai';
                     } else if (state.consultation) {
                         state.consultation = null;
                         state.contact.has_active_consultation = false;
@@ -3798,18 +3799,11 @@
                 if (state.isSending) return;
 
                 const text = input.value.trim();
-                const file = photoInput?.files?.[0] || null;
 
-                if (!text && !file) return;
+                if (!text) return;
 
                 const inConsult =
                     state.consultation?.status === 'sedang_dilayani';
-
-                // Untuk sementara, foto hanya dikirim melalui konsultasi Bidan.
-                if (file && !inConsult) {
-                    window.alert('Pengiriman foto tersedia saat konsultasi dengan Bidan.');
-                    return;
-                }
 
                 const optimisticId = -Date.now();
                 let optimisticAdded = false;
@@ -3821,14 +3815,9 @@
 
                 try {
                     if (inConsult) {
-                        const fd = new FormData();
-
-                        if (text) fd.append('message', text);
-                        if (file) fd.append('photo', file);
-
                         const data = await api(routes.msgConsult, {
                             method: 'POST',
-                            body: fd
+                            body: { message: text }
                         });
 
                         if (data.message) {
@@ -3840,8 +3829,6 @@
                         }
 
                         input.value = '';
-                        if (photoInput) photoInput.value = '';
-
                         autoResizeInput();
                         renderAll({ forceBottom: true });
 
@@ -3956,15 +3943,28 @@
             async function endConsult() {
                 if (!window.confirm('Akhiri konsultasi dengan Bidan?')) return;
                 try {
-                    await api(routes.end, { method: 'POST', body: { confirm: 1 } });
-                    state.consultation = null;
-                    state.contact.has_active_consultation = false;
-                    photoLabel.classList.add('hidden');
-                    renderContact(state.contact);
-                    await poll();
-                    scrollBottom(true);
+                    const res = await api(routes.end, { method: 'POST', body: { confirm: 1 } });
+                    
+                    // Sinkronkan state dari respons server
+                    if (res.status === 'ok') {
+                        state.consultation = null;
+                        state.contact.has_active_consultation = false;
+                        state.contact.active = false;
+                        state.contact.active_status = 'selesai';
+                        renderContact(state.contact);
+                        await poll();
+                        scrollBottom(true);
+                    } else {
+                        // Tampilkan pesan error dari server
+                        window.alert(res.message || 'Gagal mengakhiri konsultasi.');
+                    }
                 } catch (err) {
-                    window.alert('Gagal mengakhiri konsultasi.');
+                    // Jika error jaringan, coba sinkronisasi terlebih dahulu
+                    if (err?.errors?.consultation?.[0]) {
+                        window.alert(err.errors.consultation[0]);
+                    } else {
+                        window.alert('Gagal mengakhiri konsultasi. Periksa koneksi lalu coba kembali.');
+                    }
                 }
             }
 

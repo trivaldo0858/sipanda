@@ -219,23 +219,34 @@ class BidanKonsultasiController extends Controller
         $bidan = $this->getBidan($request);
         $konsultasi = KonsultasiBidan::findOrFail($id);
 
-        abort_unless(
-            $konsultasi->nip_bidan === $bidan->nip
-                && in_array(
-                    $konsultasi->status,
-                    ['menunggu', 'sedang_dilayani'],
-                    true
-                ),
-            403,
-            'Konsultasi tidak dapat diakhiri.'
-        );
+        // Validasi kepemilikan NIP bidan
+        $nipValid = $konsultasi->nip_bidan === $bidan->nip;
 
-        $consultations->endConsultation($konsultasi, 'bidan');
+        // Validasi status: hanya bisa diakhiri jika belum selesai
+        $statusActive = $konsultasi->status !== 'selesai'
+            && in_array(
+                $konsultasi->status,
+                ['menunggu', 'sedang_dilayani'],
+                true
+            );
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Konsultasi diakhiri.',
-        ]);
+        // Jika bidan tidak memiliki konsultasi ini -> 403
+        // Jika konsultasi sudah selesai -> arahkan ke daftar konsultasi dengan pesan
+        // Jika konsultasi aktif -> lanjutkan pengakhiran
+        if (!$nipValid) {
+            abort_unless(false, 403, 'Akses ditolak.');
+        } elseif (!$statusActive) {
+            // Konsultasi milik bidan tapi sudah selesai (diahiri orang tua)
+            // Redirect ke daftar konsultasi dengan pesan info
+            return redirect()->route('bidan.konsultasi.index')
+                ->with('info', 'Konsultasi ini sudah selesai oleh orang tua.');
+        } else {
+            // Konsultasi aktif, lanjutkan pengakhiran
+            $consultations->endConsultation($konsultasi, 'bidan');
+
+            return redirect()->route('bidan.konsultasi.index')
+                ->with('success', 'Konsultasi berhasil diakhiri.');
+        }
     }
 
     public function messages(Request $request, int $id)

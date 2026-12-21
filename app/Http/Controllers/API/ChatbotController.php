@@ -175,43 +175,26 @@ class ChatbotController extends Controller
         );
 
         $data = $request->validate([
-            'message' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'message' => ['required', 'string', 'max:2000'],
         ]);
 
-        $data['message'] = trim((string) ($data['message'] ?? ''));
+        $message = trim((string) ($data['message'] ?? ''));
 
-        if ($data['message'] === '' && !$request->hasFile('photo')) {
+        if ($message === '') {
             throw ValidationException::withMessages([
-                'message' => 'Pesan atau foto wajib diisi.',
+                'message' => 'Pesan wajib diisi.',
             ]);
         }
 
-        $message = DB::transaction(function () use ($request, $percakapan, $active, $data) {
+        $message = DB::transaction(function () use ($percakapan, $active, $data) {
             $message = PesanPercakapan::create([
                 'percakapan_id' => $percakapan->id,
                 'pengirim' => 'orang_tua',
-                'isi' => $data['message'] !== '' ? $data['message'] : null,
-                'tipe_pesan' => $request->hasFile('photo')
-                    ? 'image'
-                    : 'text',
+                'isi' => $data['message'],
+                'tipe_pesan' => 'text',
                 'dibaca_orang_tua_at' => now(),
                 'meta' => ['konsultasi_id' => $active->id],
             ]);
-
-            if ($request->hasFile('photo')) {
-                $file = $request->file('photo');
-                $path = $file->store('chat/attachments', 'local');
-
-                LampiranPesan::create([
-                    'pesan_id' => $message->id,
-                    'disk' => 'local',
-                    'path' => $path,
-                    'nama_asli' => $file->getClientOriginalName(),
-                    'mime_type' => $file->getMimeType() ?: 'image/jpeg',
-                    'ukuran' => $file->getSize(),
-                ]);
-            }
 
             $now = now();
 

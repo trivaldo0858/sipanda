@@ -19,7 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Foundation\Http\Middleware\ThrottleRequests;
 use Mockery;
 use Tests\TestCase;
 
@@ -30,14 +30,26 @@ class ChatbotConsultationFeatureTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
+        dump([
+            'environment' => app()->environment(),
+            'running_unit_tests' => app()->runningUnitTests(),
+            'running_in_console' => app()->runningInConsole(),
+            'database' => config('database.default'),
+            'sqlite_database' => config(
+                'database.connections.sqlite.database'
+            ),
+            'session_driver' => config('session.driver'),
+        ]);
         config(['chatbot.retention.inactive_days' => 30]);
         config(['chatbot.consultation.accept_timeout_minutes' => 15]);
         config(['chatbot.consultation.inactive_auto_close_hours' => 12]);
 
         app(KnowledgeBaseService::class)->seedLocalBaseline();
 
-        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->withoutMiddleware([
+            ThrottleRequests::class,
+            \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
+        ]);
     }
 
     private function seedBase(): array
@@ -526,7 +538,7 @@ class ChatbotConsultationFeatureTest extends TestCase
         );
     }
 
-    public function test_upload_foto_maks_5mb_dan_bidan_tidak_bisa_unduh_via_download(): void
+    public function test_upload_foto_ditolak_saat_kirim_hanya_teks(): void
     {
         Storage::fake('local');
 
@@ -557,11 +569,13 @@ class ChatbotConsultationFeatureTest extends TestCase
             'image/jpeg'
         );
 
-        $this->orangTuaSession($b['anak'])
+        $res = $this->orangTuaSession($b['anak'])
             ->post(route('chat.consultation.message'), [
                 'photo' => $big,
-            ])
-            ->assertSessionHasErrors();
+            ]);
+
+        $res->assertStatus(422);
+        $res->assertJsonValidationErrors(['message' => 'Pesan wajib diisi.']);
 
         $ok = UploadedFile::fake()
             ->image('foto.jpg')
@@ -569,33 +583,12 @@ class ChatbotConsultationFeatureTest extends TestCase
 
         $res = $this->orangTuaSession($b['anak'])
             ->post(route('chat.consultation.message'), [
-                'photo' => $ok,
-                'message' => 'foto',
+                'message' => 'Hello',
             ]);
 
         $res->assertOk();
 
-        $lampiran = LampiranPesan::first();
-
-        $this->assertNotNull($lampiran);
-
-        $this->actingAs($b['userBidan']);
-
-        $resp = $this->get(
-            route('chat.attachment', $lampiran->id)
-        );
-
-        $resp->assertOk();
-
-        $this->assertStringContainsString(
-            'inline',
-            $resp->headers->get('Content-Disposition')
-        );
-
-        $this->assertStringNotContainsString(
-            'attachment',
-            $resp->headers->get('Content-Disposition')
-        );
+        $this->assertDatabaseMissing('lampiran_pesan');
     }
 
     public function test_retensi_hapus_percakapan_dan_file_setelah_30_hari_tanpa_aktivitas(): void

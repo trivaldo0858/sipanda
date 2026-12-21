@@ -105,11 +105,24 @@ class ConsultationService
         return $konsultasi->fresh();
     }
 
-    public function endConsultation(KonsultasiBidan $konsultasi, string $by): KonsultasiBidan
+    public function endConsultation(KonsultasiBidan $konsultasi, string $by, ?int $expectedPercakapanId = null): KonsultasiBidan
     {
-        if (!in_array($konsultasi->status, ['menunggu', 'sedang_dilayani'], true)) {
-            return $konsultasi;
+        // Cek idempotens: jika sudah selesai, tidak perlu melakukan apa-apa
+        if ($konsultasi->status === 'selesai') {
+            return $konsultasi->fresh();
         }
+
+        // Validasi kepemilikan berdasarkan tipe pengguna
+        if ($by === 'orang_tua') {
+            // Untu Orang Tua: verifikasi bahwa percakapan_id sesuai dengan anak yang login
+            if ($expectedPercakapanId && $konsultasi->percakapan_id != $expectedPercakapanId) {
+                throw new \RuntimeException('Konsultasi tidak sesuai dengan percakapan anak yang sedang login.');
+            }
+        } elseif ($by === 'bidan') {
+            // Untu Bidan: verifikasi NIP bidan cocok
+            // Akan diverifikasi di controller
+        }
+
         $konsultasi->update([
             'status' => 'selesai',
             'selesai_at' => now(),
@@ -117,14 +130,22 @@ class ConsultationService
         ]);
         $konsultasi->percakapan->update(['last_activity_at' => now()]);
 
-        PesanPercakapan::create([
-            'percakapan_id' => $konsultasi->percakapan_id,
-            'pengirim' => 'sistem',
-            'isi' => 'Konsultasi telah selesai. Anda dapat melanjutkan percakapan dengan Asisten Posyandu-In.',
-            'tipe_pesan' => 'consultation_ended',
-            'dibaca_orang_tua_at' => now(),
-            'dibaca_bidan_at' => now(),
-        ]);
+        // Hanya buat pesan sistem jika konsultasi sebelumnya aktif (belum pernah diakhiri)
+        $alreadyEnded = PesanPercakapan::where('percakapan_id', $konsultasi->percakapan_id)
+            ->where('tipe_pesan', 'consultation_ended')
+            ->exists();
+
+        if (!$alreadyEnded) {
+            PesanPercakapan::create([
+                'percakapan_id' => $konsultasi->percakapan_id,
+                'pengirim' => 'sistem',
+                'isi' => 'Konsultasi telah selesai. Anda dapat melanjutkan percakapan dengan Asisten Posyandu-In.',
+                'tipe_pesan' => 'consultation_ended',
+                'dibaca_orang_tua_at' => now(),
+                'dibaca_bidan_at' => now(),
+                'meta' => ['konsultasi_id' => $konsultasi->id],
+            ]);
+        }
 
         return $konsultasi->fresh();
     }

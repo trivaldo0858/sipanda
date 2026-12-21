@@ -62,7 +62,7 @@
         <div class="flex h-[calc(100dvh-13rem)] min-h-[480px] flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm xl:sticky xl:top-4">
             <div class="shrink-0 border-b border-slate-100 px-5 py-4">
                 <h2 class="font-bold text-slate-800">Percakapan</h2>
-                <p class="mt-1 text-xs text-slate-500">Bidan hanya dapat mengirim pesan teks. Foto dari orang tua dapat dilihat namun tidak dapat diunduh.</p>
+                <p class="mt-1 text-xs text-slate-500">Bidan hanya dapat mengirim pesan teks.</p>
             </div>
             <div id="bidan-chat-messages" class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/50 p-4"></div>
             <div class="shrink-0 border-t border-slate-100 bg-white p-4">
