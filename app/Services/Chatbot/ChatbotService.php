@@ -14,6 +14,7 @@ use App\Services\Chatbot\AI\AIProviderService;
 use App\Services\Chatbot\KnowledgeBase\KnowledgeBaseService;
 use App\Services\PredictionService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ChatbotService
 {
@@ -766,13 +767,20 @@ class ChatbotService
     private function createChatbotNotification(
         Percakapan $percakapan
     ): void {
-        Notifikasi::create([
-            'nik_anak' => $percakapan->nik_anak,
-            'pesan' => 'Chatbot mengirim pesan baru.',
-            'tgl_kirim' => now(),
-            'status' => 'Belum Dibaca',
-            'jenis_notif' => 'Chatbot',
-        ]);
+        try {
+            Notifikasi::create([
+                'nik_anak' => $percakapan->nik_anak,
+                'pesan' => 'Chatbot mengirim pesan baru.',
+                'tgl_kirim' => now(),
+                'status' => 'Belum Dibaca',
+                'jenis_notif' => 'Chatbot',
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Chatbot: gagal membuat notifikasi chatbot.', [
+                'percakapan_id' => $percakapan->id,
+                'error' => mb_substr($e->getMessage(), 0, 300),
+            ]);
+        }
     }
 
     /**

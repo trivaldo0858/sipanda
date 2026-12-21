@@ -158,7 +158,10 @@ class AIProviderService
         ];
 
         // Gemini merupakan satu-satunya provider AI eksternal.
-        if ($this->gemini->isAvailable()) {
+        $providerMode = mb_strtolower(trim((string) config('chatbot.ai.provider_mode', env('AI_PROVIDER_MODE', 'hybrid'))));
+        $useGemini = in_array($providerMode, ['hybrid', 'gemini', 'gemini_only'], true);
+
+        if ($useGemini && $this->gemini->isAvailable()) {
             try {
                 $result = $this->gemini->chat(
                     $safeMessages,
@@ -186,9 +189,18 @@ class AIProviderService
                     'Chatbot: Gemini gagal. Menggunakan Knowledge Base lokal.',
                     [
                         'exception' => get_class($e),
+                        'message' => mb_substr($e->getMessage(), 0, 500),
+                        'provider_mode' => $providerMode,
+                        'gemini_model' => config('chatbot.ai.gemini.model'),
                     ]
                 );
             }
+        } else {
+            Log::info('Chatbot: Gemini dilewati, menggunakan fallback lokal.', [
+                'provider_mode' => $providerMode,
+                'gemini_available' => $this->gemini->isAvailable(),
+                'gemini_model' => config('chatbot.ai.gemini.model'),
+            ]);
         }
 
         // Fallback hanya menerima konteks umum yang sudah disaring.

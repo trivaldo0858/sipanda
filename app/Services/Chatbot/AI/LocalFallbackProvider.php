@@ -156,7 +156,12 @@ class LocalFallbackProvider implements AIProviderInterface
         }
 
         $sentences = preg_split('/(?<=[.!?])\s+|\n+/u', $text) ?: [];
-        $sentences = array_values(array_filter(array_map(fn($s) => trim((string) $s), $sentences), fn($s) => $s !== ''));
+        $sentences = array_values(array_filter(array_map(function ($s) {
+            $s = trim((string) $s);
+            // Bersihkan nomor urut mentah dari dokumen KB, mis. "(7) ...", "7) ...", "1. ..."
+            $s = preg_replace('/^\(?\d+\)?[.)\-:]\s*/u', '', $s) ?? $s;
+            return trim($s);
+        }, $sentences), fn($s) => $s !== ''));
 
         if (empty($sentences)) {
             return [$this->cutAtSentenceBoundary($text, 320)];
@@ -216,6 +221,8 @@ class LocalFallbackProvider implements AIProviderInterface
     private function cutAtSentenceBoundary(string $text, int $max = 320): string
     {
         $text = trim(preg_replace('/\s+/', ' ', $text) ?? $text);
+        $text = preg_replace('/^\(?\d+\)?[.)\-:]\s*/u', '', $text) ?? $text;
+        $text = trim($text);
         if (mb_strlen($text) <= $max) {
             return $text;
         }
