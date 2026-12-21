@@ -404,7 +404,7 @@ class KnowledgeBaseService
                 'tanggal_publikasi' => null,
                 'url_sumber' => 'https://ayosehat.kemkes.go.id/',
                 'ringkasan' => 'Posyandu merupakan kegiatan kesehatan dasar yang dikelola masyarakat dengan dukungan kader dan tenaga kesehatan untuk pemantauan tumbuh kembang, imunisasi, serta edukasi gizi.',
-                'konten' => 'Posyandu adalah wadah pelayanan kesehatan dasar berbasis masyarakat. Kegiatan umum Posyandu meliputi penimbangan berat badan, pengukuran tinggi/panjang badan dan lingkar kepala, pencatatan di buku KIA/KMS, pemberian imunisasi sesuai jadwal, pemberian vitamin A, serta konseling gizi dan kesehatan ibu anak. Jadwal dan jenis layanan dapat berbeda di tiap wilayah; silakan konfirmasi ke kader atau Bidan Posyandu setempat untuk informasi terbaru.',
+                'konten' => 'Posyandu adalah wadah pelayanan kesehatan dasar berbasis masyarakat. Kegiatan umum Posyandu meliputi penimbangan berat badan, pengukuran tinggi/panjang badan dan lingkar kepala, pencatatan di buku KIA/KMS, pemberian imunisasi sesuai jadwal, pemberian vitamin A, serta konseling gizi dan kesehatan ibu anak. Jadwal dan jenis layanan dapat berbeda di tiap wilayah. Orang tua dapat mengecek jadwal kegiatan Posyandu terdekat melalui menu Jadwal di aplikasi Posyandu-In, lalu konfirmasi ke kader atau Bidan Posyandu setempat untuk informasi terbaru.',
             ],
             [
                 'topik' => 'pertumbuhan_perkembangan',
@@ -459,6 +459,15 @@ class KnowledgeBaseService
                 'url_sumber' => 'https://ayosehat.kemkes.go.id/imunisasi-rutin-lengkap',
                 'ringkasan' => 'Imunisasi dasar meliputi Hepatitis B, BCG, Polio, DPT-HB-Hib, PCV, Rotavirus, dan MR/Campak-Rubella sesuai usia yang dianjurkan.',
                 'konten' => 'Contoh jadwal imunisasi dasar program nasional (rujukan umum, konfirmasi ke Bidan/Posyandu): saat lahir: Hepatitis B-0. Usia 1 bulan: BCG dan Polio-1. Usia 2 bulan: DPT-HB-Hib-1, Polio-2, PCV-1, Rotavirus-1. Usia 3 bulan: DPT-HB-Hib-2, Polio-3, PCV-2, Rotavirus-2. Usia 4 bulan: DPT-HB-Hib-3, Polio-4, IPV, PCV-3, Rotavirus-3. Usia 9 bulan: MR/Campak-Rubella (MR-1). Usia 10 bulan: JE (daerah endemis). Lanjutan usia 18 bulan: DPT-HB-Hib lanjutan dan MR/MR-2 lanjutan. Jadwal dapat berbeda sesuai kondisi anak/daerah/program terbaru, jadi pastikan cek Buku KIA dan konfirmasi ke Bidan/kader Posyandu.',
+            ],
+            [
+                'topik' => 'imunisasi',
+                'judul' => 'KIPI Ringan Setelah Imunisasi',
+                'institusi' => 'Kementerian Kesehatan Republik Indonesia',
+                'tanggal_publikasi' => null,
+                'url_sumber' => 'https://ayosehat.kemkes.go.id/imunisasi-rutin-lengkap',
+                'ringkasan' => 'Demam ringan atau badan hangat setelah imunisasi bisa merupakan reaksi wajar (KIPI ringan) dan biasanya membaik dalam beberapa hari.',
+                'konten' => 'Setelah imunisasi, sebagian anak dapat mengalami KIPI ringan (Kejadian Ikutan Pasca Imunisasi) seperti demam ringan, badan hangat, nyeri/bengkak di tempat suntik, atau anak menjadi rewel. Reaksi ini umumnya ringan dan sementara. Penanganan awal di rumah: beri kompres hangat pada area suntik atau untuk membantu kenyamanan anak, cukupi ASI/minum agar tidak dehidrasi, beri pakaian longgar, dan pantau kondisi anak. Segera bawa ke Bidan/fasilitas kesehatan bila demam tinggi, demam tidak turun, anak kejang, lemas/sulit dibangunkan, muntah terus, sesak napas, atau ada tanda bahaya lain.',
             ],
             [
                 'topik' => 'gizi_mpasi',
