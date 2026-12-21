@@ -41,4 +41,16 @@ class PesanPercakapan extends Model
     {
         return $this->hasMany(LampiranPesan::class, 'pesan_id');
     }
+
+    public function scopeVisibleToOrangTua($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('tipe_pesan')
+                ->orWhereNotIn('tipe_pesan', [
+                    'consultation_request',
+                    'consultation_summary',
+                ]);
+        });
+    }
+
 }

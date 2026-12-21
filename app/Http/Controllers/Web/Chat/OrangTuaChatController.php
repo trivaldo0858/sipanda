@@ -37,11 +37,14 @@ class OrangTuaChatController extends Controller
         $nextSchedule = $bidan ? $schedule->formatJadwalBerikutnya($schedule->jadwalBerikutnya($bidan)) : null;
         $active = $consultations->activeForConversation($percakapan->id);
 
+
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
+            ->visibleToOrangTua()
             ->orderBy('id')
             ->limit(200)
             ->get();
+
 
         // tandai dibaca orang tua
         PesanPercakapan::where('percakapan_id', $percakapan->id)
@@ -161,10 +164,10 @@ class OrangTuaChatController extends Controller
         $percakapan = $chatbot->getOrCreateConversation($anak->nik_anak);
         $active = $consultations->activeForConversation($percakapan->id);
         abort_unless($active, 422, 'Tidak ada konsultasi aktif.');
-        
+
         // Ambil ID percakapan dari konsultasi aktif untuk validasi kepemilikan
         $expectedPercakapanId = $active->percakapan_id;
-        
+
         $consultations->endConsultation($active, 'orang_tua', $expectedPercakapanId);
 
         return response()->json(['status' => 'ok']);
@@ -175,22 +178,37 @@ class OrangTuaChatController extends Controller
         $anak = $this->resolveAnak($request);
         $percakapan = $chatbot->getOrCreateConversation($anak->nik_anak);
         $after = (int) $request->query('after', 0);
+
+
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
+            ->visibleToOrangTua()
             ->when($after > 0, fn($q) => $q->where('id', '>', $after))
             ->orderBy('id')
             ->limit(200)
             ->get();
 
+
+
         PesanPercakapan::where('percakapan_id', $percakapan->id)
+            ->visibleToOrangTua()
             ->whereNull('dibaca_orang_tua_at')
-            ->update(['dibaca_orang_tua_at' => now()]);
+            ->update([
+                'dibaca_orang_tua_at' => now()
+            ]);
+
 
         $active = $consultations->activeForConversation($percakapan->id);
-        $hasUnread = PesanPercakapan::where('percakapan_id', $percakapan->id)
+
+        $hasUnread = PesanPercakapan::where(
+            'percakapan_id',
+            $percakapan->id
+        )
+            ->visibleToOrangTua()
             ->whereIn('pengirim', ['bidan', 'ai', 'sistem'])
             ->whereNull('dibaca_orang_tua_at')
             ->exists();
+
 
         return response()->json([
             'messages' => $messages->map(fn($m) => $chatbot->serializeMessage($m))->values(),
@@ -207,12 +225,15 @@ class OrangTuaChatController extends Controller
         if ($q === '') {
             return response()->json(['messages' => []]);
         }
+
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
+            ->visibleToOrangTua()
             ->where('isi', 'like', '%' . $q . '%')
             ->orderBy('id')
             ->limit(100)
             ->get();
+
 
         return response()->json([
             'messages' => $messages->map(fn($m) => $chatbot->serializeMessage($m))->values(),

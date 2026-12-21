@@ -55,11 +55,13 @@ class ChatbotController extends Controller
 
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
+            ->visibleToOrangTua()
             ->orderBy('id')
             ->limit(200)
             ->get();
 
         PesanPercakapan::where('percakapan_id', $percakapan->id)
+            ->visibleToOrangTua()
             ->whereNull('dibaca_orang_tua_at')
             ->update(['dibaca_orang_tua_at' => now()]);
 
@@ -271,6 +273,7 @@ class ChatbotController extends Controller
 
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
+            ->visibleToOrangTua()
             ->when(
                 $after > 0,
                 fn($query) => $query->where('id', '>', $after)
@@ -285,11 +288,13 @@ class ChatbotController extends Controller
             'percakapan_id',
             $percakapan->id
         )
+            ->visibleToOrangTua()
             ->whereIn('pengirim', ['bidan', 'ai', 'sistem'])
             ->whereNull('dibaca_orang_tua_at')
             ->exists();
 
         PesanPercakapan::where('percakapan_id', $percakapan->id)
+            ->visibleToOrangTua()
             ->whereNull('dibaca_orang_tua_at')
             ->update(['dibaca_orang_tua_at' => now()]);
 
@@ -319,6 +324,7 @@ class ChatbotController extends Controller
 
         $messages = PesanPercakapan::with('lampiran')
             ->where('percakapan_id', $percakapan->id)
+            ->visibleToOrangTua()
             ->where('isi', 'like', '%' . $query . '%')
             ->orderBy('id')
             ->limit(100)
@@ -337,8 +343,12 @@ class ChatbotController extends Controller
     public function attachment(Request $request, int $id)
     {
         $anak = $this->resolveAnak($request);
-        $lampiran = LampiranPesan::with('pesan.percakapan')->findOrFail($id);
-        $percakapan = $lampiran->pesan->percakapan;
+        $lampiran = LampiranPesan::with([
+            'pesan' => fn($query) => $query
+                ->visibleToOrangTua()
+                ->with('percakapan'),
+        ])->findOrFail($id);
+        $percakapan = $lampiran->pesan?->percakapan;
 
         abort_unless(
             $percakapan && $percakapan->nik_anak === $anak->nik_anak,

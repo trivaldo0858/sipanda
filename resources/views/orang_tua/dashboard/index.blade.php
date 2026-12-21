@@ -191,11 +191,11 @@
                             <!-- Panel indikator analog -->
                             <path
                                 d="M7 7.5
-                                                                                                                                                                                                                                                                                                                                                                                                                             C7 5.6 9.2 4.7 12 4.7
-                                                                                                                                                                                                                                                                                                                                                                                                                             C14.8 4.7 17 5.6 17 7.5
-                                                                                                                                                                                                                                                                                                                                                                                                                             L15.8 10
-                                                                                                                                                                                                                                                                                                                                                                                                                             C13.3 10.8 10.7 10.8 8.2 10
-                                                                                                                                                                                                                                                                                                                                                                                                                             Z" />
+                                                                                                                                                                                                                                                                                                                                                                                                                                 C7 5.6 9.2 4.7 12 4.7
+                                                                                                                                                                                                                                                                                                                                                                                                                                 C14.8 4.7 17 5.6 17 7.5
+                                                                                                                                                                                                                                                                                                                                                                                                                                 L15.8 10
+                                                                                                                                                                                                                                                                                                                                                                                                                                 C13.3 10.8 10.7 10.8 8.2 10
+                                                                                                                                                                                                                                                                                                                                                                                                                                 Z" />
 
                             <!-- Jarum penunjuk -->
                             <path d="M12 9.7 L10.2 6.8" />
@@ -1093,8 +1093,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                   CHATBOT FLOATING BUTTON & POPUP
-                                                                                                                                                                                                                                                                                                                                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                           CHATBOT FLOATING BUTTON & POPUP
+                                                                                                                                                                                                                                                                                                                                                        ========================================= */
 
                 .dashboard-chatbot-widget {
                     position: fixed;
@@ -1915,8 +1915,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       WELCOME SECTION
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               WELCOME SECTION
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-welcome h1 {
                     margin: 0;
@@ -1936,8 +1936,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       SECTION HEADING
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               SECTION HEADING
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-section-heading {
                     display: flex;
@@ -1977,8 +1977,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       METRIC CARDS
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               METRIC CARDS
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
 
                 .dashboard-metric-card {
                     display: flex;
@@ -2054,8 +2054,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           BOTTOM DASHBOARD GRID
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   BOTTOM DASHBOARD GRID
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
 
                 .dashboard-bottom-grid {
                     display: grid;
@@ -2093,8 +2093,8 @@
 
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               DASHBOARD CLEAN DESIGN
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       DASHBOARD CLEAN DESIGN
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ========================================= */
 
                 .dashboard-page {
                     width: 100%;
@@ -2219,8 +2219,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            PREDIKSI RISIKO STUNTING
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ========================================= */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    PREDIKSI RISIKO STUNTING
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ========================================= */
 
                 .dashboard-prediction-card {
                     overflow: hidden;
@@ -2688,8 +2688,8 @@
                 }
 
                 /* =========================================
-                                                                                                                                                                                                                                                                                                                                                   JADWAL TERDEKAT
-                                                                                                                                                                                                                                                                                                                                                ========================================= */
+                                                                                                                                                                                                                                                                                                                                                           JADWAL TERDEKAT
+                                                                                                                                                                                                                                                                                                                                                        ========================================= */
 
                 .dashboard-schedule-card {
                     display: flex;
@@ -3459,7 +3459,8 @@
                     <div class="dashboard-chatbot-footer">
                         <form id="chat-form" class="dashboard-chatbot-form">
                             <textarea id="chat-input" rows="1" placeholder="Tulis pesan Anda..."
-                        class="dashboard-chatbot-input w-full" style="height:44px; overflow-y:hidden; width:100%;"></textarea>
+                                class="dashboard-chatbot-input w-full"
+                                style="height:44px; overflow-y:hidden; width:100%;"></textarea>
                             <button type="submit" id="chat-send" class="dashboard-chatbot-send" aria-label="Kirim pesan">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -3661,7 +3662,7 @@
                 info = info || {};
                 let html = '';
                 const st = state.consultation?.status || info.active_status;
-                
+
                 // Jika konsultasi sudah selesai, tampilkan tombol Hubungi Bidan berdasarkan jadwal
                 if (st === 'selesai') {
                     const active = !!info.active;
@@ -3685,12 +3686,19 @@
                     contactSection.classList.add('hidden');
                     contactWrap.innerHTML = '';
                 }
-                // Hapus event listener btn-end-consult jika tidak relevan
-                if (st !== 'sedang_dilayani') {
-                    document.getElementById('btn-end-consult')?.removeEventListener('click', endConsult);
-                }
-                document.getElementById('btn-contact-bidan')?.addEventListener('click', requestConsult);
-                document.getElementById('btn-cancel-consult')?.addEventListener('click', cancelConsult);
+
+                // Event listener tombol Hubungi Bidan
+                document.getElementById('btn-contact-bidan')
+                    ?.addEventListener('click', requestConsult);
+
+                // Event listener tombol Batalkan Konsultasi
+                document.getElementById('btn-cancel-consult')
+                    ?.addEventListener('click', cancelConsult);
+
+                // Event listener tombol Akhiri Konsultasi
+                document.getElementById('btn-end-consult')
+                    ?.addEventListener('click', endConsult);
+
             }
 
             function renderHistory() {
@@ -3700,9 +3708,9 @@
 
                 if (!questions.length) {
                     historyList.innerHTML = `
-                                                                                                                            <p class="dashboard-chatbot-history-empty">
-                                                                                                                                Belum ada riwayat pertanyaan.
-                                                                                                                            </p>`;
+                                                                                                                                <p class="dashboard-chatbot-history-empty">
+                                                                                                                                    Belum ada riwayat pertanyaan.
+                                                                                                                                </p>`;
                     return;
                 }
 
@@ -3718,16 +3726,16 @@
                         : '';
 
                     return `
-                                                                                                                            <button type="button"
-                                                                                                                                data-history-id="${m.id}"
-                                                                                                                                class="dashboard-chatbot-history-item w-full rounded-xl border border-slate-100 bg-slate-50 p-3 text-left hover:bg-blue-50 hover:border-blue-100 transition">
-                                                                                                                                <p class="text-xs font-medium text-slate-700 line-clamp-2">
-                                                                                                                                    ${escapeHtml(m.isi)}
-                                                                                                                                </p>
-                                                                                                                                <span class="mt-1 block text-[10px] text-slate-400">
-                                                                                                                                    ${escapeHtml(date)}
-                                                                                                                                </span>
-                                                                                                                            </button>`;
+                                                                                                                                <button type="button"
+                                                                                                                                    data-history-id="${m.id}"
+                                                                                                                                    class="dashboard-chatbot-history-item w-full rounded-xl border border-slate-100 bg-slate-50 p-3 text-left hover:bg-blue-50 hover:border-blue-100 transition">
+                                                                                                                                    <p class="text-xs font-medium text-slate-700 line-clamp-2">
+                                                                                                                                        ${escapeHtml(m.isi)}
+                                                                                                                                    </p>
+                                                                                                                                    <span class="mt-1 block text-[10px] text-slate-400">
+                                                                                                                                        ${escapeHtml(date)}
+                                                                                                                                    </span>
+                                                                                                                                </button>`;
                 }).join('');
             }
 
@@ -3944,7 +3952,7 @@
                 if (!window.confirm('Akhiri konsultasi dengan Bidan?')) return;
                 try {
                     const res = await api(routes.end, { method: 'POST', body: { confirm: 1 } });
-                    
+
                     // Sinkronkan state dari respons server
                     if (res.status === 'ok') {
                         state.consultation = null;
